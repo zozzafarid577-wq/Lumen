@@ -162,7 +162,10 @@ const QUICK = [
   if (!me) return;
   renderShell('teacher', me, { title: 'Dashboard' });
 
-  document.getElementById('hero-name').textContent = 'Welcome back, ' + me.full_name.split(' ')[0];
+  // "Dr Mai …" is greeted as "Dr Mai", not "Dr": a title keeps the name after it.
+  const words = String(me.full_name || '').trim().split(/\s+/);
+  const titled = /^(dr|mr|mrs|ms|miss|prof|mx)\.?$/i.test(words[0] || '') && words[1];
+  document.getElementById('hero-name').textContent = 'Welcome back, ' + (titled ? `${words[0]} ${words[1]}` : words[0]);
   document.getElementById('hero-note').textContent =
     me.teacher ? `${me.teacher.display_name}${me.teacher.subject ? ' · ' + me.teacher.subject : ''}` : '';
 
