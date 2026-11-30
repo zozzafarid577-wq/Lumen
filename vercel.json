@@ -6,6 +6,10 @@
       "destination": "/join"
     },
     {
+      "source": "/join/:space/:name",
+      "destination": "/join"
+    },
+    {
       "source": "/setup/:token",
       "destination": "/set-password"
     },

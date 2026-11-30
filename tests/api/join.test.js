@@ -564,3 +564,40 @@ describe('the method', () => {
     expect(res.statusCode).toBe(405);
   });
 });
+
+describe('a link read by name', () => {
+  // /join/<teacher>/<class>: any space of the teacher's group, then the
+  // link's label as a slug.
+  const spaces = (call) => {
+    if (call.filters.slug === 'dr-mai-abd-el-salam') return { data: { id: 'main-1', group_id: null }, error: null };
+    if (call.filters.slug) return { data: null, error: null };
+    if (call.filters.group_id) return { data: [{ id: TEACHER_ID }], error: null };
+    return { data: { display_name: 'AP Biology', group_id: 'main-1' }, error: null };
+  };
+  const links = { data: [
+    { ...INVITE, id: 'inv-old', label: 'Saturday Group', created_at: '2026-01-01' },
+    { ...INVITE, id: 'inv-bio', label: 'AP Biology April', created_at: '2026-11-30' },
+  ], error: null };
+
+  it('finds the link by the teacher and the class name', async () => {
+    configureSupabaseMock({ results: { ...withInvite(), 'teachers.select': spaces, 'invite_links.select': links } });
+    const res = await call({ token: 'dr-mai-abd-el-salam/ap-biology-april' });
+    expect(res.statusCode).toBe(200);
+    expect(res.body.course_title).toBe('SAT Math');
+    const lookup = getSupabaseCalls('invite_links.select')[0];
+    expect(lookup.filters['in:teacher_id']).toEqual(['main-1', TEACHER_ID]);
+    expect(lookup.filters.is_open).toBe(true);
+  });
+
+  it('turns away a class name that no open link has', async () => {
+    configureSupabaseMock({ results: { ...withInvite(), 'teachers.select': spaces, 'invite_links.select': links } });
+    const res = await call({ token: 'dr-mai-abd-el-salam/chemistry' });
+    expect(res.statusCode).toBeGreaterThanOrEqual(400);
+  });
+
+  it('turns away a teacher that does not exist', async () => {
+    configureSupabaseMock({ results: { ...withInvite(), 'teachers.select': spaces, 'invite_links.select': links } });
+    const res = await call({ token: 'nobody/ap-biology-april' });
+    expect(res.statusCode).toBeGreaterThanOrEqual(400);
+  });
+});

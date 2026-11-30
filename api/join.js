@@ -200,12 +200,16 @@ function forStudent(err) {
 // which of those they hit.
 async function openInvite(rawToken) {
   const token = String(rawToken || '').trim();
-  if (!token || token.length > 64) throw notOpen();
+  if (!token || token.length > 120) throw notOpen();
 
-  const { data: invite } = await admin
+  // A link can also be read by name — /join/<teacher>/<class>, e.g.
+  // /join/dr-mai-abd-el-salam/ap-biology-april — so the address a student
+  // is sent says whose class it is. <teacher> is any space of the teacher's
+  // group (main or subject); <class> is the link's label as a slug.
+  const invite = token.includes('/') ? await inviteByName(token) : (await admin
     .from('invite_links')
     .select('id, teacher_id, course_id, group_id, is_open, expires_at, max_uses')
-    .eq('token', token).maybeSingle();
+    .eq('token', token).maybeSingle()).data;
 
   if (!invite || !invite.is_open) throw notOpen();
   if (invite.expires_at && new Date(invite.expires_at) < new Date()) throw notOpen();
@@ -253,6 +257,26 @@ async function openInvite(rawToken) {
     course_title: course?.title || null,
     group:        group?.data || null,
   };
+}
+
+export const linkSlug = (label) => String(label || '').trim().toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+async function inviteByName(path) {
+  const [spaceSlug, label, extra] = path.split('/').map(x => x.trim().toLowerCase());
+  if (!spaceSlug || !label || extra !== undefined || !/^[a-z0-9-]+$/.test(spaceSlug + label)) return null;
+  const { data: space } = await admin.from('teachers').select('id, group_id').eq('slug', spaceSlug).maybeSingle();
+  if (!space) return null;
+  const mainId = space.group_id || space.id;
+  const { data: subjects } = await admin.from('teachers').select('id').eq('group_id', mainId);
+  const ids = [mainId, ...(subjects || []).map(x => x.id)];
+  const { data: links } = await admin.from('invite_links')
+    .select('id, teacher_id, course_id, group_id, is_open, expires_at, max_uses, label, created_at')
+    .in('teacher_id', ids).eq('is_open', true).order('created_at', { ascending: false });
+  const hit = (links || []).find(l => linkSlug(l.label) === label);
+  if (!hit) return null;
+  const { label: _l, created_at: _c, ...invite } = hit;
+  return invite;
 }
 
 // ── Not being used as a hose ──────────────────────────────────────

@@ -194,7 +194,8 @@ document.querySelectorAll('.year').forEach(el => { el.textContent = new Date().g
 // The token is in the path — /join/AbC123 — so the link a teacher pastes
 // into WhatsApp has nothing after it that looks like tracking. ?t= is
 // accepted too, for a deployment without the rewrite in vercel.json.
-const token = (location.pathname.match(/\/join\/([A-Za-z0-9]+)/) || [])[1]
+// Or by name: /join/dr-mai-abd-el-salam/ap-biology-april (api/join.js).
+const token = (location.pathname.match(/\/join\/([A-Za-z0-9-]+(?:\/[A-Za-z0-9-]+)?)\/?$/) || [])[1]
   || new URLSearchParams(location.search).get('t')
   || '';
 
