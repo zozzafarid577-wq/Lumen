@@ -93,7 +93,7 @@ describe('what the link shows before anything is typed', () => {
     const res = await call({ token: TOKEN });
 
     expect(res.statusCode).toBe(200);
-    expect(res.body).toEqual({
+    expect(res.body).toMatchObject({
       space_name: 'Miss Noura',
       course_title: 'SAT Math',
       group: { name: 'Saturday 4pm', days: [6], start_time: '16:00' },
@@ -104,7 +104,9 @@ describe('what the link shows before anything is typed', () => {
     const res = await call({ token: TOKEN });
     // No ids, no counts, no student list. Whoever holds the link is a
     // stranger until they register.
-    expect(Object.keys(res.body).sort()).toEqual(['course_title', 'group', 'space_name']);
+    // The teacher's name and brand are what the page is dressed in.
+    expect(Object.keys(res.body).sort()).toEqual(['brand', 'course_title', 'group', 'space_name', 'teacher_name']);
+    expect(Object.keys(res.body.brand).sort()).toEqual(['logo_url', 'primary', 'theme']);
     expect(JSON.stringify(res.body)).not.toContain(TEACHER_ID);
   });
 

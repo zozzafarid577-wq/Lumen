@@ -54,6 +54,8 @@ export default handler(async (req, res) => {
 // ── What the student is looking at ────────────────────────────────
 async function info(res, invite) {
   return res.status(200).json({
+    teacher_name: invite.teacher_name,
+    brand:        invite.brand,
     space_name:   invite.space_name,
     course_title: invite.course_title,
     group:        invite.group,
@@ -169,6 +171,8 @@ async function submit(res, invite, body, req) {
   // never been anywhere this endpoint could send it.
   return res.status(200).json({
     ok: true,
+    teacher_name: invite.teacher_name,
+    brand:        invite.brand,
     space_name:   invite.space_name,
     course_title: invite.course_title,
     email:        made.email,
@@ -218,15 +222,33 @@ async function openInvite(rawToken) {
   // which class they are joining before they type anything — a link with
   // no context is a link nobody trusts.
   const [{ data: space }, { data: course }, group] = await Promise.all([
-    admin.from('teachers').select('display_name').eq('id', invite.teacher_id).maybeSingle(),
+    admin.from('teachers').select('display_name, group_id, branding, logo_url, tagline').eq('id', invite.teacher_id).maybeSingle(),
     admin.from('courses').select('title').eq('id', invite.course_id).maybeSingle(),
     invite.group_id
       ? admin.from('groups').select('name, days, start_time').eq('id', invite.group_id).maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
 
+  // Whose class it is, by name, and in their own colours and logo — the
+  // page should look like the teacher's, not like Lumen's. A subject of a
+  // group is named after its main space (the teacher), otherwise the
+  // teacher's own name on their account.
+  let teacherName = null;
+  let brandOf = space;
+  if (space?.group_id) {
+    const { data: main } = await admin.from('teachers').select('display_name, branding, logo_url, tagline').eq('id', space.group_id).maybeSingle();
+    teacherName = main?.display_name || null;
+    if (!Object.keys(space.branding || {}).length && !space.logo_url) brandOf = main || space;
+  } else if (space) {
+    const { data: person } = await admin.from('profiles').select('full_name').eq('teacher_id', invite.teacher_id).eq('role', 'teacher').limit(1).maybeSingle();
+    teacherName = person?.full_name || null;
+  }
+  const b = brandOf?.branding || {};
+
   return {
     ...invite,
+    teacher_name: teacherName,
+    brand:        { theme: b.theme || null, primary: b.primary || null, logo_url: b.logo_url || brandOf?.logo_url || null },
     space_name:   space?.display_name || null,
     course_title: course?.title || null,
     group:        group?.data || null,

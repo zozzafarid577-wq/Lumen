@@ -50,10 +50,10 @@
 
 <div class="auth-wrap">
   <aside class="auth-side">
-    <a href="/" aria-label="Lumen home"><img src="/assets/lumen-logo-light.png" alt="Lumen" class="logo-img logo-auth"></a>
+    <a href="/" aria-label="Lumen home" id="side-brand"><img src="/assets/lumen-logo-light.png" alt="Lumen" class="logo-img logo-auth"></a>
     <div>
       <img src="/assets/lumen-tagline-light.png" alt="Educate with Excellence" class="tagline-img tagline-auth">
-      <p>Your teacher uses Lumen for lessons, homework and results. Fill this in once and your account is ready.</p>
+      <p id="side-text">Your teacher uses Lumen for lessons, homework and results. Fill this in once and your account is ready.</p>
       <ul class="auth-points">
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Register once — one form per student</li>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Your sign-in appears on the next screen</li>
@@ -65,7 +65,7 @@
 
   <main class="auth-main">
     <div class="auth-card">
-      <a href="/" aria-label="Lumen home" style="display:inline-block;margin-bottom:28px"><img src="/assets/lumen-logo.png" alt="Lumen" class="logo-img logo-auth-card"></a>
+      <a href="/" aria-label="Lumen home" style="display:inline-block;margin-bottom:28px" id="card-brand"><img src="/assets/lumen-logo.png" alt="Lumen" class="logo-img logo-auth-card"></a>
 
       <!-- Four states, one at a time: loading, the form, done, and the
            dead end (link closed, or already registered). -->
@@ -82,7 +82,7 @@
       </div>
 
       <div id="form-state" style="display:none">
-        <h1>Register</h1>
+        <h1 id="form-title">Register</h1>
         <p class="lead" id="what"></p>
 
         <!-- The one instruction the whole page exists to give. It sits
@@ -219,9 +219,33 @@ let sent = false;   // set the moment a submission succeeds, and never unset
   el('what').textContent = invite.space_name
     ? `You are joining ${invite.space_name}${where ? ` — ${where}` : ''}.`
     : `You are joining ${where || 'your teacher\'s space'}.`;
+  if (invite.teacher_name) showTeacher(invite);
 
   show('form-state');
 })();
+
+// ── The teacher's own page ────────────────────────────────────────
+// A link from Dr. X should look like Dr. X's: their name where Lumen's
+// logo was, their logo if they have one, and their colours.
+function showTeacher(inv) {
+  const name = inv.teacher_name;
+  const b = inv.brand || {};
+  if (b.theme || b.primary) { try { paintBrandColors(brandColor(b)); } catch (_) {} }
+  const logo = b.logo_url;
+  const badge = (size) => logo
+    ? `<img src="${escHtml(logo)}" alt="" style="width:${size}px;height:${size}px;object-fit:contain;border-radius:12px;background:#fff">`
+    : `<span style="display:inline-flex;width:${size}px;height:${size}px;border-radius:12px;background:var(--primary);color:#fff;align-items:center;justify-content:center;font-weight:800;font-size:${Math.round(size / 2.2)}px;font-family:Manrope,sans-serif">${escHtml(name.replace(/^(dr|mr|mrs|ms|miss)\.?\s+/i, '').trim().charAt(0).toUpperCase())}</span>`;
+  const side = el('side-brand');
+  side.removeAttribute('href'); side.removeAttribute('aria-label');
+  side.innerHTML = `<span style="display:flex;align-items:center;gap:12px;color:#fff">${badge(44)}<span style="font-family:Manrope,sans-serif;font-weight:800;font-size:1.25rem;line-height:1.2">${escHtml(name)}</span></span>`;
+  el('side-text').textContent = `${name} uses Lumen for lessons, homework and results. Fill this in once and your account is ready.`;
+  const card = el('card-brand');
+  card.removeAttribute('href'); card.removeAttribute('aria-label');
+  card.innerHTML = `<span style="display:flex;align-items:center;gap:12px">${badge(48)}<span style="text-align:left"><span style="display:block;font-family:Manrope,sans-serif;font-weight:800;font-size:1.15rem;color:var(--ink);line-height:1.2">${escHtml(name)}</span>${inv.space_name ? `<span style="display:block;font-size:.85rem;color:var(--muted)">${escHtml(inv.space_name)}</span>` : ''}</span></span>`;
+  el('form-title').textContent = `Join ${name}'s class`;
+  document.title = `Join ${name}'s class | Lumen`;
+  document.querySelectorAll('#closed-text').forEach(x => { x.textContent = `Ask ${name} for the current registration link.`; });
+}
 
 // ── Registering ───────────────────────────────────────────────────
 el('join-form').addEventListener('submit', async e => {
