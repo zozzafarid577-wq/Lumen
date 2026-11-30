@@ -648,7 +648,8 @@ const TEMPLATE_CSS = {
     html.tpl-mind .main { position: relative; }
     html.tpl-mind body::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
       background-image: ${'${DOODLES}'}; background-repeat: no-repeat; background-size: 46px 46px; background-position: ${'${DOODLE_POS}'}; }
-    html.tpl-mind .main, html.tpl-mind .sidebar { position: relative; z-index: 1; }
+    /* Above the margin doodles. The sidebar keeps its own fixed position and z-index. */
+    html.tpl-mind .main { position: relative; z-index: 1; }
     @media (max-width: 1100px) { html.tpl-mind body::before { display: none; } }`,
 };
 
