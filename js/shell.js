@@ -391,26 +391,65 @@ function emptyRow(colspan, text) {
   return `<tr><td colspan="${colspan}" style="text-align:center;color:var(--muted);font-size:.82rem;padding:30px 18px">${escHtml(text)}</td></tr>`;
 }
 
+// Grey bars where the rows will be, breathing until they arrive. One bar
+// per column, shorter in the later columns, so the table keeps its shape.
 function skeletonRows(colspan, rows = 3) {
   return Array.from({ length: rows }, (_, i) =>
-    `<tr><td colspan="${colspan}"><div class="skel" style="height:14px;width:${80 - i * 8}%"></div></td></tr>`).join('');
+    `<tr class="skel-row">${Array.from({ length: colspan }, (_, c) =>
+      `<td><div class="skel" style="width:${c === 0 ? 72 - i * 7 : 46 + ((i + c) % 3) * 12}%"></div></td>`).join('')}</tr>`).join('');
 }
 
 function emptyState(title, body, action) {
   return `<div class="empty-state">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <div class="empty-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h5l2 3h4l2-3h5"/><path d="M5 5h14l2 7v7H3v-7z"/></svg></div>
     <h3>${escHtml(title)}</h3>
     <p>${escHtml(body)}</p>
     ${action || ''}
   </div>`;
 }
 
-// A number that has not arrived yet reads as an em dash, never as 0 —
-// "0 students" and "we haven't counted yet" are different facts.
+// A number that has not arrived yet is a grey bar, never a 0 —
+// "0 students" and "we haven't counted yet" are different facts. When it
+// lands, the bar gives way to the number, which counts up to itself.
 function setStat(id, value, suffix = '') {
   const el = document.getElementById(id);
-  if (el) el.textContent = value == null ? '—' : value + suffix;
+  if (!el) return;
+  const first = el.classList.contains('stat-wait');
+  el.classList.remove('stat-wait');
+  const text = value == null ? '—' : value + suffix;
+  const n = typeof value === 'number' && Number.isFinite(value) ? value : null;
+  if (!first || n == null || n === 0 || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = text; }
+  else {
+    const t0 = performance.now(), whole = Number.isInteger(n);
+    const step = now => {
+      const k = Math.min(1, (now - t0) / 700), e = 1 - Math.pow(1 - k, 3), v = n * e;
+      el.textContent = (whole ? Math.round(v) : v.toFixed(1)) + suffix;
+      if (k < 1) requestAnimationFrame(step); else el.textContent = text;
+    };
+    requestAnimationFrame(step);
+  }
+  if (first) { el.classList.add('stat-land'); el.addEventListener('animationend', () => el.classList.remove('stat-land'), { once: true }); }
 }
+
+// Every stat card starts as a bar, and rows that reach a table arrive one
+// after another: done here once, for every page, rather than per page.
+(function skeletons() {
+  const prime = () => document.querySelectorAll('.stat-n').forEach(el => { if (el.textContent.trim() === '—') el.classList.add('stat-wait'); });
+  const land = tbody => {
+    const rows = Array.from(tbody.children).filter(tr => !tr.classList.contains('skel-row') && !tr.classList.contains('land'));
+    rows.forEach((tr, i) => { tr.style.setProperty('--i', Math.min(i, 12)); tr.classList.add('land'); });
+  };
+  const watch = () => {
+    document.querySelectorAll('.tbl tbody').forEach(tb => {
+      if (tb.__landing) return;
+      tb.__landing = new MutationObserver(() => land(tb));
+      tb.__landing.observe(tb, { childList: true });
+      land(tb);
+    });
+  };
+  const go = () => { prime(); watch(); new MutationObserver(watch).observe(document.body, { childList: true, subtree: true }); };
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', go) : go();
+})();
 
 // ─────────────────────────────────────────────────────────────────
 // The bell, Messages, and phone pop-ups

@@ -434,13 +434,51 @@ html[data-theme="dark"] .on-dark { display: block; }
 
 /* ── SKELETON / EMPTY / TOAST ────────────────────────────────── */
 .skel {
-  background: linear-gradient(90deg, #EFEAEF 25%, #E6DFE6 50%, #EFEAEF 75%);
-  background-size: 200% 100%; animation: skel-wave 1.6s infinite; border-radius: 8px;
+  background: linear-gradient(90deg, var(--border) 25%, var(--primary-soft) 50%, var(--border) 75%);
+  background-size: 200% 100%; animation: skel-wave 1.6s infinite, skel-breathe 1.6s ease-in-out infinite; border-radius: 8px;
 }
 @keyframes skel-wave { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+@keyframes skel-breathe { 50% { opacity: .55; } }
 
-.empty-state { text-align: center; padding: 50px 24px; display: flex; flex-direction: column; align-items: center; gap: 7px; }
-.empty-state svg { width: 44px; height: 44px; color: var(--primary-line); margin-bottom: 6px; }
+/* ── Skeleton to content ─────────────────────────────────────────
+   Grey shapes stand where things will be, breathing, and when the data
+   lands they turn into it: the bar in a stat card shrinks away as the
+   number rises up, rows of a table and the cards of a list arrive one
+   after another. A number that has not come yet is a bar, never a 0. */
+.stat-n.stat-wait { position: relative; color: transparent; }
+.stat-n.stat-wait::before {
+  content: ''; position: absolute; left: 0; top: 50%; width: 58%; height: .62em; margin-top: -.31em; border-radius: 6px;
+  background: linear-gradient(90deg, var(--border) 25%, var(--primary-soft) 50%, var(--border) 75%); background-size: 200% 100%;
+  animation: skel-wave 1.6s infinite, skel-breathe 1.6s ease-in-out infinite;
+}
+.stat-n.stat-land { animation: stat-land .55s cubic-bezier(.2,.7,.2,1) both; }
+.stat-n.stat-land::before {
+  content: ''; position: absolute; left: 0; top: 50%; width: 58%; height: .62em; margin-top: -.31em; border-radius: 6px;
+  background: var(--border); animation: stat-bar-out .4s ease-in both;
+}
+@keyframes stat-land { from { opacity: 0; transform: translateY(10px) scale(.96); } 40% { opacity: 0; } }
+@keyframes stat-bar-out { to { opacity: 0; transform: scaleX(.3); transform-origin: left; } }
+.stat-card .stat-hint:empty { display: none; }
+
+.land, .tbl tbody > tr.land, .land-host > * { animation: land .45s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 45ms); }
+@keyframes land { from { opacity: 0; transform: translateY(8px); } }
+.tbl tbody > tr.skel-row td { padding-top: 15px; padding-bottom: 15px; }
+.tbl tbody > tr.skel-row .skel { height: 12px; }
+
+/* Nothing to show: a soft card with something to do, not a blank. */
+.empty-state { text-align: center; padding: 40px 24px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  border: 1.5px dashed var(--primary-line); border-radius: 12px; animation: land .5s cubic-bezier(.2,.7,.2,1) both; }
+.empty-state .empty-ic { width: 52px; height: 52px; border-radius: 14px; background: var(--sun-soft); color: var(--text);
+  display: flex; align-items: center; justify-content: center; margin-bottom: 8px; animation: empty-pop .6s cubic-bezier(.3,1.5,.5,1) .15s both; }
+.empty-state .empty-ic svg { width: 24px; height: 24px; margin: 0; color: inherit; }
+@keyframes empty-pop { from { opacity: 0; transform: scale(.4) rotate(-12deg); } }
+.empty-state .btn { margin-top: 10px; }
+@media (prefers-reduced-motion: reduce) {
+  .skel, .stat-n.stat-wait::before, .stat-n.stat-land, .stat-n.stat-land::before, .land, .tbl tbody > tr.land, .land-host > *, .empty-state, .empty-state .empty-ic { animation: none !important; }
+  .stat-n.stat-land::before { display: none; }
+}
+
+.empty-state > svg { width: 44px; height: 44px; color: var(--primary-line); margin-bottom: 6px; }
 .empty-state h3 { font-size: .92rem; font-weight: 700; }
 .empty-state p { font-size: .8rem; color: var(--muted); max-width: 42ch; line-height: 1.55; }
 
