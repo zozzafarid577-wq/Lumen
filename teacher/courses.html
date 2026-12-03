@@ -566,6 +566,7 @@ function unitHtml(u) {
           <div class="unit-title">${escHtml(u.title)}</div>
           <div class="unit-meta">${unitMeta(u)}</div>
         </div>
+        <label class="switch" title="${u.is_done ? 'Ready for students — tap to close' : 'Not ready — tap to open to students'}" onclick="event.stopPropagation()"><input type="checkbox" ${u.is_done ? 'checked' : ''} onchange="toggleUnitReady('${u.id}', this)"><i></i></label>
         ${state}
         <button class="btn btn-ghost btn-xs" onclick="event.stopPropagation();editUnit('${u.id}')">Edit</button>
         <button class="btn btn-ghost btn-xs" onclick="event.stopPropagation();editLesson('${u.id}')">Add lesson</button>
@@ -666,6 +667,33 @@ async function saveUnit() {
   closeModal('unit-modal');
   showToast('Unit saved.', 'success');
   await loadUnits();
+}
+
+// The switch on a unit's head is the Edit dialog's "Ready for students"
+// box without the dialog: one tap opens the unit, its lessons and its
+// materials to students, or closes them. The badge beside it changes in
+// place; nothing is redrawn, so the page stays where the teacher was.
+function unitState(u) {
+  const open = moduleOpen(u);
+  return !u.is_done ? ['b-gray', 'Draft'] : open ? ['b-green', 'Open'] : ['b-yellow', `Opens ${fmtDateTime(u.open_at)}`];
+}
+async function toggleUnitReady(id, input) {
+  const u = units.find(x => x.id === id);
+  if (!u) return;
+  const on = input.checked;
+  input.disabled = true;
+  const { error } = await sb.from('modules').update({ is_done: on }).eq('id', id);
+  input.disabled = false;
+  if (error) { input.checked = !on; showToast(friendlyError(error.message), 'error'); return; }
+  const wasOpen = !!u.is_done;
+  u.is_done = on;
+  input.closest('label').title = on ? 'Ready for students — tap to close' : 'Not ready — tap to open to students';
+  const badge = input.closest('.unit-head')?.querySelector('.badge');
+  if (badge) { const [cls, label] = unitState(u); badge.className = `badge ${cls}`; badge.textContent = label; }
+  showToast(on ? 'Unit open to students.' : 'Unit closed to students.', 'success');
+  if (on && !wasOpen && (!u.open_at || new Date(u.open_at) <= new Date())) {
+    apiPost('/api/support', { flow: 'push', action: 'unit', module_id: id }).catch(() => {});
+  }
 }
 
 async function deleteUnit(id) {
