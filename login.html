@@ -67,8 +67,13 @@ window.addEventListener('DOMContentLoaded', () => {
   try { last = JSON.parse(localStorage.getItem('lumen_brand') || 'null'); } catch (_) {}
   if (!last) return;
   if (last.cover) {
+    const side = document.querySelector('.auth-side');
+    if (side) {
+      side.classList.add('has-cover');
+      side.style.setProperty('--cover', `url("${String(last.cover).replace(/["\\]/g, '')}")`);
+    }
     const t = document.getElementById('side-tagline');
-    if (t) t.outerHTML = `<img src="${String(last.cover).replace(/"/g, '&quot;')}" alt="" class="side-cover" id="side-tagline">`;
+    if (t) t.remove();
   }
   if (last.favicon && typeof setFavicon === 'function') setFavicon(last.favicon);
   if (last.color && typeof paintBrandColors === 'function') { try { paintBrandColors(last.color); } catch (_) {} }

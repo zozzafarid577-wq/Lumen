@@ -441,8 +441,25 @@ svg { stroke-linecap: round; stroke-linejoin: round; }
 .fold[open] > summary .chev { transform: rotate(180deg); }
 
 /* The teacher's picture on the left of the registration and sign-in
-   pages, where Lumen's tagline sits otherwise. */
-.side-cover { display: block; width: 100%; max-width: 320px; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 16px; margin-bottom: 22px; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,.25); background: #fff; }
+   pages. The whole panel takes the picture's own colour (the picture,
+   blown up and blurred, behind) and the picture itself sits whole in
+   the upper part, never cropped; the name stays at the top and the
+   three points drop to the bottom on a dark fade. No card, no margin:
+   a picture made for this page is the page. */
+.auth-side.has-cover { background: #241C22; color: rgba(255,255,255,.9); }
+.auth-side.has-cover::before {
+  content: ''; position: absolute; inset: -60px; width: auto; height: auto; border-radius: 0;
+  background: var(--cover) center / cover no-repeat; filter: blur(40px); z-index: 0;
+}
+.auth-side.has-cover::after {
+  content: ''; position: absolute; inset: 0; z-index: 1;
+  background:
+    linear-gradient(180deg, rgba(18,12,26,.3) 0%, rgba(18,12,26,0) 20%, rgba(18,12,26,0) 50%, rgba(18,12,26,.8) 100%),
+    var(--cover) center 14% / auto 54% no-repeat;
+}
+.auth-side.has-cover > * { position: relative; z-index: 2; }
+.auth-side.has-cover > div { margin-top: auto; padding-top: 24px; }
+.auth-side.has-cover .auth-points svg { color: #fff; }
 
 /* A country code beside each mobile-number box on the registration
    page. The select is as tall as the input and no wider than its

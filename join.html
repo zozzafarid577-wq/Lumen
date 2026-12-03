@@ -273,11 +273,25 @@ let sent = false;   // set the moment a submission succeeds, and never unset
 // ── The teacher's own page ────────────────────────────────────────
 // A link from Dr. X should look like Dr. X's: their name where Lumen's
 // logo was, their logo if they have one, and their colours.
+// The teacher's picture is the whole left panel, edge to edge, with
+// the name and the three points over it. Not a card inside the panel:
+// a picture made for this page is the page.
+function coverSide(url) {
+  const side = document.querySelector('.auth-side');
+  if (!side) return;
+  side.classList.add('has-cover');
+  side.style.setProperty('--cover', `url("${url.replace(/["\\]/g, '')}")`);
+  const tag = el('side-tagline');
+  if (tag) tag.remove();
+}
+
 function showTeacher(inv) {
   const name = inv.teacher_name;
   const b = inv.brand || {};
   if (b.theme || b.primary) { try { paintBrandColors(brandColor(b)); } catch (_) {} }
-  const logo = b.logo_url;
+  // The subject's own icon beside the name when it has one; the
+  // teacher's logo otherwise.
+  const logo = b.favicon_url || b.logo_url;
   const badge = (size) => logo
     ? `<img src="${escHtml(logo)}" alt="" style="width:${size}px;height:${size}px;object-fit:contain;border-radius:12px;background:#fff">`
     : `<span style="display:inline-flex;width:${size}px;height:${size}px;border-radius:12px;background:var(--primary);color:#fff;align-items:center;justify-content:center;font-weight:800;font-size:${Math.round(size / 2.2)}px;font-family:Manrope,sans-serif">${escHtml(name.replace(/^(dr|mr|mrs|ms|miss)\.?\s+/i, '').trim().charAt(0).toUpperCase())}</span>`;
@@ -288,9 +302,7 @@ function showTeacher(inv) {
   // The teacher's own picture where Lumen's tagline was, and their icon
   // in the tab. Kept on this device too, so the sign-in page a student
   // lands on next looks like the same place.
-  if (b.cover_url) {
-    el('side-tagline').outerHTML = `<img src="${escHtml(b.cover_url)}" alt="" class="side-cover" id="side-tagline">`;
-  }
+  if (b.cover_url) coverSide(b.cover_url);
   if (b.favicon_url) setFavicon(b.favicon_url);
   try {
     localStorage.setItem('lumen_brand', JSON.stringify({
