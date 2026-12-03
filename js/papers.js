@@ -49,21 +49,26 @@ async function drawPapers(kind) {
   const groups = new Map();
   for (const t of tests.filter(t => !t.is_offline)) {
     const key = t.module_id ? 'm' + t.module_id : 'full';
-    if (!groups.has(key)) groups.set(key, { title: t.modules?.title || 'Full exams', order: t.modules ? t.modules.order_index : 1e9, tests: [] });
+    if (!groups.has(key)) groups.set(key, { key, title: t.modules?.title || 'Full exams', order: t.modules ? t.modules.order_index : 1e9, tests: [] });
     groups.get(key).tests.push(t);
   }
 
   host.innerHTML = [...groups.values()].sort((a, b) => a.order - b.order).map(g => {
     const mins = g.tests.reduce((n, t) => n + (t.time_limit_min || 0), 0);
     const doneCount = g.tests.filter(t => best.has(t.id)).length;
-    return `<section class="study-group">
-      <div class="group-head"><h2>${escHtml(g.title)}</h2>
+    // Each unit folds to its heading, and stays the way the student left it.
+    const open = localStorage.getItem(`lumen_fold_${kind}_${g.key}`) !== '0';
+    return `<details class="study-group" data-fold="${g.key}"${open ? ' open' : ''}>
+      <summary class="group-head"><h2>${escHtml(g.title)}</h2>
         <span class="chip">${g.tests.length} paper${g.tests.length === 1 ? '' : 's'}</span>
         ${mins ? `<span class="chip">${mins >= 60 ? (mins / 60).toFixed(mins % 60 ? 1 : 0) + ' hours' : mins + ' min'}</span>` : ''}
-        ${doneCount ? `<span class="chip sun">${doneCount} done</span>` : ''}</div>
+        ${doneCount ? `<span class="chip sun">${doneCount} done</span>` : ''}
+        <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></span></summary>
       <div class="card-grid">${g.tests.map(t => paperCard(t, best.get(t.id), due.get(t.id))).join('')}</div>
-    </section>`;
+    </details>`;
   }).join('');
+  host.querySelectorAll('details.study-group').forEach(d =>
+    d.addEventListener('toggle', () => localStorage.setItem(`lumen_fold_${kind}_${d.dataset.fold}`, d.open ? '1' : '0')));
 }
 
 function paperCard(t, best, dueAt) {

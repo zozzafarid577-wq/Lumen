@@ -796,3 +796,12 @@ html[data-theme="dark"] .fc-btn.know  { background: rgba(20,122,87,.18); }
 .fc-done h2 { font-family: Fredoka, Manrope, sans-serif; font-size: 1.3rem; margin-bottom: 6px; }
 .fc-wrap:fullscreen { background: var(--bg); padding: 30px; max-width: none; overflow: auto; }
 @media (max-width: 600px) { .fc-card { aspect-ratio: 4 / 5; } .fc-item { grid-template-columns: 1fr; } .fc-item > div + div { border-left: 0; border-top: 1px solid var(--border); } }
+
+/* A group of papers folds to its heading. */
+.study-group > summary { list-style: none; cursor: pointer; }
+.study-group > summary::-webkit-details-marker { display: none; }
+.study-group > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; border-radius: 6px; }
+.study-group > summary .chev { margin-left: auto; display: flex; color: var(--muted); transition: transform .2s; }
+.study-group > summary .chev svg { width: 18px; height: 18px; }
+.study-group[open] > summary .chev { transform: rotate(180deg); }
+.study-group:not([open]) > summary { margin-bottom: 0; }

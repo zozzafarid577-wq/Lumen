@@ -287,7 +287,7 @@ async function loadCourses(selectId) {
         <div style="font-size:.83rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(c.title)}</div>
         <div class="small muted">${escHtml(c.subject || '—')}</div>
       </div>
-      ${c.is_active ? '' : '<span class="badge b-gray">Hidden</span>'}
+      <label class="switch" title="${c.is_active ? 'Open to students — tap to close' : 'Closed to students — tap to open'}" onclick="event.stopPropagation()"><input type="checkbox" ${c.is_active ? 'checked' : ''} onchange="toggleCourseActive('${c.id}', this)"><i></i></label>
     </div>`).join('');
 
   makeSortable(list, {
@@ -404,6 +404,19 @@ async function saveCourse() {
   closeModal('course-modal');
   showToast('Course saved.', 'success');
   await loadCourses(data.id);
+}
+
+// The switch on a course in the list: open or closed to students, in
+// one tap, without the edit form.
+async function toggleCourseActive(id, input) {
+  const c = courses.find(x => x.id === id);
+  if (!c) return;
+  input.disabled = true;
+  const { error } = await sb.from('courses').update({ is_active: input.checked }).eq('id', id);
+  input.disabled = false;
+  if (error) { input.checked = !input.checked; showToast(friendlyError(error.message), 'error'); return; }
+  c.is_active = input.checked;
+  showToast(c.is_active ? 'Course open to students.' : 'Course closed to students.', 'success');
 }
 
 async function deleteCourse() {

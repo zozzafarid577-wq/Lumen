@@ -418,3 +418,24 @@ svg { stroke-linecap: round; stroke-linejoin: round; }
   .cta-band { padding: 40px 24px; border-radius: 20px; }
   .footer-top { grid-template-columns: 1fr; gap: 26px; }
 }
+
+/* ── A switch: one tap opens or closes something to students ───── */
+.switch { position: relative; display: inline-block; width: 38px; height: 22px; flex-shrink: 0; vertical-align: middle; }
+.switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.switch i { position: absolute; inset: 0; border-radius: 999px; background: var(--border); cursor: pointer; transition: background .18s; }
+.switch i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .18s; }
+.switch input:checked + i { background: #22c55e; }
+.switch input:checked + i::after { transform: translateX(16px); }
+.switch input:focus-visible + i { outline: 2px solid var(--primary); outline-offset: 2px; }
+.switch input:disabled + i { opacity: .5; cursor: wait; }
+
+/* ── A fold: a group that closes to its heading ───────────────── */
+.fold { border: 1px solid var(--border); border-radius: 8px; margin-bottom: 14px; background: var(--card); overflow: hidden; }
+.fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: var(--bg); font-weight: 700; font-size: .85rem; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary:hover { background: var(--primary-soft); }
+.fold > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.fold > summary .cnt { font-weight: 500; color: var(--muted); font-size: .75rem; }
+.fold > summary .chev { margin-left: auto; display: flex; color: var(--muted); transition: transform .2s; }
+.fold > summary .chev svg { width: 16px; height: 16px; }
+.fold[open] > summary .chev { transform: rotate(180deg); }
