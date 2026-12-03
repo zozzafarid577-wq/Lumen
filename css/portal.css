@@ -813,7 +813,7 @@ html[data-theme="dark"] .fc-btn.know  { background: rgba(20,122,87,.18); }
 .list-row.slim .lr-title { font-size: .82rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .list-row.slim .badge { flex-shrink: 0; }
 /* The button on a row: Lumen's pill. */
-.row-btn { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 5px 14px; border-radius: 999px;
+.row-btn { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 5px 14px; border-radius: 7px;
            background: var(--primary); color: #fff; font-family: 'Fredoka', 'Manrope', sans-serif; font-weight: 600; font-size: .8rem;
            line-height: 1.3; text-decoration: none; border: 0; cursor: pointer; box-shadow: var(--shadow-brand); transition: transform .15s, background .15s; }
 .row-btn:hover { background: var(--primary-hover, var(--primary-d)); color: #fff; transform: translateY(-1px); }
