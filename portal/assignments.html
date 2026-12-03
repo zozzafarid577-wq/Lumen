@@ -232,7 +232,6 @@ async function drawSetTests() {
           a.due_at ? `${late ? 'was due' : 'due'} ${fmtDateTime(a.due_at)}` : 'no deadline']
           .filter(Boolean).join(' · ');
         return `<div class="list-row">
-          <div class="lr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg></div>
           <div style="flex:1;min-width:0">
             <div class="lr-title">${escHtml(t.title)}${sectionBadge(t.test_sections, 'margin-left:6px')}</div>
             <div class="lr-sub">${escHtml(bits)}</div>

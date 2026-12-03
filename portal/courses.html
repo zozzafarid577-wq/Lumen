@@ -661,7 +661,6 @@ const MAT_LABEL = { pdf: 'PDF', link: 'Link', sheet: 'Worksheet', recording: 'Re
 function materialRow(m) {
   const kind = isLessonFile(m.file_url) ? lessonFileLabel(m.file_url) : (MAT_LABEL[m.kind] || 'File');
   return `<div class="list-row slim" title="${escHtml(kind)}">
-    <div class="lr-ic ic-doc">${icon(ICONS.file)}</div>
     <div style="flex:1;min-width:0">
       <div class="lr-title">${escHtml(m.title)}</div>
     </div>
@@ -823,7 +822,6 @@ function testRow(t, under, label, sub) {
   // The name alone; the rules and the deadline sit in the title attribute
   // for anyone who hovers, not under every row.
   return `<div class="list-row slim${under ? ' under' : ''}" title="${escHtml(bits)}">
-    <div class="lr-ic ic-test">${icon(ICONS.paper)}</div>
     <div style="flex:1;min-width:0">
       <div class="lr-title">${escHtml(label || t.title)}</div>
     </div>
@@ -835,7 +833,6 @@ function testRow(t, under, label, sub) {
 
 function videoRow(l) {
   return `<div class="list-row">
-    <div class="lr-ic">${icon(ICONS.play)}</div>
     <div style="flex:1;min-width:0">
       <div class="lr-title">${escHtml(l.title)}</div>
       <div class="lr-sub">Video${l.duration_min ? ' · ' + l.duration_min + ' min' : ''}</div>
@@ -846,15 +843,14 @@ function videoRow(l) {
 
 function lessonRow(l) {
   const done = doneIds.has(l.id);
-  // A finished lesson turns its own icon into the tick, rather than
-  // carrying a tick somewhere else on the row: it is the same piece of
-  // information and it belongs in one place.
+  // A finished lesson carries a Done badge. No icons on rows: the name
+  // is the row.
   return `<div class="list-row${done ? ' lr-done' : ''}">
-    <div class="lr-ic">${icon(done ? ICONS.tick : ICONS.play)}</div>
     <div style="flex:1;min-width:0">
       <div class="lr-title">${escHtml(l.title)}</div>
       <div class="lr-sub">${l.duration_min ? l.duration_min + ' min' : 'Lesson'}${l.description ? ' · ' + escHtml(l.description) : ''}</div>
     </div>
+    ${done ? '<span class="badge b-green">Done</span>' : ''}
     ${l.video_url ? `<a href="${escHtml(l.video_url)}" target="_blank" rel="noopener" class="btn btn-outline btn-xs">Watch</a>` : ''}
     <button class="btn ${done ? 'btn-ghost' : 'btn-primary'} btn-xs" onclick="toggleDone('${l.id}')">
       ${done ? 'Done ✓' : 'Mark done'}

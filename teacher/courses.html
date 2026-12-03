@@ -579,7 +579,6 @@ function unitHtml(u) {
         <div class="lesson-block" data-id="${l.id}">
           <div class="lesson-row">
             ${gripHtml('lesson')}
-            <div class="lr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
             <div class="ln">
               <div class="lr-title">${escHtml(l.title)}</div>
               <div class="lr-sub">${l.duration_min ? l.duration_min + ' min · ' : ''}${(l.lesson_materials || []).length} material${(l.lesson_materials || []).length === 1 ? '' : 's'}${l.video_url ? ' · recording attached' : ''}</div>
@@ -613,7 +612,6 @@ function testRow(t) {
   const n = (t.test_questions || []).length;
   return `<div class="lesson-row under test-row" data-id="${t.id}">
     ${gripHtml('test')}
-    <div class="lr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg></div>
     <div class="ln">
       <div class="lr-title">${escHtml(t.title)}
         ${sectionBadge(t.test_sections, 'margin-left:6px')}</div>
