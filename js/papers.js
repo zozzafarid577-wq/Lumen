@@ -82,12 +82,11 @@ function paperCard(t, best, dueAt) {
   ].filter(Boolean).join(' · ');
   // One row: the paper, its rules, the best mark, one button.
   const action = w.open
-    ? `<a class="btn ${best ? 'btn-outline' : 'btn-primary'} btn-xs" href="/portal/take-test.html?id=${t.id}">${best ? 'Try again' : 'Start'}</a>`
+    ? `<a class="row-btn${best ? ' again' : ''}" href="/portal/take-test.html?id=${t.id}">${best ? 'Try again' : 'Start'}</a>`
     : `<span class="badge b-yellow">${escHtml(w.label)}</span>`;
-  return `<div class="list-row">
+  return `<div class="list-row slim" title="${escHtml(meta)}">
     <div style="flex:1;min-width:0">
       <div class="lr-title">${escHtml(t.title)}</div>
-      <div class="lr-sub">${escHtml(meta)}</div>
     </div>
     ${best ? `<span class="badge ${best.passed ? 'b-green' : 'b-red'}">${mark(best)}</span>` : late ? '<span class="badge b-red">Late</span>' : ''}
     ${action}

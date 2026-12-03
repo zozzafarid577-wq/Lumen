@@ -660,13 +660,12 @@ const MAT_LABEL = { pdf: 'PDF', link: 'Link', sheet: 'Worksheet', recording: 'Re
 
 function materialRow(m) {
   const kind = isLessonFile(m.file_url) ? lessonFileLabel(m.file_url) : (MAT_LABEL[m.kind] || 'File');
-  return `<div class="list-row">
+  return `<div class="list-row slim" title="${escHtml(kind)}">
     <div class="lr-ic ic-doc">${icon(ICONS.file)}</div>
     <div style="flex:1;min-width:0">
       <div class="lr-title">${escHtml(m.title)}</div>
-      <div class="lr-sub">${escHtml(kind)}</div>
     </div>
-    <a href="${escHtml(materialHref(m))}"${isLessonFile(m.file_url) ? '' : ' target="_blank" rel="noopener"'} class="btn btn-outline btn-xs">Open</a>
+    <a href="${escHtml(materialHref(m))}"${isLessonFile(m.file_url) ? '' : ' target="_blank" rel="noopener"'} class="row-btn again">Open</a>
   </div>`;
 }
 
@@ -818,14 +817,15 @@ function testRow(t, under, label, sub) {
   // for a better mark, or wait. A test whose window has closed is left
   // showing the mark, with nothing to click.
   const action = w.open
-    ? `<a href="/portal/take-test.html?id=${t.id}" class="btn ${best ? 'btn-outline' : 'btn-primary'} btn-xs">${best ? 'Try again' : 'Start'}</a>`
+    ? `<a href="/portal/take-test.html?id=${t.id}" class="row-btn${best ? ' again' : ''}">${best ? 'Try again' : 'Start'}</a>`
     : `<span class="badge b-yellow">${escHtml(w.label)}</span>`;
 
-  return `<div class="list-row${under ? ' under' : ''}">
+  // The name alone; the rules and the deadline sit in the title attribute
+  // for anyone who hovers, not under every row.
+  return `<div class="list-row slim${under ? ' under' : ''}" title="${escHtml(bits)}">
     <div class="lr-ic ic-test">${icon(ICONS.paper)}</div>
     <div style="flex:1;min-width:0">
       <div class="lr-title">${escHtml(label || t.title)}</div>
-      <div class="lr-sub">${escHtml(bits)}</div>
     </div>
     ${best ? `<span class="badge ${best.passed ? 'b-green' : 'b-red'}">${mark(best)}</span>`
       : late ? '<span class="badge b-red">Late</span>' : ''}
