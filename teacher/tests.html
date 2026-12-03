@@ -286,7 +286,7 @@ const KIND_HINT = {
   if (!me) return;
   renderShell('teacher', me, { title: 'Tests' });
 
-  document.getElementById('groups').innerHTML = '<div class="skel" style="height:46px;margin-bottom:14px"></div><div class="skel" style="height:46px;margin-bottom:14px"></div><div class="skel" style="height:46px"></div>';
+  document.getElementById('groups').innerHTML = '<div class="tbl-wrap"><table class="tbl"><tbody>' + skeletonRows(6, 4) + '</tbody></table></div>';
   await Promise.all([loadCourses(), loadSections(), loadBank()]);
   await loadTests();
 
