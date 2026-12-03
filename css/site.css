@@ -443,3 +443,11 @@ svg { stroke-linecap: round; stroke-linejoin: round; }
 /* The teacher's picture on the left of the registration and sign-in
    pages, where Lumen's tagline sits otherwise. */
 .side-cover { display: block; width: 100%; max-width: 320px; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 16px; margin-bottom: 22px; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,.25); background: #fff; }
+
+/* A country code beside each mobile-number box on the registration
+   page. The select is as tall as the input and no wider than its
+   longest line, so the number keeps most of the row. */
+.phone-row { display: flex; gap: 8px; }
+.phone-row select { width: auto; max-width: 46%; flex: 0 0 auto; padding-right: 32px; appearance: auto; -webkit-appearance: menulist; }
+.phone-row input { flex: 1 1 auto; min-width: 0; }
+

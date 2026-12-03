@@ -112,11 +112,17 @@
           </div>
           <div class="field">
             <label for="phone">Your mobile number</label>
-            <input type="tel" id="phone" required autocomplete="tel" placeholder="01x xxxx xxxx">
+            <div class="phone-row">
+              <select id="phone_cc" aria-label="Country code" onchange="syncPhoneHint('phone')"></select>
+              <input type="tel" id="phone" required autocomplete="tel-national" placeholder="1x xxxx xxxx" inputmode="tel">
+            </div>
           </div>
           <div class="field">
             <label for="parent_phone">Parent's mobile</label>
-            <input type="tel" id="parent_phone" required autocomplete="off" placeholder="01x xxxx xxxx">
+            <div class="phone-row">
+              <select id="parent_phone_cc" aria-label="Country code" onchange="syncPhoneHint('parent_phone')"></select>
+              <input type="tel" id="parent_phone" required autocomplete="off" placeholder="1x xxxx xxxx" inputmode="tel">
+            </div>
           </div>
           <div class="field">
             <label for="parent_email">Parent's email</label>
@@ -189,6 +195,56 @@ const token = (location.pathname.match(/\/join\/([A-Za-z0-9-]+(?:\/[A-Za-z0-9-]+
   || '';
 
 const el = id => document.getElementById(id);
+
+// ── Country codes ─────────────────────────────────────────────────
+// Most students are in Egypt, but a class on Zoom has families in the
+// Gulf and across the region, and a number typed without its code is
+// one WhatsApp cannot open. The code is chosen from a list rather than
+// typed, and the number is sent as +20 1xxxxxxxxx: the server keeps the
+// last nine digits as before, so an Egyptian number matches the same
+// student whether it was typed with the 0 or not.
+const COUNTRY_CODES = [
+  ['EG', '20',  'Egypt',        '🇪🇬', '1x xxxx xxxx'],
+  ['SA', '966', 'Saudi Arabia', '🇸🇦', '5x xxx xxxx'],
+  ['AE', '971', 'UAE',          '🇦🇪', '5x xxx xxxx'],
+  ['KW', '965', 'Kuwait',       '🇰🇼', 'xxxx xxxx'],
+  ['QA', '974', 'Qatar',        '🇶🇦', 'xxxx xxxx'],
+  ['BH', '973', 'Bahrain',      '🇧🇭', 'xxxx xxxx'],
+  ['OM', '968', 'Oman',         '🇴🇲', 'xxxx xxxx'],
+  ['JO', '962', 'Jordan',       '🇯🇴', '7x xxx xxxx'],
+  ['LB', '961', 'Lebanon',      '🇱🇧', 'xx xxx xxx'],
+  ['IQ', '964', 'Iraq',         '🇮🇶', '7xx xxx xxxx'],
+  ['PS', '970', 'Palestine',    '🇵🇸', '5x xxx xxxx'],
+  ['SY', '963', 'Syria',        '🇸🇾', '9xx xxx xxx'],
+  ['YE', '967', 'Yemen',        '🇾🇪', '7xx xxx xxx'],
+  ['LY', '218', 'Libya',        '🇱🇾', '9x xxx xxxx'],
+  ['SD', '249', 'Sudan',        '🇸🇩', '9x xxx xxxx'],
+  ['MA', '212', 'Morocco',      '🇲🇦', '6xx xxx xxx'],
+  ['TN', '216', 'Tunisia',      '🇹🇳', 'xx xxx xxx'],
+  ['DZ', '213', 'Algeria',      '🇩🇿', '5xx xxx xxx'],
+  ['TR', '90',  'Turkey',       '🇹🇷', '5xx xxx xxxx'],
+  ['GB', '44',  'UK',           '🇬🇧', '7xxx xxxxxx'],
+  ['US', '1',   'USA / Canada', '🇺🇸', 'xxx xxx xxxx'],
+];
+for (const id of ['phone_cc', 'parent_phone_cc']) {
+  const sel = el(id);
+  if (!sel) continue;
+  sel.innerHTML = COUNTRY_CODES.map(([iso, code, name, flag]) =>
+    `<option value="${code}" data-iso="${iso}">${flag} +${code} ${name}</option>`).join('');
+  sel.value = '20';
+}
+function syncPhoneHint(field) {
+  const code = el(field + '_cc').value;
+  const row = COUNTRY_CODES.find(c => c[1] === code);
+  el(field).placeholder = row ? row[4] : 'mobile number';
+}
+// The number as sent: code, then the local part with any leading 0
+// dropped (01xxxxxxxxx is how Egyptians write it; +20 then wants the 1).
+function fullPhone(field) {
+  const local = el(field).value.replace(/[^0-9]/g, '').replace(/^0+/, '');
+  if (!local) return '';
+  return `+${el(field + '_cc').value} ${local}`;
+}
 const show = name => ['loading', 'closed', 'form-state', 'done'].forEach(id =>
   el(id).style.display = id === name ? 'block' : 'none');
 
@@ -265,8 +321,8 @@ el('join-form').addEventListener('submit', async e => {
     full_name:    el('full_name').value,
     email:        el('email').value,
     password:     el('password').value,
-    phone:        el('phone').value,
-    parent_phone: el('parent_phone').value,
+    phone:        fullPhone('phone'),
+    parent_phone: fullPhone('parent_phone'),
     parent_email: el('parent_email').value,
   };
 
