@@ -30,20 +30,6 @@ window.LUMEN_CONFIG = {
   // emails. The two should name the same site.
   SITE_URL: 'https://lumenlearn.site',
 
-  // The walkthrough a student can watch from the sign-in page: how to
-  // get in, and where the lessons and tests are once they have.
-  //
-  // A video file this site serves, played by the browser's own player —
-  // not an embed from anywhere else. An embedded player brings its own
-  // look, its own buttons and, for a recording that is not exactly 16:9,
-  // its own black bars.
-  //
-  // To change the video: put the new file in /assets and name it here.
-  // It wants to be an MP4 (H.264) — what every browser and phone plays
-  // without being asked twice. Leave this empty and the player does not
-  // appear at all.
-  STUDENT_GUIDE_URL: '/assets/student-guide.mp4',
-
   // The Android app, as a file students download and install themselves,
   // without Google Play. The Install button on an Android phone offers
   // this instead of adding the site to the home screen. Leave it empty

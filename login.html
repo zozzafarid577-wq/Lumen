@@ -68,40 +68,6 @@
       <img src="/assets/lumen-tagline-light.png" alt="Educate with Excellence" class="tagline-img tagline-auth">
       <p>One page for everybody. Sign in and you are taken straight to your own dashboard.</p>
 
-      <!-- The walkthrough, playing where it sits. Nothing opens over the
-           page and nothing takes a student away from the form: they can
-           watch with one hand and type with the other.
-
-           An ordinary <video>, served from this site, rather than an
-           embedded player from somewhere else: one tap on the browser's
-           own play button, its own controls, and the whole frame rather
-           than a letterboxed crop of it. preload="none" means the file
-           is fetched when it is played and not before, so a student who
-           signs in every day never downloads it at all.
-
-           On a narrow screen this aside is hidden, so the script moves
-           this block down into the card instead. -->
-      <div id="guide-slot">
-        <div class="guide" id="guide" hidden>
-          <div class="guide-label">New here? Watch how it works</div>
-          <div class="vid-frame">
-            <!-- The poster is deliberately NOT set here. It is 34KB, and
-                 this page is reached on a phone on mobile data at the
-                 start of a lesson — a connection that can be measured in
-                 single-digit KB/s. Fetched now it competes with the
-                 script that makes the sign-in button work. It is set
-                 after the page has loaded instead, by which time the
-                 form works and the bandwidth is nobody else's. -->
-            <video id="guide-video" controls playsinline preload="none"
-                   data-poster="/assets/student-guide-poster.jpg">
-              <source src="/assets/student-guide.mp4" type="video/mp4">
-              Your browser cannot play this video.
-            </video>
-          </div>
-          <p class="guide-caption">How to sign in, and where to find your lessons and tests.</p>
-        </div>
-      </div>
-
       <ul class="auth-points">
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Your lessons, recordings and materials</li>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Your tests, your homework and your marks</li>
@@ -141,10 +107,6 @@
            and never inside the installed app itself. -->
       <div id="install-home" style="margin:18px 0 6px"></div>
 
-      <!-- Where the walkthrough lands on a narrow screen, the aside that
-           normally holds it being hidden there. Empty on a wide one. -->
-      <div id="guide-home"></div>
-
       <p class="auth-foot" style="margin-top:14px;color:var(--muted)">
         No account yet? Your teacher makes it for you, or sends your class a registration link.
       </p>
@@ -172,47 +134,6 @@ document.querySelectorAll('[data-lumen-sketch]').forEach(el => { el.innerHTML = 
 
 const params = new URLSearchParams(location.search);
 const msg = document.getElementById('msg');
-
-// ── The walkthrough ───────────────────────────────────────────────
-// Shown only when a video is configured, so clearing STUDENT_GUIDE_URL
-// leaves a clean page rather than a player with nothing behind it.
-const GUIDE_URL = (window.LUMEN_CONFIG || {}).STUDENT_GUIDE_URL || '';
-const guide = document.getElementById('guide');
-const guideVideo = document.getElementById('guide-video');
-
-if (GUIDE_URL) {
-  guide.hidden = false;
-
-  // Signing in comes first; the picture can wait until everything that
-  // matters has arrived.
-  const showPoster = () => {
-    const src = guideVideo.dataset.poster;
-    if (src) guideVideo.poster = src;
-  };
-  if (document.readyState === 'complete') showPoster();
-  else window.addEventListener('load', showPoster, { once: true });
-  // The <source> in the markup is the default; a configured URL wins, so
-  // the video can be swapped for a new one without touching this page.
-  if (GUIDE_URL !== guideVideo.querySelector('source').src) {
-    guideVideo.querySelector('source').src = GUIDE_URL;
-    guideVideo.load();
-  }
-
-  // The aside is hidden below 960px, so on a narrow screen the block
-  // moves down into the card. Moving a <video> in the DOM stops it, so
-  // once it is playing it stays where it is — a student who rotates
-  // their phone mid-sentence should not have it start again.
-  const narrow = matchMedia('(max-width: 960px)');
-  const place = () => {
-    if (!guideVideo.paused) return;
-    const host = narrow.matches
-      ? document.getElementById('guide-home')
-      : document.getElementById('guide-slot');
-    if (guide.parentElement !== host) host.appendChild(guide);
-  };
-  narrow.addEventListener('change', place);
-  place();
-}
 
 // Why they were sent back here, if they were.
 const REASONS = {
