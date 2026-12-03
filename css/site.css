@@ -460,6 +460,7 @@ svg { stroke-linecap: round; stroke-linejoin: round; }
 .auth-side.has-cover > * { position: relative; z-index: 2; }
 .auth-side.has-cover > div { margin-top: auto; padding-top: 24px; }
 .auth-side.has-cover .auth-points svg { color: #fff; }
+.auth-side.has-cover #side-brand, .auth-side.has-cover .auth-points, .auth-side.has-cover p { text-shadow: 0 1px 10px rgba(0,0,0,.45); }
 
 /* A country code beside each mobile-number box on the registration
    page. The select is as tall as the input and no wider than its
