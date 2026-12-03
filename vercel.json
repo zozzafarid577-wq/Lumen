@@ -3,11 +3,11 @@
   "rewrites": [
     {
       "source": "/join/:token",
-      "destination": "/join"
+      "destination": "/api/join?page=:token"
     },
     {
       "source": "/join/:space/:name",
-      "destination": "/join"
+      "destination": "/api/join?page=:space/:name"
     },
     {
       "source": "/setup/:token",
@@ -135,7 +135,7 @@
   "functions": {
     "api/*.js": {
       "maxDuration": 60,
-      "includeFiles": "{node_modules/@sparticuz/chromium/bin/**,api/_lib/fonts/**}"
+      "includeFiles": "{node_modules/@sparticuz/chromium/bin/**,api/_lib/fonts/**,join.html}"
     }
   }
 }

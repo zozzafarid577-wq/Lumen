@@ -58,6 +58,22 @@
   } catch (e) { /* storage blocked: the form, as before */ }
 })();
 </script>
+<script>
+// A student who registered through their teacher's link, or has signed
+// in here before, sees that teacher's picture and icon rather than
+// Lumen's: the join page and the portal leave them in lumen_brand.
+window.addEventListener('DOMContentLoaded', () => {
+  let last = null;
+  try { last = JSON.parse(localStorage.getItem('lumen_brand') || 'null'); } catch (_) {}
+  if (!last) return;
+  if (last.cover) {
+    const t = document.getElementById('side-tagline');
+    if (t) t.outerHTML = `<img src="${String(last.cover).replace(/"/g, '&quot;')}" alt="" class="side-cover" id="side-tagline">`;
+  }
+  if (last.favicon && typeof setFavicon === 'function') setFavicon(last.favicon);
+  if (last.color && typeof paintBrandColors === 'function') { try { paintBrandColors(last.color); } catch (_) {} }
+});
+</script>
 </head>
 <body>
 
@@ -65,7 +81,7 @@
   <aside class="auth-side">
     <a href="/" aria-label="Lumen home"><span class="logo-img logo-auth" data-lumen-sketch style="color:#fff"><img src="/assets/lumen-logo-light.png" alt="Lumen" class="logo-img logo-auth"></span></a>
     <div>
-      <img src="/assets/lumen-tagline-light.png" alt="Educate with Excellence" class="tagline-img tagline-auth">
+      <img src="/assets/lumen-tagline-light.png" alt="Educate with Excellence" class="tagline-img tagline-auth" id="side-tagline">
       <p>One page for everybody. Sign in and you are taken straight to your own dashboard.</p>
 
       <ul class="auth-points">

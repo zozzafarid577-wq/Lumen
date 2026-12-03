@@ -439,3 +439,7 @@ svg { stroke-linecap: round; stroke-linejoin: round; }
 .fold > summary .chev { margin-left: auto; display: flex; color: var(--muted); transition: transform .2s; }
 .fold > summary .chev svg { width: 16px; height: 16px; }
 .fold[open] > summary .chev { transform: rotate(180deg); }
+
+/* The teacher's picture on the left of the registration and sign-in
+   pages, where Lumen's tagline sits otherwise. */
+.side-cover { display: block; width: 100%; max-width: 320px; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 16px; margin-bottom: 22px; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,.25); background: #fff; }

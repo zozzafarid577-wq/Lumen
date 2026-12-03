@@ -47,6 +47,12 @@
     border-radius: 9999px; background: var(--card); cursor: pointer; font: inherit; font-size: .8rem; font-weight: 600; color: var(--text); }
   .swatch i { width: 18px; height: 18px; border-radius: 50%; display: inline-block; }
   .swatch.on { border-color: var(--text); box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--text); }
+  .pic-rows { display: grid; gap: 12px; }
+  .pic-row { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: start; }
+  .pic-thumb { width: 56px; height: 56px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b8b4c6' stroke-width='1.5'%3E%3Crect x='3' y='3' width='18' height='18' rx='3'/%3E%3Ccircle cx='9' cy='9' r='2'/%3E%3Cpath d='M21 15l-5-5L5 21'/%3E%3C/svg%3E") center/22px no-repeat; overflow: hidden; display: block; }
+  .pic-thumb.wide { width: 56px; }
+  .pic-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; background: #fff; }
+  .pic-name { font-weight: 700; font-size: .92rem; }
   .look-preview { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--bg); }
   .lp-row { display: grid; grid-template-columns: 120px 1fr; min-height: 230px; }
   .lp-side { background: var(--card); border-right: 1px solid var(--border); padding: 14px 12px; }
@@ -190,9 +196,56 @@
             <div class="form-group">
               <label class="form-check" style="margin:0"><input type="checkbox" id="lk-own" onchange="drawPreview()"> Show my space’s name instead of the Lumen logo</label>
               <div class="row" style="gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap">
-                <label class="btn btn-outline btn-sm" style="cursor:pointer">Upload a logo<input type="file" id="lk-logo" accept="image/png,image/jpeg,image/webp,image/svg+xml" onchange="uploadLogo(this)" hidden></label>
-                <button type="button" class="btn btn-ghost btn-sm" id="lk-logo-clear" onclick="clearLogo()" style="display:none">Remove logo</button>
-                <span class="small muted" id="lk-logo-note">Optional. A wide PNG with a clear background works best.</span>
+                <label class="btn btn-outline btn-sm" style="cursor:pointer">Upload a logo<input type="file" id="lk-logo" accept="image/png,image/jpeg,image/webp,image/svg+xml" onchange="uploadPic(this, 'logo_url')" hidden></label>
+                <button type="button" class="btn btn-ghost btn-sm" id="lk-logo_url-clear" onclick="clearPic('logo_url')" style="display:none">Remove logo</button>
+                <span class="small muted" id="lk-logo_url-note">Optional. A wide PNG with a clear background works best.</span>
+              </div>
+            </div>
+
+            <!-- The three pictures a space shows outside its own pages:
+                 the browser-tab icon, the picture WhatsApp draws under a
+                 shared registration link, and the one on the left of the
+                 registration and sign-in pages. Each is one upload, one
+                 thumbnail, one Remove. -->
+            <div class="form-group">
+              <label class="form-label">Pictures</label>
+              <div class="pic-rows">
+                <div class="pic-row">
+                  <span class="pic-thumb" id="lk-favicon_url-thumb"></span>
+                  <div>
+                    <div class="pic-name">Browser tab icon</div>
+                    <div class="small muted">A square PNG, 64 × 64 or bigger. Shows in the tab and on a phone's home screen.</div>
+                    <div class="row" style="gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">
+                      <label class="btn btn-outline btn-sm" style="cursor:pointer">Upload<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/x-icon" onchange="uploadPic(this, 'favicon_url')" hidden></label>
+                      <button type="button" class="btn btn-ghost btn-sm" id="lk-favicon_url-clear" onclick="clearPic('favicon_url')" style="display:none">Remove</button>
+                      <span class="small muted" id="lk-favicon_url-note"></span>
+                    </div>
+                  </div>
+                </div>
+                <div class="pic-row">
+                  <span class="pic-thumb wide" id="lk-share_image_url-thumb"></span>
+                  <div>
+                    <div class="pic-name">Link preview</div>
+                    <div class="small muted">What WhatsApp shows under your registration link. 1200 × 630 works best; a square works too.</div>
+                    <div class="row" style="gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">
+                      <label class="btn btn-outline btn-sm" style="cursor:pointer">Upload<input type="file" accept="image/png,image/jpeg,image/webp" onchange="uploadPic(this, 'share_image_url')" hidden></label>
+                      <button type="button" class="btn btn-ghost btn-sm" id="lk-share_image_url-clear" onclick="clearPic('share_image_url')" style="display:none">Remove</button>
+                      <span class="small muted" id="lk-share_image_url-note"></span>
+                    </div>
+                  </div>
+                </div>
+                <div class="pic-row">
+                  <span class="pic-thumb" id="lk-cover_url-thumb"></span>
+                  <div>
+                    <div class="pic-name">Sign-in page picture</div>
+                    <div class="small muted">On the left of the registration and sign-in pages, in place of the Lumen tagline.</div>
+                    <div class="row" style="gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">
+                      <label class="btn btn-outline btn-sm" style="cursor:pointer">Upload<input type="file" accept="image/png,image/jpeg,image/webp" onchange="uploadPic(this, 'cover_url')" hidden></label>
+                      <button type="button" class="btn btn-ghost btn-sm" id="lk-cover_url-clear" onclick="clearPic('cover_url')" style="display:none">Remove</button>
+                      <span class="small muted" id="lk-cover_url-note"></span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
             <div class="form-group">
@@ -619,44 +672,62 @@ function drawPreview() {
         <div class="lp-body"><div class="lp-card"><span><strong>Unit 1</strong> · 4 lessons</span><span class="lp-chip" style="background:var(--primary)">Start</span></div></div>
       </div>
     </div>`;
-  const clear = document.getElementById('lk-logo-clear');
-  clear.style.display = logo ? '' : 'none';
+  drawPics();
 }
 
-async function uploadLogo(input) {
+const PIC_KEYS = ['logo_url', 'favicon_url', 'share_image_url', 'cover_url'];
+
+async function uploadPic(input, key) {
   const f = input.files?.[0];
   input.value = '';
   if (!f) return;
   if (f.size > 2 * 1024 * 1024) { say('lk-alert', 'That image is over 2 MB. Try a smaller one.'); return; }
-  // The logo goes to Cloudflare R2's public bucket: every student of the
-  // space sees it, so it needs no signed link.
-  document.getElementById('lk-logo-note').textContent = 'Uploading…';
+  const note = document.getElementById(`lk-${key}-note`);
+  // The picture goes to Cloudflare R2's public bucket: every student of
+  // the space sees it, so it needs no signed link.
+  note.textContent = 'Uploading…';
   try {
     const link = await apiPost('/api/support', { flow: 'picture-upload', purpose: 'branding', name: f.name, size: f.size, type: f.type });
     if (link.r2) {
       const res = await fetch(link.url, { method: 'PUT', body: f, headers: { 'Content-Type': f.type } });
       if (!res.ok) throw new Error('The upload did not go through. Check your connection and try again.');
-      look.logo_url = link.public_url;
+      look[key] = link.public_url;
     } else {
       // R2 is not switched on yet: the Supabase bucket, as before.
       const ext = (f.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '');
-      const path = `${me.teacher_id}/logo-${Date.now()}.${ext}`;
+      const path = `${me.teacher_id}/${key.replace(/_url$/, '')}-${Date.now()}.${ext}`;
       const { error } = await sb.storage.from('branding').upload(path, f, { upsert: true, contentType: f.type });
       if (error) throw new Error(friendlyError(error.message));
-      look.logo_url = sb.storage.from('branding').getPublicUrl(path).data.publicUrl;
+      look[key] = sb.storage.from('branding').getPublicUrl(path).data.publicUrl;
     }
   } catch (err) {
-    document.getElementById('lk-logo-note').textContent = '';
+    note.textContent = '';
     say('lk-alert', err.message);
     return;
   }
-  document.getElementById('lk-own').checked = true;
-  document.getElementById('lk-logo-note').textContent = 'Uploaded — press Save look to use it.';
+  if (key === 'logo_url') document.getElementById('lk-own').checked = true;
+  note.textContent = 'Uploaded — press Save look to use it.';
   say('lk-alert', '');
   drawPreview();
 }
 
-function clearLogo() { delete look.logo_url; drawPreview(); }
+function clearPic(key) {
+  delete look[key];
+  const note = document.getElementById(`lk-${key}-note`);
+  if (note && key !== 'logo_url') note.textContent = 'Removed — press Save look.';
+  drawPreview();
+}
+
+// The thumbnails and Remove buttons follow what is in `look`.
+function drawPics() {
+  for (const key of PIC_KEYS) {
+    const url = look[key];
+    const clear = document.getElementById(`lk-${key}-clear`);
+    if (clear) clear.style.display = url ? '' : 'none';
+    const thumb = document.getElementById(`lk-${key}-thumb`);
+    if (thumb) thumb.innerHTML = url ? `<img src="${escHtml(url)}" alt="">` : '';
+  }
+}
 
 async function saveLook() {
   const branding = {

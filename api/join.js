@@ -31,6 +31,13 @@ import { runSession } from './_lib/session.js';
 // who came in through which link. It is simply born approved now.
 
 export default handler(async (req, res) => {
+  // GET is the page itself: /join/... is rewritten here (vercel.json) so
+  // the HTML a messaging app fetches for its link preview carries the
+  // teacher's own title and picture. Browsers get the same join.html as
+  // before, with those tags added; the page's script still reads the
+  // token from the address, which the rewrite leaves alone.
+  if (req.method === 'GET') return servePage(req, res);
+
   const body = req.body || {};
 
   // The other flow that arrives here with a link and no account:
@@ -49,7 +56,61 @@ export default handler(async (req, res) => {
   const invite = await openInvite(body.token);
 
   return action === 'submit' ? submit(res, invite, body, req) : info(res, invite);
-});
+}, { methods: ['GET', 'POST'] });
+
+// ── The page, with the teacher's name and picture in its <head> ────
+// WhatsApp, Messenger and the rest read og:title / og:image from the
+// HTML and never run a script, so a static join.html can only ever
+// preview as "Register | Lumen". Served from here the tags are the
+// teacher's. Anything that goes wrong falls back to the plain file: the
+// page then shows its own "link not open" message as it always did.
+let pageHtml = null;
+async function servePage(req, res) {
+  if (pageHtml === null) {
+    const fs = await import('node:fs/promises');
+    const path = await import('node:path');
+    pageHtml = await fs.readFile(path.join(process.cwd(), 'join.html'), 'utf8').catch(() => '');
+  }
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=600');
+  if (!pageHtml) { res.setHeader('Location', '/join'); return res.status(302).end(); }
+
+  let invite = null;
+  try { invite = await openInvite(String(req.query?.page || '')); } catch (_) { invite = null; }
+  if (!invite) return res.status(200).send(pageHtml);
+
+  const esc = (v) => String(v || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const who = invite.teacher_name || invite.space_name || 'your teacher';
+  const what = [invite.space_name, invite.course_title].filter(Boolean).join(' · ');
+  const title = `Register with ${who}`;
+  const desc = what
+    ? `${what}. Register once for the lesson files, recordings, homework and mock tests.`
+    : 'Register once for the lesson files, recordings, homework and mock tests.';
+  const b = invite.brand || {};
+  const image = b.share_image_url || b.cover_url || b.logo_url || null;
+  const proto = req.headers['x-forwarded-proto'] || 'https';
+  const host = req.headers['x-forwarded-host'] || req.headers.host || 'lumenlearn.site';
+  const url = `${proto}://${host}${(req.url || '').replace(/^\/api\/join\?page=/, '/join/').replace(/&.*$/, '')}`;
+
+  const tags = [
+    `<meta property="og:type" content="website">`,
+    `<meta property="og:site_name" content="${esc(who)}">`,
+    `<meta property="og:title" content="${esc(title)}">`,
+    `<meta property="og:description" content="${esc(desc)}">`,
+    `<meta property="og:url" content="${esc(url)}">`,
+    `<meta name="description" content="${esc(desc)}">`,
+    image ? `<meta property="og:image" content="${esc(image)}">` : '',
+    image ? `<meta name="twitter:card" content="summary_large_image">` : '',
+    image ? `<meta name="twitter:image" content="${esc(image)}">` : '',
+    b.favicon_url ? `<link rel="icon" href="${esc(b.favicon_url)}">` : '',
+    b.favicon_url ? `<link rel="apple-touch-icon" href="${esc(b.favicon_url)}">` : '',
+  ].filter(Boolean).join('\n');
+
+  let html = pageHtml.replace('<title>Register | Lumen</title>', `<title>${esc(title)}</title>`);
+  if (b.favicon_url) html = html.replace(/<link rel="icon"[^>]*>\n?/, '').replace(/<link rel="apple-touch-icon"[^>]*>\n?/, '');
+  html = html.replace('</head>', `${tags}\n</head>`);
+  return res.status(200).send(html);
+}
 
 // ── What the student is looking at ────────────────────────────────
 async function info(res, invite) {
@@ -252,7 +313,14 @@ async function openInvite(rawToken) {
   return {
     ...invite,
     teacher_name: teacherName,
-    brand:        { theme: b.theme || null, primary: b.primary || null, logo_url: b.logo_url || brandOf?.logo_url || null },
+    brand:        {
+      theme:           b.theme || null,
+      primary:         b.primary || null,
+      logo_url:        b.logo_url || brandOf?.logo_url || null,
+      favicon_url:     b.favicon_url || null,
+      share_image_url: b.share_image_url || null,
+      cover_url:       b.cover_url || null,
+    },
     space_name:   space?.display_name || null,
     course_title: course?.title || null,
     group:        group?.data || null,

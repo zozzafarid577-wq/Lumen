@@ -52,7 +52,7 @@
   <aside class="auth-side">
     <a href="/" aria-label="Lumen home" id="side-brand"><img src="/assets/lumen-logo-light.png" alt="Lumen" class="logo-img logo-auth"></a>
     <div>
-      <img src="/assets/lumen-tagline-light.png" alt="Educate with Excellence" class="tagline-img tagline-auth">
+      <img src="/assets/lumen-tagline-light.png" alt="Educate with Excellence" class="tagline-img tagline-auth" id="side-tagline">
       <p id="side-text">Register once and everything for your course is yours:</p>
       <ul class="auth-points">
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Lesson files and the recording after every session</li>
@@ -229,6 +229,20 @@ function showTeacher(inv) {
   side.removeAttribute('href'); side.removeAttribute('aria-label');
   side.innerHTML = `<span style="display:flex;align-items:center;gap:12px;color:#fff">${badge(44)}<span style="font-family:Manrope,sans-serif;font-weight:800;font-size:1.25rem;line-height:1.2">${escHtml(name)}</span></span>`;
   el('side-text').textContent = `Register once and everything for ${name}'s classes is yours:`;
+  // The teacher's own picture where Lumen's tagline was, and their icon
+  // in the tab. Kept on this device too, so the sign-in page a student
+  // lands on next looks like the same place.
+  if (b.cover_url) {
+    el('side-tagline').outerHTML = `<img src="${escHtml(b.cover_url)}" alt="" class="side-cover" id="side-tagline">`;
+  }
+  if (b.favicon_url) setFavicon(b.favicon_url);
+  try {
+    localStorage.setItem('lumen_brand', JSON.stringify({
+      ...(JSON.parse(localStorage.getItem('lumen_brand') || 'null') || {}),
+      name, logo: logo || null, cover: b.cover_url || null, favicon: b.favicon_url || null,
+      color: (b.theme || b.primary) ? brandColor(b) : null,
+    }));
+  } catch (_) {}
   const card = el('card-brand');
   card.removeAttribute('href'); card.removeAttribute('aria-label');
   card.innerHTML = `<span style="display:flex;align-items:center;gap:12px">${badge(48)}<span style="text-align:left"><span style="display:block;font-family:Manrope,sans-serif;font-weight:800;font-size:1.15rem;color:var(--ink);line-height:1.2">${escHtml(name)}</span>${inv.space_name ? `<span style="display:block;font-size:.85rem;color:var(--muted)">${escHtml(inv.space_name)}</span>` : ''}</span></span>`;

@@ -704,6 +704,15 @@ function brandPalette(hex) {
   };
 }
 
+// The tab's icon: the teacher's, when they uploaded one.
+function setFavicon(url) {
+  if (!url) return;
+  document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(l => l.remove());
+  const icon = document.createElement('link'); icon.rel = 'icon'; icon.href = url;
+  const touch = document.createElement('link'); touch.rel = 'apple-touch-icon'; touch.href = url;
+  document.head.append(icon, touch);
+}
+
 function paintBrandColors(hex) {
   const root = document.documentElement;
   for (const [k, v] of Object.entries(brandPalette(hex))) root.style.setProperty(k, v);
@@ -740,8 +749,13 @@ function applyBrand(teacher) {
   paintBrandColors(brandColor(b));
   paintTemplate(brandTemplate(b));
   paintBrandMark(teacher);
+  if (b.favicon_url) setFavicon(b.favicon_url);
   try {
-    localStorage.setItem('lumen_brand', JSON.stringify({ color: brandColor(b), template: brandTemplate(b), own: !!b.own_name }));
+    localStorage.setItem('lumen_brand', JSON.stringify({
+      color: brandColor(b), template: brandTemplate(b), own: !!b.own_name,
+      name: teacher.display_name || null, logo: b.logo_url || teacher.logo_url || null,
+      cover: b.cover_url || null, favicon: b.favicon_url || null,
+    }));
   } catch (_) {}
 }
 
