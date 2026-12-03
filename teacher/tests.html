@@ -412,7 +412,7 @@ function drawTests() {
   host.innerHTML = KINDS.map(([k, label]) => {
     const rows = shown.filter(t => (t.kind || 'practice') === k);
     if (!rows.length) return '';
-    const open = localStorage.getItem(foldKey(k)) !== '0';
+    const open = localStorage.getItem(foldKey(k)) === '1';   // closed unless opened
     const live = rows.filter(t => testWindow(t).open).length;
     return `<details class="fold" data-fold="${k}"${open ? ' open' : ''}>
       <summary>${label} <span class="cnt">${rows.length} · ${live} open to students</span><span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></span></summary>

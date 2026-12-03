@@ -320,13 +320,13 @@ let courses = [];
 let doneIds = new Set();
 let bestByTest = new Map();   // test_id -> the student's best attempt
 let dueByTest = new Map();   // test_id -> the deadline set to this student
-// Units the student has shut. Open units start expanded, so the page
-// shows its lessons without a click; ticking a lesson off redraws the
-// whole page, and a unit the student closed should stay closed.
-const collapsed = new Set();
+// Units the student has opened. Every unit starts shut; ticking a
+// lesson off redraws the whole page, and a unit the student opened
+// should stay open.
+const expanded = new Set();
 
 function rememberUnit(id, open) {
-  if (open) collapsed.delete(id); else collapsed.add(id);
+  if (open) expanded.add(id); else expanded.delete(id);
 }
 
 (async () => {
@@ -629,7 +629,7 @@ function drawUnits(host, visible, byUnit, byLesson) {
     // shut for free. Every unit starts closed: a term's worth of units
     // all open at once is a page nobody can find anything in.
     return `<details class="unit${open ? ' is-open' : ' lr-locked'}" style="animation-delay:${delay}ms"
-        ${open && !collapsed.has(u.id) ? 'open' : ''} ontoggle="rememberUnit('${u.id}', this.open)">
+        ${open && expanded.has(u.id) ? 'open' : ''} ontoggle="rememberUnit('${u.id}', this.open)">
       <summary class="unit-summary">
         <div class="unit-head">
           <div class="unit-num${open ? '' : ' locked'}">${open ? String(i + 1).padStart(2, '0') : icon(ICONS.lock)}</div>
@@ -676,7 +676,8 @@ function materialRow(m) {
 // until then, and for anything that is not a PDF, a paper-style tile.
 function materialGrid(mats) {
   if (!mats.length) return '';
-  return `<div class="mat-shelf"><div class="mat-grid">${mats.map(materialTile).join('')}</div></div>`;
+  // Rows, one line each, like the lessons above them.
+  return mats.map(materialRow).join('');
 }
 
 function materialTile(m) {
@@ -764,9 +765,8 @@ async function drawCover(id, fileUrl) {
 
 function practiceBlock(tests) {
   if (!tests.length) return '';
-  return `<div class="practice-block">
-    <div class="pb-grid">${tests.map(({ t, section, many }) => testCard(t, section, many)).join('')}</div>
-  </div>`;
+  // One row each: the lesson it belongs to, the rules, the mark, one button.
+  return tests.map(({ t, section, many }) => testRow(t, false, section, many ? t.title : null)).join('');
 }
 
 // Named by its section (the lesson it is set on), not "Practice
@@ -802,12 +802,13 @@ function testCard(t, section, many) {
   </div>`;
 }
 
-function testRow(t, under) {
+function testRow(t, under, label, sub) {
   const best = bestByTest.get(t.id);
   const w = testWindow(t, new Date());
   const due = dueByTest.get(t.id);
   const late = due && new Date(due) < new Date();
   const bits = [
+    sub || null,
     t.time_limit_min ? t.time_limit_min + ' min' : null,
     `pass at ${t.passing_score_pct}%`,
     due ? `${late ? 'was due' : 'due'} ${fmtDateTime(due)}` : null,
@@ -823,7 +824,7 @@ function testRow(t, under) {
   return `<div class="list-row${under ? ' under' : ''}">
     <div class="lr-ic ic-test">${icon(ICONS.paper)}</div>
     <div style="flex:1;min-width:0">
-      <div class="lr-title">${escHtml(t.title)}</div>
+      <div class="lr-title">${escHtml(label || t.title)}</div>
       <div class="lr-sub">${escHtml(bits)}</div>
     </div>
     ${best ? `<span class="badge ${best.passed ? 'b-green' : 'b-red'}">${mark(best)}</span>`

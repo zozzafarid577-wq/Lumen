@@ -57,14 +57,14 @@ async function drawPapers(kind) {
     const mins = g.tests.reduce((n, t) => n + (t.time_limit_min || 0), 0);
     const doneCount = g.tests.filter(t => best.has(t.id)).length;
     // Each unit folds to its heading, and stays the way the student left it.
-    const open = localStorage.getItem(`lumen_fold_${kind}_${g.key}`) !== '0';
+    const open = localStorage.getItem(`lumen_fold_${kind}_${g.key}`) === '1';   // closed unless opened
     return `<details class="study-group" data-fold="${g.key}"${open ? ' open' : ''}>
       <summary class="group-head"><h2>${escHtml(g.title)}</h2>
         <span class="chip">${g.tests.length} paper${g.tests.length === 1 ? '' : 's'}</span>
         ${mins ? `<span class="chip">${mins >= 60 ? (mins / 60).toFixed(mins % 60 ? 1 : 0) + ' hours' : mins + ' min'}</span>` : ''}
         ${doneCount ? `<span class="chip sun">${doneCount} done</span>` : ''}
         <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></span></summary>
-      <div class="card-grid">${g.tests.map(t => paperCard(t, best.get(t.id), due.get(t.id))).join('')}</div>
+      <div class="card" style="overflow:hidden">${g.tests.map(t => paperCard(t, best.get(t.id), due.get(t.id))).join('')}</div>
     </details>`;
   }).join('');
   host.querySelectorAll('details.study-group').forEach(d =>
@@ -80,15 +80,16 @@ function paperCard(t, best, dueAt) {
     `pass at ${t.passing_score_pct}%`,
     dueAt ? `${late ? 'was due' : 'due'} ${fmtDateTime(dueAt)}` : null,
   ].filter(Boolean).join(' · ');
-  const status = best
-    ? `<div class="sc-status ${best.passed ? 'ok' : 'bad'}">${best.passed ? 'Passed' : 'Not passed'} · best ${mark(best)}</div>`
-    : `<div class="sc-status${late ? ' bad' : ''}">${late ? 'Late · not started' : 'Paper not started'}</div>`;
+  // One row: the paper, its rules, the best mark, one button.
   const action = w.open
-    ? `<a class="sc-btn${best ? ' again' : ''}" href="/portal/take-test.html?id=${t.id}">${best ? 'Try again' : 'Start paper'}</a>`
-    : `<div class="sc-btn wait">${escHtml(w.label)}</div>`;
-  return `<div class="study-card">
-    <div class="sc-title">${escHtml(t.title)}</div>
-    <div class="sc-meta">${escHtml(meta)}</div>
-    ${status}${action}
+    ? `<a class="btn ${best ? 'btn-outline' : 'btn-primary'} btn-xs" href="/portal/take-test.html?id=${t.id}">${best ? 'Try again' : 'Start'}</a>`
+    : `<span class="badge b-yellow">${escHtml(w.label)}</span>`;
+  return `<div class="list-row">
+    <div style="flex:1;min-width:0">
+      <div class="lr-title">${escHtml(t.title)}</div>
+      <div class="lr-sub">${escHtml(meta)}</div>
+    </div>
+    ${best ? `<span class="badge ${best.passed ? 'b-green' : 'b-red'}">${mark(best)}</span>` : late ? '<span class="badge b-red">Late</span>' : ''}
+    ${action}
   </div>`;
 }
