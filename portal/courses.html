@@ -665,7 +665,7 @@ function materialRow(m) {
     <div style="flex:1;min-width:0">
       <div class="lr-title">${escHtml(m.title)}</div>
     </div>
-    <a href="${escHtml(materialHref(m))}"${isLessonFile(m.file_url) ? '' : ' target="_blank" rel="noopener"'} class="row-btn again">Open</a>
+    <a href="${escHtml(materialHref(m))}"${isLessonFile(m.file_url) ? '' : ' target="_blank" rel="noopener"'} class="row-btn again">View</a>
   </div>`;
 }
 
@@ -790,7 +790,7 @@ function testCard(t, section, many) {
       : `<div class="tc-status">${icon(ICONS.paper)}Not started</div>`;
 
   const action = w.open
-    ? `<a href="/portal/take-test.html?id=${t.id}" class="tc-btn${best ? ' again' : ''}">${best ? 'Try again' : 'Start'}</a>`
+    ? `<a href="/portal/take-test.html?id=${t.id}" class="tc-btn${best ? ' again' : ''}">${best ? 'Retake' : 'Solve'}</a>`
     : `<div class="tc-btn wait">${escHtml(w.label)}</div>`;
 
   return `<div class="test-card">
@@ -817,7 +817,7 @@ function testRow(t, under, label, sub) {
   // for a better mark, or wait. A test whose window has closed is left
   // showing the mark, with nothing to click.
   const action = w.open
-    ? `<a href="/portal/take-test.html?id=${t.id}" class="row-btn${best ? ' again' : ''}">${best ? 'Try again' : 'Start'}</a>`
+    ? `<a href="/portal/take-test.html?id=${t.id}" class="row-btn${best ? ' again' : ''}">${best ? 'Retake' : 'Solve'}</a>`
     : `<span class="badge b-yellow">${escHtml(w.label)}</span>`;
 
   // The name alone; the rules and the deadline sit in the title attribute
