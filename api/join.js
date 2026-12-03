@@ -90,7 +90,10 @@ async function servePage(req, res) {
   const image = b.share_image_url || b.cover_url || b.logo_url || null;
   const proto = req.headers['x-forwarded-proto'] || 'https';
   const host = req.headers['x-forwarded-host'] || req.headers.host || 'lumenlearn.site';
-  const url = `${proto}://${host}${(req.url || '').replace(/^\/api\/join\?page=/, '/join/').replace(/&.*$/, '')}`;
+  // The address as the student has it: the rewrite leaves the path and
+  // adds ?page=…, which must not end up in the preview.
+  const path = String(req.url || '').split('?')[0];
+  const url = `${proto}://${host}${path.startsWith('/join/') ? path : `/join/${String(req.query?.page || '')}`}`;
 
   const tags = [
     `<meta property="og:type" content="website">`,
