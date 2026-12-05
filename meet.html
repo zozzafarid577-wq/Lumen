@@ -75,6 +75,26 @@
     font: inherit; font-size: .78rem; font-weight: 700; padding: 6px 12px; cursor: pointer; }
   .tiles.focus .tile:not(.big) .ink-pen, .tiles.focus .tile:not(.big) .wb-tools { display: none; }
   .who .talk { color: #6EE7A8; }
+  .who-acts { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 0 8px; }
+  .mini { background: var(--call-tile); border: 0; color: #fff; font: inherit; font-size: .74rem; font-weight: 600; padding: 5px 9px; border-radius: 999px; cursor: pointer; }
+  .mini.warn { color: #FF8A95; }
+  .mini.on { background: #7B3FE4; }
+  .host-box { display: flex; flex-wrap: wrap; gap: 5px; padding-bottom: 10px; margin-bottom: 6px; border-bottom: 1px solid var(--call-line); }
+  .dots { background: none; border: 0; color: #CFC7EE; cursor: pointer; font-size: 1.1rem; line-height: 1; padding: 2px 6px; border-radius: 6px; }
+  .dots:hover { background: var(--call-tile); }
+  .dialog { position: fixed; inset: 0; background: rgba(10,6,25,.6); display: flex; align-items: center; justify-content: center; z-index: 8; padding: 20px; }
+  .dialog-card { background: var(--call-panel); border-radius: 16px; padding: 20px; width: 100%; max-width: 380px; text-align: center; }
+  .dialog-card h3 { font-family: 'Fredoka', sans-serif; font-weight: 600; margin: 0 0 6px; }
+  .dialog-card p { color: #A49BC8; font-size: .88rem; margin: 0 0 16px; }
+  .dialog-card button { display: block; width: 100%; margin-top: 8px; border: 0; border-radius: 999px; padding: 11px; font: inherit; font-weight: 700; cursor: pointer; }
+  .d-main { background: #7B3FE4; color: #fff; } .d-red { background: #E5484D; color: #fff; } .d-plain { background: var(--call-tile); color: #fff; }
+  .reacts { position: fixed; left: 18px; bottom: 90px; pointer-events: none; z-index: 6; display: flex; flex-direction: column-reverse; gap: 6px; }
+  .react { background: rgba(21,14,46,.85); border-radius: 999px; padding: 4px 10px 4px 6px; font-size: .8rem; font-weight: 600; display: flex; align-items: center; gap: 6px; animation: floatup 3.2s ease-out forwards; }
+  .react b { font-size: 1.5rem; }
+  @keyframes floatup { 0% { opacity: 0; transform: translateY(12px); } 10% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-40px); } }
+  .tray { position: absolute; bottom: 60px; left: 50%; transform: translateX(-50%); background: var(--call-panel); border-radius: 999px; padding: 6px; display: flex; gap: 2px; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+  .tray button { background: none; border: 0; font-size: 1.5rem; cursor: pointer; padding: 4px 6px; border-radius: 10px; }
+  .tray button:hover { background: var(--call-tile); }
   .wb-tools { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); display: flex; gap: 6px; align-items: center;
     background: rgba(21,14,46,.88); padding: 6px 8px; border-radius: 999px; max-width: calc(100% - 16px); overflow-x: auto; }
   .wb-sw { width: 22px; height: 22px; flex: 0 0 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); cursor: pointer; padding: 0; }
@@ -150,6 +170,10 @@
     <button class="cb" id="b-screen" onclick="toggleScreen()" data-tip="Share your screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></button>
     <button class="cb" id="b-board" onclick="toggleBoard()" data-tip="Whiteboard" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="13" rx="1.5"/><path d="M7 12l3-3 2 2 4-4"/><line x1="9" y1="21" x2="12" y2="16"/><line x1="15" y1="21" x2="12" y2="16"/></svg></button>
     <button class="cb" id="b-hand" onclick="toggleHand()" data-tip="Raise your hand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg></button>
+    <span style="position:relative;display:inline-flex">
+      <button class="cb" id="b-react" onclick="toggleTray()" data-tip="Reactions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></button>
+      <div class="tray" id="tray" hidden></div>
+    </span>
     <button class="cb" id="b-side" onclick="toggleSide()" data-tip="People and chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="badge-n" id="unread" hidden>0</span></button>
     <button class="cb" id="b-rec" onclick="toggleRec()" data-tip="Record the class" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="currentColor"/></svg></button>
     <button class="cb" id="b-muteall" onclick="muteAll()" data-tip="Mute every student" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"/><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"/><line x1="12" y1="19" x2="12" y2="23"/></svg></button>
@@ -158,6 +182,8 @@
 </div>
 
 <div id="audios" hidden></div>
+<div class="reacts" id="reacts"></div>
+<div class="dialog" id="dialog" hidden><div class="dialog-card" id="dialog-card"></div></div>
 <div class="lobby" id="lobby">
   <div class="lobby-card">
     <h1 id="l-title">Getting the class ready…</h1>
@@ -213,6 +239,14 @@ let screen = null;                 // { stream, transceiver } while sharing
 let pub = null;                    // { pc, sessionId, audio, video }
 let sub = null;                    // { pc, sessionId, byMid: Map(mid -> key), byKey: Map(key -> mid) }
 let ws = null, people = [], you = null, left = false, chatUnread = 0, sideOpen = false;
+// The class's rules (the teacher and co-hosts set them), and whether I am
+// a co-host. Co-hosts lead the class like a teacher, but cannot end it,
+// record it or name other co-hosts.
+let rules = { locked: false, chat: true, unmute: true };
+let cohost = false, canTalk = false, menuFor = null;
+const lead = () => staff || cohost;
+const leads = (p) => !!p && (isStaffRole(p.role) || !!p.cohost);
+const tagOf = (p) => !p ? '' : isStaffRole(p.role) ? ' · Teacher' : p.cohost ? ' · Co-host' : '';
 const remote = new Map();          // `${sessionId}/${trackName}` -> MediaStreamTrack
 let queue = Promise.resolve();     // one change to the receiving connection at a time
 
@@ -373,9 +407,9 @@ function wanted() {
   const out = [];
   for (const p of others()) {
     const t = p.tracks || {};
-    if (t.mic && (p.mic || isStaffRole(p.role))) out.push({ sessionId: p.sessionId, trackName: t.mic });
-    if (isStaffRole(p.role) && t.cam) out.push({ sessionId: p.sessionId, trackName: t.cam });
-    if (isStaffRole(p.role) && t.screen) out.push({ sessionId: p.sessionId, trackName: t.screen });
+    if (t.mic && (p.mic || leads(p))) out.push({ sessionId: p.sessionId, trackName: t.mic });
+    if (leads(p) && t.cam) out.push({ sessionId: p.sessionId, trackName: t.cam });
+    if (leads(p) && t.screen) out.push({ sessionId: p.sessionId, trackName: t.screen });
   }
   return out;
 }
@@ -432,11 +466,8 @@ async function join() {
   }
   $('lobby').hidden = true; $('call').hidden = false;
   $('m-title').textContent = meeting.title;
-  $('b-muteall').hidden = !staff;
-  $('b-board').hidden = !staff;
   $('b-rec').hidden = !staff || !window.MediaRecorder;
-  $('b-hand').hidden = staff;
-  drawBar(); draw();
+  drawBar(); draw(); drawChatBox();
   watchTalking();
 }
 
@@ -458,18 +489,41 @@ async function openRoom() {
     ws.onmessage = (e) => onRoom(JSON.parse(e.data));
     ws.onclose = (e) => {
       if (!opened) { reject(new Error('Could not reach the class. It may not be open yet.')); return; }
-      if (left || e.code === 4000) return;
+      if (left || e.code === 4000 || e.code === 4001 || e.code === 4003) return;
       setTimeout(() => openRoom().catch(() => {}), 2000);     // came back from a dropped connection
     };
   });
 }
 
 function onRoom(msg) {
-  if (msg.type === 'welcome') { you = msg.you; people = msg.people; if (msg.wb) wbLoad(msg.wb); recShown = !!msg.rec || !!rec; syncSubs(); draw(); drawBar(); }
+  if (msg.type === 'welcome') {
+    you = msg.you; people = msg.people; if (msg.wb) wbLoad(msg.wb); recShown = !!msg.rec || !!rec;
+    if (msg.rules) rules = msg.rules;
+    if (!!msg.you.cohost !== cohost) setCohost(!!msg.you.cohost, null);
+    syncSubs(); draw(); drawBar();
+  }
+  else if (msg.type === 'rules') { rules = msg.rules; drawBar(); drawPeople(); drawChatBox(); }
+  else if (msg.type === 'cohost') setCohost(!!msg.on, msg.by);
+  else if (msg.type === 'ask-unmute') {
+    canTalk = true;
+    ask(`${msg.by} is asking you to speak`, 'Turn on your microphone so everyone can hear you.',
+      [['Turn on my microphone', 'd-main', () => { if (!micOn) toggleMic(); }], ['Not now', 'd-plain', () => {}]]);
+  }
+  else if (msg.type === 'lower-all') { if (hand) { hand = false; drawBar(); send(myState()); } }
+  else if (msg.type === 'removed') { left = true; endScreen('The teacher removed you from this class.'); }
+  else if (msg.type === 'locked') { left = true; endScreen('The teacher has locked this class, so nobody new can come in. Ask your teacher to unlock it.'); }
+  else if (msg.type === 'chat-off') callToast('The teacher has turned the chat off.');
+  else if (msg.type === 'react') showReaction(msg);
   else if (msg.type === 'rec') { recShown = !!msg.on || !!rec; drawBar(); }
   else if (msg.type === 'roster') { people = msg.people; syncSubs(); draw(); }
   else if (msg.type === 'chat') addChat(msg);
-  else if (msg.type === 'mute' && !staff && micOn) { micOn = false; applyLocal(); drawBar(); send(myState()); callToast(`${msg.by} muted everyone.`); }
+  else if (msg.type === 'mute' && !lead()) {
+    canTalk = false;
+    if (micOn) {
+      micOn = false; applyLocal(); drawBar(); draw(); send(myState());
+      callToast(msg.why === 'rule' ? 'Only the teacher can turn your microphone on right now.' : msg.one ? `${msg.by} muted you.` : `${msg.by} muted everyone.`);
+    }
+  }
   else if (msg.type === 'lower-hand' && msg.cid === you?.cid) { hand = false; drawBar(); send(myState()); }
   else if (msg.type === 'ended') endScreen('The teacher has ended the class.');
   else if (msg.type === 'wb-on') { wb.on = !!msg.on; if (!wb.on) drawing = null; draw(); drawBar(); }
@@ -492,14 +546,14 @@ function draw() {
   const host = $('tiles');
   const meP = people.find(p => p.cid === you?.cid) || {};
   const tiles = [];
-  const shared = others().find(p => isStaffRole(p.role) && p.tracks?.screen);
+  const shared = others().find(p => leads(p) && p.tracks?.screen);
   if (wb.on) tiles.push({ key: 'board', board: true });
   if (screen) tiles.push({ key: 'me/screen', screen: true, name: 'Your screen', track: screen.stream.getVideoTracks()[0] });
   else if (shared) tiles.push({ key: `${shared.sessionId}/screen`, screen: true, name: `${shared.name}’s screen`, track: remote.get(`${shared.sessionId}/${shared.tracks.screen}`) });
   // On stage: the teachers, and you. Students are in the People list.
-  const selfP = { ...meP, name: me.name, role: me.role, mic: micOn, cam: camOn, hand };
-  const teachers = others().filter(p => isStaffRole(p.role)).sort((a, b) => compareNames(a.name, b.name));
-  for (const p of staff ? [selfP, ...teachers] : [...teachers, selfP]) {
+  const selfP = { ...meP, name: me.name, role: me.role, cohost, mic: micOn, cam: camOn, hand };
+  const teachers = others().filter(leads).sort((a, b) => isStaffRole(b.role) - isStaffRole(a.role) || compareNames(a.name, b.name));
+  for (const p of lead() ? [selfP, ...teachers] : [...teachers, selfP]) {
     const self = p === selfP;
     tiles.push({ key: self ? 'me' : p.sessionId, self, p, name: self ? `${me.name} (you)` : p.name,
       track: self ? stream?.getVideoTracks()[0] : remote.get(`${p.sessionId}/${p.tracks?.cam}`) });
@@ -531,7 +585,7 @@ function draw() {
     el.querySelector('.av').hidden = showVideo || !!t.screen;
     el.querySelector('.av b').textContent = initials(t.p?.name || me.name);
     const muted = t.screen ? false : t.self ? !micOn : !t.p?.mic;
-    el.querySelector('.nm').innerHTML = `${muted ? ICON.mutedSmall : ''}<span>${escHtml(t.name)}${t.screen ? '' : roleTag(t.p?.role || me.role)}</span>`;
+    el.querySelector('.nm').innerHTML = `${muted ? ICON.mutedSmall : ''}<span>${escHtml(t.name)}${t.screen ? '' : tagOf(t.p)}</span>`;
     let h = el.querySelector('.hand');
     const up = t.self ? hand : t.p?.hand;
     if (up && !h) { h = document.createElement('div'); h.className = 'hand'; h.textContent = '✋ Hand up'; el.appendChild(h); }
@@ -573,7 +627,7 @@ const WB_THIN = 0.003, WB_THICK = 0.008, WB_ERASER = 0.03, WB_PAPER = '#FFFFFF';
 let wb = { on: false, allow: false, strokes: new Map() };
 let wbEl = null, wbColor = WB_COLORS[0], wbSize = WB_THIN, drawing = null, drawC = null;
 let wbPending = [], wbSent = 0, wbRaf = 0, myStrokes = [], screenPen = false;
-const canDraw = () => staff || wb.allow;
+const canDraw = () => lead() || wb.allow;
 const layerOf = (st) => st.layer || 'board';
 
 function wbLoad(state) {
@@ -618,8 +672,8 @@ function toolsHtml(layer) {
     + `<button class="wb-b${!erasing && wbSize === WB_THICK ? ' on' : ''}" onclick="wbThick(true)">Thick</button>`
     + (layer === 'board' ? `<button class="wb-b${erasing ? ' on' : ''}" onclick="wbPick('${WB_PAPER}')">Eraser</button>` : '')
     + `<button class="wb-b" onclick="wbUndo()">Undo</button>`
-    + (staff ? `<span class="wb-sep"></span><button class="wb-b" onclick="wbClear('${layer}')">Clear</button>` : '')
-    + (staff && layer === 'board' ? `<button class="wb-b${wb.allow ? ' on' : ''}" onclick="wbAllow()" title="Let students draw too">${wb.allow ? 'Students can draw' : 'Students can’t draw'}</button>` : '')
+    + (lead() ? `<span class="wb-sep"></span><button class="wb-b" onclick="wbClear('${layer}')">Clear</button>` : '')
+    + (lead() && layer === 'board' ? `<button class="wb-b${wb.allow ? ' on' : ''}" onclick="wbAllow()" title="Let students draw too">${wb.allow ? 'Students can draw' : 'Students can’t draw'}</button>` : '')
     + (layer === 'screen' ? `<span class="wb-sep"></span><button class="wb-b" onclick="setScreenPen(false)">Done</button>` : '');
 }
 // The pointer over the board is a dot in the colour being used (a
@@ -742,17 +796,21 @@ function wbUp() {
 function drawBar() {
   setBtn($('b-mic'), micOn, ICON.micOn, ICON.micOff);
   setBtn($('b-cam'), camOn, ICON.camOn, ICON.camOff);
-  $('b-mic').disabled = !stream?.getAudioTracks().length;
+  $('b-mic').disabled = !stream?.getAudioTracks().length || (!micOn && !lead() && !rules.unmute && !canTalk);
+  $('b-mic').dataset.tip = $('b-mic').disabled && stream ? 'The teacher turns microphones on' : 'Microphone';
   $('b-cam').disabled = !stream?.getVideoTracks().length;
   $('b-screen').classList.toggle('on', !!screen);
+  $('b-muteall').hidden = !lead();
+  $('b-board').hidden = !lead();
+  $('b-hand').hidden = lead();
   $('b-hand').classList.toggle('on', hand);
   $('b-side').classList.toggle('on', sideOpen);
   $('b-board').classList.toggle('on', wb.on);
   $('b-rec').classList.toggle('rec-on', !!rec);
   $('b-rec').dataset.tip = rec ? 'Stop recording' : 'Record the class';
   $('m-rec').hidden = !recShown;
-  $('b-screen').hidden = !staff || !navigator.mediaDevices?.getDisplayMedia;
-  $('b-cam').hidden = !staff;
+  $('b-screen').hidden = !lead() || !navigator.mediaDevices?.getDisplayMedia;
+  $('b-cam').hidden = !lead();
 }
 
 // The same link as Copy link on Live classes: signed-in people join on
@@ -767,13 +825,111 @@ async function copyCallLink() {
   navigator.clipboard.writeText(url).then(() => callToast('Link copied. Anyone with it can join.'), () => prompt('Copy this link:', url));
 }
 function drawPeople() {
-  const list = people.filter(p => p.sessionId).sort((a, b) => (b.hand - a.hand) || isStaffRole(b.role) - isStaffRole(a.role) || (b.mic - a.mic) || compareNames(a.name, b.name));
-  $('side-people').innerHTML = list.map(p => `<div class="who">
-      <span class="n">${escHtml(p.name)}${p.cid === you?.cid ? ' <small>(you)</small>' : ''}${roleTag(p.role) ? ` <small>${roleTag(p.role)}</small>` : ''}</span>
-      ${p.hand ? `<span title="Hand up">✋</span>${staff && p.cid !== you?.cid ? `<button class="pill" style="border:0;cursor:pointer" onclick="lowerHand('${p.cid}')">Lower</button>` : ''}` : ''}
-      ${p.mic ? (isStaffRole(p.role) ? '' : '<span class="talk" title="Microphone on">● mic on</span>') : ICON.mutedSmall}
-    </div>`).join('') || '<p style="color:#A49BC8">Nobody else yet.</p>';
-  if (staff) $('side-people').insertAdjacentHTML('afterbegin', '<button class="pill" style="border:0;cursor:pointer;margin-bottom:8px" onclick="copyCallLink()">Copy class link</button>');
+  const list = people.filter(p => p.sessionId).sort((a, b) => (b.hand - a.hand) || leads(b) - leads(a) || (b.mic - a.mic) || compareNames(a.name, b.name));
+  const hands = list.filter(p => p.hand).length;
+  const host = lead() ? `<div class="host-box">
+      <button class="mini" onclick="copyCallLink()">Copy class link</button>
+      <button class="mini" onclick="muteAll()">Mute everyone</button>
+      ${hands ? `<button class="mini" onclick="send({ type: 'lower-all' })">Lower all hands (${hands})</button>` : ''}
+      <button class="mini${rules.locked ? ' on' : ''}" onclick="setRule('locked', ${!rules.locked})" title="When locked, nobody new can come in">${rules.locked ? '🔒 Class locked' : 'Lock class'}</button>
+      <button class="mini${rules.unmute ? '' : ' on'}" onclick="setRule('unmute', ${!rules.unmute})" title="Whether students can turn their own microphone on">${rules.unmute ? 'Students can unmute' : 'Students can’t unmute'}</button>
+      <button class="mini${rules.chat ? '' : ' on'}" onclick="setRule('chat', ${!rules.chat})">${rules.chat ? 'Chat on' : 'Chat off'}</button>
+    </div>` : '';
+  $('side-people').innerHTML = host + (list.map(p => {
+    const self = p.cid === you?.cid;
+    // A co-host can act on students; a teacher on students and co-hosts.
+    const canAct = lead() && !self && !isStaffRole(p.role) && (staff || !p.cohost);
+    const menu = canAct && menuFor === p.cid ? `<div class="who-acts">
+        ${p.mic ? `<button class="mini" onclick="act('mute-one','${p.cid}')">Mute</button>` : `<button class="mini" onclick="act('ask-unmute','${p.cid}')">Ask to speak</button>`}
+        ${p.hand ? `<button class="mini" onclick="lowerHand('${p.cid}')">Lower hand</button>` : ''}
+        ${staff ? `<button class="mini" onclick="makeCohost('${p.userId}', ${!p.cohost}, '${escHtml(p.name).replace(/'/g, '&#39;')}')">${p.cohost ? 'Remove co-host' : 'Make co-host'}</button>` : ''}
+        <button class="mini warn" onclick="removePerson('${p.cid}', '${escHtml(p.name).replace(/'/g, '&#39;')}')">Remove from class</button>
+      </div>` : '';
+    return `<div class="who">
+      <span class="n">${escHtml(p.name)}${self ? ' <small>(you)</small>' : ''}${tagOf(p) ? ` <small>${tagOf(p)}</small>` : ''}</span>
+      ${p.hand ? '<span title="Hand up">✋</span>' : ''}
+      ${p.mic ? (leads(p) ? '' : '<span class="talk" title="Microphone on">● mic on</span>') : ICON.mutedSmall}
+      ${canAct ? `<button class="dots" onclick="menuFor = menuFor === '${p.cid}' ? null : '${p.cid}'; drawPeople()" aria-label="More">⋯</button>` : ''}
+    </div>${menu}`;
+  }).join('') || '<p style="color:#A49BC8">Nobody else yet.</p>');
+}
+function act(type, cid) { send({ type, cid }); menuFor = null; drawPeople(); }
+function setRule(k, v) { send({ type: 'rules', [k]: v }); }
+function makeCohost(userId, on, name) {
+  ask(on ? `Make ${name} a co-host?` : `Remove ${name} as co-host?`,
+    on ? 'A co-host can turn on a camera, share their screen, use the whiteboard, and mute or remove students. They cannot end or record the class.' : 'They go back to being a student in this class.',
+    [[on ? 'Make co-host' : 'Remove co-host', 'd-main', () => send({ type: 'cohost', userId, on })], ['Cancel', 'd-plain', () => {}]]);
+  menuFor = null; drawPeople();
+}
+function removePerson(cid, name) {
+  ask(`Remove ${name}?`, 'They leave the class now and cannot come back in to this class.',
+    [['Remove', 'd-red', () => act('remove', cid)], ['Cancel', 'd-plain', () => {}]]);
+}
+function drawChatBox() {
+  const off = !lead() && !rules.chat;
+  $('chat-text').disabled = off;
+  $('chat-text').placeholder = off ? 'The teacher has turned the chat off' : 'Message everyone';
+}
+
+// Made a co-host (or not) by the teacher: a co-host gets a camera.
+async function setCohost(on, by) {
+  cohost = on;
+  if (on) {
+    if (by) callToast(`${by} made you a co-host.`);
+    await addCamera();
+  } else {
+    if (by) callToast(`${by} removed you as co-host.`);
+    if (screen) await toggleScreen(false);
+    if (camOn) { camOn = false; applyLocal(); }
+    setScreenPen(false);
+  }
+  send(myState()); drawBar(); draw();
+}
+async function addCamera() {
+  if (stream?.getVideoTracks().length || !pub) return;
+  try {
+    const cam = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 20, max: 24 } } });
+    const vt = cam.getVideoTracks()[0];
+    if (!stream) stream = new MediaStream();
+    stream.addTrack(vt);
+    pub.video = pub.pc.addTransceiver(vt, { direction: 'sendonly' });
+    await pub.pc.setLocalDescription(await pub.pc.createOffer());
+    await gathered(pub.pc);
+    const res = await api(`/${pub.sessionId}/tracks/new`, 'POST', {
+      sessionDescription: { type: 'offer', sdp: pub.pc.localDescription.sdp },
+      tracks: [{ location: 'local', mid: pub.video.mid, trackName: 'cam' }] });
+    await pub.pc.setRemoteDescription(res.sessionDescription);
+    camOn = false; applyLocal();
+  } catch (_) { callToast('Lumen could not use your camera. You can still talk and share your screen.'); }
+}
+
+// A small question box: [label, style, action] buttons.
+function ask(title, text, buttons) {
+  const card = $('dialog-card');
+  card.innerHTML = `<h3>${escHtml(title)}</h3><p>${escHtml(text)}</p>`;
+  for (const [label, cls, fn] of buttons) {
+    const b = document.createElement('button'); b.className = cls; b.textContent = label;
+    b.onclick = () => { $('dialog').hidden = true; fn(); };
+    card.appendChild(b);
+  }
+  $('dialog').hidden = false;
+}
+
+// ── Reactions ─────────────────────────────────────────────────────
+const REACTIONS = ['👍', '👏', '❤️', '😂', '😮', '🎉', '✅', '❌'];
+function toggleTray() {
+  const t = $('tray');
+  if (t.hidden) t.innerHTML = REACTIONS.map(e => `<button onclick="react('${e}')">${e}</button>`).join('');
+  t.hidden = !t.hidden;
+}
+function react(emoji) { send({ type: 'react', emoji }); $('tray').hidden = true; }
+function showReaction(m) {
+  const box = $('reacts');
+  const d = document.createElement('div'); d.className = 'react';
+  d.innerHTML = `<b>${m.emoji}</b>${escHtml(m.from)}`;
+  box.appendChild(d);
+  while (box.children.length > 6) box.firstChild.remove();
+  setTimeout(() => d.remove(), 3300);
 }
 
 // ── Buttons ───────────────────────────────────────────────────────
@@ -785,7 +941,10 @@ async function toggleScreen(force) {
   try { await shareScreen(on); } catch (err) { if (err.name !== 'NotAllowedError') callToast('Could not share your screen.'); }
   drawBar(); draw(); send(myState());
 }
-function muteAll() { if (confirm('Mute every student? They can turn their microphone back on.')) send({ type: 'mute-all' }); }
+function muteAll() {
+  ask('Mute everyone?', rules.unmute ? 'Every student’s microphone turns off. They can turn it back on.' : 'Every student’s microphone turns off.',
+    [['Mute everyone', 'd-main', () => send({ type: 'mute-all' })], ['Cancel', 'd-plain', () => {}]]);
+}
 function lowerHand(cid) { send({ type: 'lower-hand', cid }); }
 function toggleSide() { sideOpen = !sideOpen; $('side').hidden = !sideOpen; if (sideOpen && !$('side-chat').hidden) { chatUnread = 0; $('unread').hidden = true; } drawBar(); }
 function sideTab(which) {
@@ -797,7 +956,7 @@ function sendChat(e) { e.preventDefault(); const t = $('chat-text').value.trim()
 function addChat(m) {
   const box = $('side-chat');
   const d = document.createElement('div'); d.className = 'msg';
-  d.innerHTML = `<b>${escHtml(m.from)}${roleTag(m.role)}</b><div>${escHtml(m.text)}</div>`;
+  d.innerHTML = `<b>${escHtml(m.from)}${tagOf(m)}</b><div>${escHtml(m.text)}</div>`;
   box.appendChild(d); box.scrollTop = box.scrollHeight;
   if (!sideOpen || box.hidden) { chatUnread++; $('unread').textContent = chatUnread; $('unread').hidden = false; }
 }
@@ -844,7 +1003,7 @@ async function startRec(mime) {
   const mr = new MediaRecorder(media, { mimeType: mime, videoBitsPerSecond: 1_200_000, audioBitsPerSecond: 64_000 });
   const { id, partSize } = await callApi(`/meetings/${meetingId}/recordings`, { method: 'POST', body: { mime } });
   const r = { id, mime, partSize, mr, out, vtrack, g: out.getContext('2d'), actx, dest, heard: new Map(),
-    n: 0, chunks: [], size: 0, uploads: Promise.resolve(), started: Date.now(), trouble: false };
+    n: 0, sent: 0, failed: 0, chunks: [], size: 0, uploads: Promise.resolve(), started: Date.now(), trouble: false };
   // A ticking worker, not requestAnimationFrame: a hidden tab stops
   // animation frames, and the teacher is often in another window.
   r.ticker = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 66)'], { type: 'text/javascript' })));
@@ -855,7 +1014,8 @@ async function startRec(mime) {
   mr.start(4000);
   r.clock = setInterval(() => {
     const t = Math.floor((Date.now() - r.started) / 1000);
-    $('m-rec').textContent = `● REC ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+    const behind = r.n - r.sent;
+    $('m-rec').textContent = `● REC ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}${r.trouble ? ' · upload slow' : behind > 1 ? ' · uploading' : ''}`;
   }, 1000);
   rec = r; recShown = true;
   send({ type: 'rec', on: true });
@@ -882,28 +1042,38 @@ async function recSend(r, n, part) {
       const token = guestToken || (await ensureFreshSession())?.access_token;
       const resp = await fetch(`${MEETINGS_API}/meetings/${meetingId}/recordings/${r.id}/parts/${n}`, {
         method: 'PUT', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/octet-stream' }, body: part });
-      if (resp.ok) { if (r.trouble) { r.trouble = false; callToast('Recording upload is back on track.'); } return; }
+      if (resp.ok) { r.sent++; r.onProgress?.(r.sent, r.n); if (r.trouble) { r.trouble = false; callToast('Recording upload is back on track.'); } return; }
     } catch (_) {}
     if (i === 1 && !r.trouble) { r.trouble = true; callToast('The recording is having trouble uploading. Check your internet.'); }
     await new Promise(res => setTimeout(res, 2000 * 2 ** i));
   }
+  r.failed++;
 }
-async function stopRec() {
-  const r = rec; if (!r) return;
+// Stop, send what is left, and finish the file. Says how it went, and
+// returns the same words for the end screen.
+async function stopRec(onProgress) {
+  const r = rec; if (!r) return '';
   rec = null;
-  $('b-rec').disabled = true; $('m-rec').textContent = '● Saving…';
+  $('b-rec').disabled = true;
+  const show = (done, total) => { $('m-rec').textContent = `● Saving ${done}/${total}`; onProgress?.(done, total); };
+  r.onProgress = show;
   r.ticker.terminate(); clearInterval(r.clock);
   await new Promise(res => { r.mr.onstop = res; try { r.mr.stop(); } catch (_) { res(); } });
   recPump(r, true);
+  show(r.sent, r.n);
   await r.uploads;
+  let said;
   try {
     await callApi(`/meetings/${meetingId}/recordings/${r.id}/complete`, { method: 'POST', body: { duration_s: (Date.now() - r.started) / 1000 } });
-    callToast('Recording saved. Watch it from Live classes.');
-  } catch (_) { callToast('The recording did not finish saving. Open Live classes and press Finish on it.'); }
+    said = r.failed ? `The recording is saved, but ${r.failed} piece${r.failed === 1 ? '' : 's'} did not upload, so it may skip in places.`
+                    : 'The recording is saved. Watch it from Live classes.';
+  } catch (_) { said = 'The recording did not finish saving. Open Live classes and press Finish on it.'; }
+  callToast(said);
   r.actx.close().catch(() => {});
   send({ type: 'rec', on: false });
   recShown = false; $('m-rec').textContent = '● REC'; $('b-rec').disabled = false;
   drawBar();
+  return said;
 }
 function fitRect(w, h, box) {
   const k = Math.min(box.w / w, box.h / h);
@@ -939,25 +1109,39 @@ function recFrame(r) {
 }
 
 async function leave() {
-  if (rec) { callToast('Saving the recording…'); await stopRec(); }
-  if (staff && confirm('End the class for everyone?\n\nOK ends it for everyone. Cancel just leaves — the class stays open.')) {
-    try { await callApi(`/meetings/${meetingId}/end`, { method: 'POST' }); } catch (_) {}
+  const saving = rec ? ' Your recording is saved first.' : '';
+  if (staff) {
+    ask('Leave the class?', 'If you leave, the class keeps going: students stay, and you can come back in. Ending it closes it for everyone.' + saving, [
+      ['Leave (class keeps going)', 'd-main', () => endScreen('You left the class. It is still going: you can rejoin from Live classes.')],
+      ['End the class for everyone', 'd-red', async () => {
+        await endScreen('You ended the class for everyone.', true);
+      }],
+      ['Cancel', 'd-plain', () => {}]]);
+  } else {
+    ask('Leave the class?', 'You can come back in while it is still on.', [
+      ['Leave', 'd-red', () => endScreen('You left the class. You can rejoin while it is on.')],
+      ['Cancel', 'd-plain', () => {}]]);
   }
-  endScreen('You left the class.');
 }
-async function endScreen(text) {
-  if (rec) await stopRec();
+async function endScreen(text, endForAll) {
   left = true;
+  $('call').hidden = true; $('lobby').hidden = false; $('dialog').hidden = true;
+  $('l-tile').hidden = true; $('l-bar').hidden = true; $('l-name').hidden = true;
+  $('l-join').hidden = true;
+  let note = '';
+  if (rec) {
+    lobby(meeting?.title || 'Live class', 'Saving the recording… Keep this page open until it is done.');
+    note = await stopRec((done, total) => { $('l-note').textContent = total ? `Uploading the last part of the recording: ${done} of ${total}` : ''; });
+  }
+  if (endForAll) { try { await callApi(`/meetings/${meetingId}/end`, { method: 'POST' }); } catch (_) {} }
   try { ws?.close(); } catch (_) {}
   stream?.getTracks().forEach(t => t.stop());
   screen?.stream.getTracks().forEach(t => t.stop());
   pub?.pc.close(); sub?.pc.close();
-  $('call').hidden = true; $('lobby').hidden = false;
-  $('l-tile').hidden = true; $('l-bar').hidden = true;
   $('l-join').hidden = false; $('l-join').disabled = false;
   $('l-join').textContent = guestKey ? 'Close' : 'Back to Lumen';
   $('l-join').onclick = () => { location.href = guestKey ? '/' : staff ? '/teacher/meetings.html' : '/portal/meetings.html'; };
-  lobby(meeting?.title || 'Live class', text);
+  lobby(meeting?.title || 'Live class', text, note);
 }
 
 // A soft ring round whoever is talking.
@@ -985,7 +1169,7 @@ function watchTalking() {
   }, 300);
 }
 window.addEventListener('beforeunload', (e) => {
-  if (rec) { e.preventDefault(); e.returnValue = 'The recording is still saving.'; return; }
+  if (rec) { e.preventDefault(); e.returnValue = 'The recording is still going. Stop it first so it is saved.'; return; }
   left = true; try { ws?.close(); } catch (_) {}
 });
 </script>

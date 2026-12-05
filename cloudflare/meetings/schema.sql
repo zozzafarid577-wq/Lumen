@@ -66,3 +66,11 @@ CREATE TABLE IF NOT EXISTS rec_parts (
   size         INTEGER NOT NULL,
   PRIMARY KEY (recording_id, n)
 );
+
+-- Co-hosts the teacher has named during a class: they may send a camera
+-- and a screen like a teacher. The live room keeps its own copy.
+CREATE TABLE IF NOT EXISTS cohosts (
+  meeting_id TEXT NOT NULL,
+  user_id    TEXT NOT NULL,
+  PRIMARY KEY (meeting_id, user_id)
+);

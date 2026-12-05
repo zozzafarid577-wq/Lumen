@@ -319,10 +319,11 @@ async function loadRecs() {
     const d = new Date(r.started_at);
     const when = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     const busy = r.status === 'recording';
+    if (busy) setTimeout(loadRecs, 10000);       // check again until it is saved
     return `<div class="mt-row">
       <div style="flex:1;min-width:0">
         <div class="mt-t">${escHtml(r.title)}</div>
-        <div class="mt-s">${escHtml(when)}${busy ? ' · <b style="color:#E5484D">Recording or unfinished</b>' : ` · ${recLen(r.duration_s)}`}</div>
+        <div class="mt-s">${escHtml(when)}${busy ? ' · <b style="color:#E5484D">● Recording or saving…</b> If the class is over and this stays, press Finish.' : ` · ${recLen(r.duration_s)}`}</div>
       </div>
       <div style="white-space:nowrap;display:flex;gap:4px">
         ${busy ? (typeof IS_TEACHER !== 'undefined' ? `<button class="btn btn-outline btn-xs" onclick="finishRec('${r.id}')" title="If the class is over and this was not saved, save what was recorded">Finish</button>` : '')

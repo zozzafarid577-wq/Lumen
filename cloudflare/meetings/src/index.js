@@ -431,7 +431,9 @@ async function route(req, env) {
     if (parts[4] === 'tracks' && parts[5] === 'new' && req.method === 'POST') {
       // Students (and people who joined by name) send a microphone only.
       const local = (body.tracks || []).filter(t => t.location === 'local');
-      if (!isStaff(me) && local.some(t => t.trackName !== 'mic')) throw new HttpError(403, 'Only the teacher can share a camera or screen.');
+      if (!isStaff(me) && local.some(t => t.trackName !== 'mic')
+          && !(await env.DB.prepare('SELECT 1 FROM cohosts WHERE meeting_id = ? AND user_id = ?').bind(id, me.id).first()))
+        throw new HttpError(403, 'Only the teacher or a co-host can share a camera or screen.');
       const remote = (body.tracks || []).filter(t => t.location === 'remote').map(t => t.sessionId);
       if (remote.length) await sameMeeting(env, id, remote);
       return json(await sfu(env, 'POST', `/sessions/${sid}/tracks/new`, body));
@@ -466,11 +468,30 @@ export default {
 // hibernation, so a quiet room costs nothing) and tells everyone who is
 // there and what they are sharing. Each person's record:
 //   { cid, userId, name, role, sessionId, tracks:{mic,cam,screen}, mic, cam, hand }
+const REACTIONS = new Set(['👍', '👏', '❤️', '😂', '😮', '🎉', '✅', '❌']);
+const DEFAULT_RULES = { locked: false, chat: true, unmute: true };
+
 export class Room {
-  constructor(state, env) { this.state = state; this.env = env; }
+  constructor(state, env) { this.state = state; this.env = env; this.ready = null; }
+
+  // Co-hosts, people removed from the class, and the class's rules
+  // (locked, students may chat, students may unmute themselves). Kept in
+  // the room's storage; read once each time the room wakes up.
+  load() {
+    if (!this.ready) this.ready = (async () => {
+      const [co, out, rules] = await Promise.all([
+        this.state.storage.get('cohosts'), this.state.storage.get('removed'), this.state.storage.get('rules')]);
+      this.co = new Set(co || []); this.out = new Set(out || []); this.rules = { ...DEFAULT_RULES, ...(rules || {}) };
+    })();
+    return this.ready;
+  }
+  // Leads the class: a teacher or assistant, or a co-host.
+  leads(p) { return p.role === 'teacher' || p.role === 'assistant' || this.co.has(p.userId); }
+  socketFor(cid) { return this.state.getWebSockets().find(ws => ws.deserializeAttachment()?.cid === cid); }
 
   people() {
-    return this.state.getWebSockets().map(ws => ws.deserializeAttachment()).filter(p => p && p.sessionId);
+    return this.state.getWebSockets().map(ws => ws.deserializeAttachment()).filter(p => p && p.sessionId)
+      .map(p => ({ ...p, cohost: this.co.has(p.userId) }));
   }
   broadcast(msg, except) {
     const text = JSON.stringify(msg);
@@ -497,23 +518,41 @@ export class Room {
     }
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
     const user = JSON.parse(req.headers.get('X-Lumen-User'));
+    await this.load();
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
+    const teacher = user.role === 'teacher' || user.role === 'assistant';
+    // Removed, or the class is locked and they were not in it before: say
+    // why and close, without counting them as attending.
+    let refuse = null;
+    if (!teacher && this.out.has(user.id)) refuse = { type: 'removed', code: 4001 };
+    else if (!teacher && this.rules.locked && !this.co.has(user.id)) {
+      const before = await this.env.DB.prepare('SELECT 1 FROM attendance WHERE meeting_id = ? AND user_id = ? LIMIT 1').bind(user.meetingId, user.id).first();
+      if (!before) refuse = { type: 'locked', code: 4003 };
+    }
+    if (refuse) {
+      server.accept();
+      server.send(JSON.stringify({ type: refuse.type }));
+      server.close(refuse.code, refuse.type);
+      return new Response(null, { status: 101, webSocket: client, headers: { 'Sec-WebSocket-Protocol': 'lumen' } });
+    }
     this.state.acceptWebSocket(server);
     const at = now();
     const row = await this.env.DB.prepare('INSERT INTO attendance (meeting_id, user_id, name, role, joined_at) VALUES (?, ?, ?, ?, ?) RETURNING rowid')
       .bind(user.meetingId, user.id, user.name, user.role, at).first();
     server.serializeAttachment({ cid: crypto.randomUUID(), userId: user.id, name: user.name, role: user.role,
       meetingId: user.meetingId, rowid: row?.rowid, sessionId: null, tracks: {}, mic: false, cam: false, hand: false });
-    server.send(JSON.stringify({ type: 'welcome', you: server.deserializeAttachment(), people: this.people(), wb: await this.board(),
-      rec: !!(await this.state.storage.get('rec')) }));
+    server.send(JSON.stringify({ type: 'welcome', you: { ...server.deserializeAttachment(), cohost: this.co.has(user.id) },
+      people: this.people(), wb: await this.board(), rec: !!(await this.state.storage.get('rec')), rules: this.rules }));
     return new Response(null, { status: 101, webSocket: client, headers: { 'Sec-WebSocket-Protocol': 'lumen' } });
   }
 
   async webSocketMessage(ws, raw) {
     let msg; try { msg = JSON.parse(raw); } catch (_) { return; }
     const me = ws.deserializeAttachment();
-    const staff = me.role === 'teacher' || me.role === 'assistant';
+    await this.load();
+    const teacher = me.role === 'teacher' || me.role === 'assistant';
+    const staff = this.leads(me);          // teacher, assistant or co-host
     if (msg.type === 'state') {
       // What this person is sharing now. Track names are theirs to choose;
       // the session id was checked as theirs when they made it.
@@ -523,16 +562,85 @@ export class Room {
         mic: msg.tracks.mic || null, cam: staff && msg.tracks.cam || null, screen: staff && msg.tracks.screen || null };
       for (const k of ['mic', 'cam', 'hand']) if (k in msg) me[k] = !!msg[k];
       if (!staff) me.cam = false;
+      // Students may not unmute themselves while that is switched off,
+      // unless the teacher asked them to.
+      if (!staff && me.mic && !this.rules.unmute && !me.canTalk) {
+        me.mic = false;
+        ws.send(JSON.stringify({ type: 'mute', by: 'The teacher', why: 'rule' }));
+      }
       ws.serializeAttachment(me);
       this.roster();
       if (hadScreen && me.tracks.screen !== hadScreen) await this.clearLines('screen');
     } else if (msg.type === 'chat' && typeof msg.text === 'string' && msg.text.trim()) {
-      this.broadcast({ type: 'chat', from: me.name, role: me.role, text: msg.text.trim().slice(0, 500), at: now() });
+      if (!staff && !this.rules.chat) { ws.send('{"type":"chat-off"}'); return; }
+      this.broadcast({ type: 'chat', from: me.name, role: me.role, cohost: this.co.has(me.userId), text: msg.text.trim().slice(0, 500), at: now() });
     } else if (msg.type === 'mute-all' && staff) {
+      for (const w of this.state.getWebSockets()) {
+        const p = w.deserializeAttachment();
+        if (p && !this.leads(p) && p.canTalk) { p.canTalk = false; w.serializeAttachment(p); }
+      }
       this.broadcast({ type: 'mute', by: me.name });
+    } else if ((msg.type === 'mute-one' || msg.type === 'ask-unmute' || msg.type === 'remove') && staff && typeof msg.cid === 'string') {
+      const w = this.socketFor(msg.cid);
+      const p = w?.deserializeAttachment();
+      if (!p || p.cid === me.cid) return;
+      const theyLead = this.leads(p);
+      if (p.role === 'teacher' || p.role === 'assistant' || (theyLead && !teacher)) return;   // a co-host cannot act on a teacher or another co-host
+      if (msg.type === 'mute-one') {
+        p.canTalk = false; w.serializeAttachment(p);
+        w.send(JSON.stringify({ type: 'mute', by: me.name, one: true }));
+      } else if (msg.type === 'ask-unmute') {
+        p.canTalk = true; w.serializeAttachment(p);
+        w.send(JSON.stringify({ type: 'ask-unmute', by: me.name }));
+      } else {
+        this.out.add(p.userId); this.co.delete(p.userId);
+        await this.state.storage.put({ removed: [...this.out], cohosts: [...this.co] });
+        await this.env.DB.prepare('DELETE FROM cohosts WHERE meeting_id = ? AND user_id = ?').bind(p.meetingId, p.userId).run();
+        w.send(JSON.stringify({ type: 'removed', by: me.name }));
+        try { w.close(4001, 'removed'); } catch (_) {}
+        await this.gone(w);
+      }
     } else if (msg.type === 'lower-hand' && staff && msg.cid) {
       this.broadcast({ type: 'lower-hand', cid: msg.cid });
-    } else if (msg.type === 'rec' && staff) {
+    } else if (msg.type === 'lower-all' && staff) {
+      for (const w of this.state.getWebSockets()) {
+        const p = w.deserializeAttachment();
+        if (p?.hand) { p.hand = false; w.serializeAttachment(p); }
+      }
+      this.broadcast({ type: 'lower-all', by: me.name });
+      this.roster();
+    } else if (msg.type === 'cohost' && teacher && typeof msg.userId === 'string') {
+      // Only a teacher makes or unmakes a co-host.
+      const w = this.state.getWebSockets().find(x => x.deserializeAttachment()?.userId === msg.userId);
+      const p = w?.deserializeAttachment();
+      if (!p || p.role === 'teacher' || p.role === 'assistant') return;
+      if (msg.on) {
+        this.co.add(p.userId);
+        await this.env.DB.prepare('INSERT OR IGNORE INTO cohosts (meeting_id, user_id) VALUES (?, ?)').bind(p.meetingId, p.userId).run();
+      } else {
+        this.co.delete(p.userId);
+        await this.env.DB.prepare('DELETE FROM cohosts WHERE meeting_id = ? AND user_id = ?').bind(p.meetingId, p.userId).run();
+        // No longer allowed a camera or screen.
+        for (const x of this.state.getWebSockets()) {
+          const q = x.deserializeAttachment();
+          if (q?.userId === p.userId) { q.tracks = { ...q.tracks, cam: null, screen: null }; q.cam = false; x.serializeAttachment(q); }
+        }
+      }
+      await this.state.storage.put('cohosts', [...this.co]);
+      for (const x of this.state.getWebSockets()) {
+        if (x.deserializeAttachment()?.userId === p.userId) x.send(JSON.stringify({ type: 'cohost', on: !!msg.on, by: me.name }));
+      }
+      this.roster();
+    } else if (msg.type === 'rules' && staff) {
+      for (const k of ['locked', 'chat', 'unmute']) if (k in msg) this.rules[k] = !!msg[k];
+      await this.state.storage.put('rules', this.rules);
+      this.broadcast({ type: 'rules', rules: this.rules, by: me.name });
+    } else if (msg.type === 'react' && REACTIONS.has(msg.emoji)) {
+      const t = Date.now();
+      if (me.reactedAt && t - me.reactedAt < 800) return;
+      me.reactedAt = t; ws.serializeAttachment(me);
+      this.broadcast({ type: 'react', emoji: msg.emoji, from: me.name });
+    } else if (msg.type === 'rec' && teacher) {
       // Everyone is told when the class is being recorded.
       me.rec = !!msg.on; ws.serializeAttachment(me);
       await this.state.storage.put('rec', !!msg.on);
@@ -580,7 +688,8 @@ export class Room {
     const me = ws.deserializeAttachment();
     if (me?.tracks?.screen) { try { await this.clearLines('screen'); } catch (_) {} }
     if (me?.rec) { await this.state.storage.put('rec', false); this.broadcast({ type: 'rec', on: false }); }
-    if (me?.rowid) await this.env.DB.prepare('UPDATE attendance SET left_at = ? WHERE rowid = ? AND left_at IS NULL').bind(now(), me.rowid).run();
+    if (!me) return;
+    if (me.rowid) await this.env.DB.prepare('UPDATE attendance SET left_at = ? WHERE rowid = ? AND left_at IS NULL').bind(now(), me.rowid).run();
     try { ws.serializeAttachment({ ...me, sessionId: null }); } catch (_) {}
     this.roster();
   }
