@@ -304,6 +304,9 @@ async function route(req, env) {
     const sid = parts[3];
     await ownSession(env, me, id, sid);
     if (parts[4] === 'tracks' && parts[5] === 'new' && req.method === 'POST') {
+      // Students (and people who joined by name) send a microphone only.
+      const local = (body.tracks || []).filter(t => t.location === 'local');
+      if (!isStaff(me) && local.some(t => t.trackName !== 'mic')) throw new HttpError(403, 'Only the teacher can share a camera or screen.');
       const remote = (body.tracks || []).filter(t => t.location === 'remote').map(t => t.sessionId);
       if (remote.length) await sameMeeting(env, id, remote);
       return json(await sfu(env, 'POST', `/sessions/${sid}/tracks/new`, body));
@@ -388,12 +391,15 @@ export class Room {
     if (msg.type === 'state') {
       // What this person is sharing now. Track names are theirs to choose;
       // the session id was checked as theirs when they made it.
+      const hadScreen = me.tracks?.screen;
       if (typeof msg.sessionId === 'string') me.sessionId = msg.sessionId;
       if (msg.tracks && typeof msg.tracks === 'object') me.tracks = {
-        mic: msg.tracks.mic || null, cam: msg.tracks.cam || null, screen: msg.tracks.screen || null };
+        mic: msg.tracks.mic || null, cam: staff && msg.tracks.cam || null, screen: staff && msg.tracks.screen || null };
       for (const k of ['mic', 'cam', 'hand']) if (k in msg) me[k] = !!msg[k];
+      if (!staff) me.cam = false;
       ws.serializeAttachment(me);
       this.roster();
+      if (hadScreen && me.tracks.screen !== hadScreen) await this.clearLines('screen');
     } else if (msg.type === 'chat' && typeof msg.text === 'string' && msg.text.trim()) {
       this.broadcast({ type: 'chat', from: me.name, role: me.role, text: msg.text.trim().slice(0, 500), at: now() });
     } else if (msg.type === 'mute-all' && staff) {
@@ -425,16 +431,23 @@ export class Room {
         this.broadcast({ type: 'wb-undo', id: msg.id });
       }
     } else if (msg.type === 'wb-clear' && staff) {
-      const lines = await this.state.storage.list({ prefix: 's:' });
-      await this.state.storage.delete([...lines.keys()]);
-      this.broadcast({ type: 'wb-clear' });
+      await this.clearLines(msg.layer === 'screen' ? 'screen' : 'board');
     } else if (msg.type === 'ping') {
       ws.send('{"type":"pong"}');
     }
   }
 
+  // Wipe one drawing layer ('board' or 'screen'), 128 keys at a time.
+  async clearLines(layer) {
+    const lines = await this.state.storage.list({ prefix: 's:' });
+    const keys = [...lines].filter(([, v]) => (v.layer || 'board') === layer).map(([k]) => k);
+    for (let i = 0; i < keys.length; i += 128) await this.state.storage.delete(keys.slice(i, i + 128));
+    this.broadcast({ type: 'wb-clear', layer });
+  }
+
   async gone(ws) {
     const me = ws.deserializeAttachment();
+    if (me?.tracks?.screen) { try { await this.clearLines('screen'); } catch (_) {} }
     if (me?.rowid) await this.env.DB.prepare('UPDATE attendance SET left_at = ? WHERE rowid = ? AND left_at IS NULL').bind(now(), me.rowid).run();
     try { ws.serializeAttachment({ ...me, sessionId: null }); } catch (_) {}
     this.roster();
@@ -458,5 +471,5 @@ function cleanStroke(x) {
     if (!(a >= 0 && a <= 1 && b >= 0 && b <= 1)) return null;
     pts.push([a, b]);
   }
-  return { id: x.id, color: x.color, size, pts };
+  return { id: x.id, layer: x.layer === 'screen' ? 'screen' : 'board', color: x.color, size, pts };
 }
