@@ -698,7 +698,11 @@ export class Room {
     try { ws.serializeAttachment({ ...me, sessionId: null }); } catch (_) {}
     this.broadcast({ type: 'leave', cid: me.cid }, ws);
   }
-  async webSocketClose(ws) { await this.gone(ws); }
+  async webSocketClose(ws) {
+    // Answer the goodbye, so the leaver's browser is not left waiting for it.
+    try { ws.close(1000, 'bye'); } catch (_) {}
+    await this.gone(ws);
+  }
   async webSocketError(ws) { await this.gone(ws); }
 }
 
