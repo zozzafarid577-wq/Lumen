@@ -622,8 +622,21 @@ function toolsHtml(layer) {
     + (staff && layer === 'board' ? `<button class="wb-b${wb.allow ? ' on' : ''}" onclick="wbAllow()" title="Let students draw too">${wb.allow ? 'Students can draw' : 'Students can’t draw'}</button>` : '')
     + (layer === 'screen' ? `<span class="wb-sep"></span><button class="wb-b" onclick="setScreenPen(false)">Done</button>` : '');
 }
+// The pointer over the board is a dot in the colour being used (a
+// larger ring for the eraser), centred where the line goes.
+function penCursor() {
+  const erase = wbColor === WB_PAPER;
+  const svg = erase
+    ? `<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26'><circle cx='13' cy='13' r='10' fill='white' fill-opacity='.6' stroke='#1B1240' stroke-width='1.5'/></svg>`
+    : `<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14'><circle cx='7' cy='7' r='${wbSize === WB_THICK ? 5.5 : 4}' fill='${wbColor}' stroke='white' stroke-width='1.5'/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${erase ? '13 13' : '7 7'}, crosshair`;
+}
 function wbToolsDraw() {
   if (!canDraw()) screenPen = false;
+  const cur = penCursor();
+  if (wbEl?._ink) wbEl._ink.style.cursor = canDraw() ? cur : '';
+  const sc = screenTile()?._ink;
+  if (sc) sc.style.cursor = screenPen ? cur : '';
   if (wbEl) {
     const t = wbEl.querySelector('.wb-tools');
     wbEl._ink.classList.toggle('pass', !canDraw());
