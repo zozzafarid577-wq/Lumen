@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Google tag (gtag.js). Not on join, set-password or reset-password:
+     their addresses carry one-time tokens, and those stay off Google. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-EXZJJ6E73E"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-EXZJJ6E73E');
+</script>
+<title>Live classes | Lumen</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lumen">
+<meta name="theme-color" content="#7B3FE4">
+<!-- The purple screen an iPhone shows while Lumen opens from the home
+     screen, one per screen size; without it the launch is a white flash. -->
+<link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1320x2868.png">
+<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1260x2736.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1242x2688.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/assets/app/splash/splash-828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1242x2208.png">
+<link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/assets/app/splash/splash-750x1334.png">
+<link rel="apple-touch-startup-image" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/assets/app/splash/splash-640x1136.png">
+<link rel="stylesheet" href="/css/portal.css">
+<script>try{if(localStorage.getItem('lumen_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<style>
+  .mt-grid { display: grid; grid-template-columns: 340px 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 900px) { .mt-grid { grid-template-columns: 1fr; } }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .mt-row { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--border); }
+  .mt-row:last-child { border-bottom: 0; }
+  .mt-when { width: 58px; flex: none; text-align: center; border-radius: 10px; background: var(--primary-soft); color: var(--primary); padding: 6px 0; line-height: 1.1; }
+  .mt-when b { display: block; font-family: 'Fredoka', sans-serif; font-size: 1.15rem; }
+  .mt-when span { font-size: .68rem; font-weight: 700; text-transform: uppercase; }
+  .mt-t { font-weight: 700; font-size: .9rem; }
+  .mt-s { font-size: .76rem; color: var(--muted); margin-top: 2px; }
+  .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #E5484D; margin-right: 5px; animation: pulse 1.4s infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .mt-past .mt-when { background: var(--bg); color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="sidebar-overlay" id="overlay" onclick="closeSidebar()"></div>
+<aside class="sidebar" id="sidebar"></aside>
+
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <span class="page-title">Live classes</span>
+    </div>
+    <div class="topbar-right"></div>
+  </header>
+
+  <main class="content">
+    <p class="small muted" style="margin:0 0 16px;max-width:720px">Schedule a live class for a course or one group. Its students see a Join button
+      across the top of Lumen from 15 minutes before it starts. The call happens inside Lumen — nobody needs Zoom or a Google account.</p>
+    <div class="mt-grid">
+      <div class="card">
+        <div class="card-header"><span class="card-title" id="f-head">Schedule a class</span></div>
+        <div class="card-body">
+          <div class="alert alert-error" id="f-alert" style="display:none;margin-bottom:12px"></div>
+          <label class="form-label" for="f-title">Title</label>
+          <input class="form-input" id="f-title" maxlength="120" placeholder="Unit 4 revision">
+          <div class="form-row" style="margin-top:12px">
+            <div><label class="form-label" for="f-course">Course</label><select class="form-select" id="f-course" onchange="fillGroups()"></select></div>
+            <div><label class="form-label" for="f-group">Who</label><select class="form-select" id="f-group"></select></div>
+          </div>
+          <div class="form-row" style="margin-top:12px">
+            <div><label class="form-label" for="f-start">Starts</label><input class="form-input" type="datetime-local" id="f-start"></div>
+            <div><label class="form-label" for="f-dur">Length</label>
+              <select class="form-select" id="f-dur"><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60" selected>1 hour</option><option value="90">1½ hours</option><option value="120">2 hours</option></select></div>
+          </div>
+          <div class="row" style="margin-top:16px;gap:10px">
+            <button class="btn btn-primary" id="f-save" onclick="save()">Schedule</button>
+            <button class="btn btn-outline" onclick="startNow()" title="Make a class that starts now and go straight in">Start one now</button>
+            <button class="btn btn-ghost" id="f-cancel" onclick="resetForm()" style="display:none">Cancel</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-header"><span class="card-title">Coming up</span></div>
+          <div id="up"><div class="card-body muted small">Loading…</div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Past 30 days</span></div>
+          <div id="past"><div class="card-body muted small">Loading…</div></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="att-modal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-head">
+      <span class="modal-title" id="att-title">Attendance</span>
+      <button class="modal-close" onclick="closeModal('att-modal')" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="att-body"></div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<script src="/assets/vendor/supabase-2.117.0.js"></script>
+<script src="/js/config.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/shell.js"></script>
+<script>
+// The timetable and attendance live on Cloudflare (MEETINGS_API); the
+// courses, groups and students they point at are still read from here.
+let me = null;
+let courses = [], groups = [], meetings = [], editing = null;
+
+(async () => {
+  me = await requireAuth(['teacher', 'assistant']);
+  if (!me) return;
+  renderShell('teacher', me, { title: 'Live classes' });
+  const [{ data: c }, { data: g }] = await Promise.all([
+    sb.from('courses').select('id, title').eq('teacher_id', me.teacher_id).order('title'),
+    sb.from('groups').select('id, course_id, name, days, start_time').eq('teacher_id', me.teacher_id),
+  ]);
+  courses = (c || []).sort((a, b) => compareNames(a.title, b.title));
+  groups = g || [];
+  document.getElementById('f-course').innerHTML = courses.map(x => `<option value="${x.id}">${escHtml(x.title)}</option>`).join('');
+  fillGroups();
+  resetForm();
+  await load();
+  setInterval(load, 60000);
+})();
+
+function fillGroups(selected) {
+  const cid = document.getElementById('f-course').value;
+  const mine = groups.filter(g => g.course_id === cid).sort((a, b) => compareNames(a.name, b.name));
+  document.getElementById('f-group').innerHTML = '<option value="">The whole course</option>'
+    + mine.map(g => `<option value="${g.id}"${g.id === selected ? ' selected' : ''}>${escHtml(groupLabel(g))}</option>`).join('');
+}
+
+// datetime-local works in the browser's own time, which is the teacher's.
+function localInput(d) {
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function resetForm() {
+  editing = null;
+  const next = new Date(Date.now() + 3600000); next.setMinutes(0, 0, 0);
+  document.getElementById('f-title').value = '';
+  document.getElementById('f-start').value = localInput(next);
+  document.getElementById('f-dur').value = '60';
+  document.getElementById('f-head').textContent = 'Schedule a class';
+  document.getElementById('f-save').textContent = 'Schedule';
+  document.getElementById('f-cancel').style.display = 'none';
+  document.getElementById('f-alert').style.display = 'none';
+}
+function form() {
+  return {
+    title: document.getElementById('f-title').value.trim(),
+    course_id: document.getElementById('f-course').value,
+    group_id: document.getElementById('f-group').value || null,
+    starts_at: new Date(document.getElementById('f-start').value).toISOString(),
+    duration_min: Number(document.getElementById('f-dur').value),
+  };
+}
+function fail(msg) { const a = document.getElementById('f-alert'); a.textContent = msg; a.style.display = ''; }
+
+async function save() {
+  const btn = document.getElementById('f-save');
+  let body;
+  try { body = form(); } catch (_) { fail('Choose a date and time.'); return; }
+  if (!body.title) { fail('Give the class a title.'); return; }
+  btn.disabled = true;
+  try {
+    if (editing) await meetingsApi('/meetings/' + editing, { method: 'PATCH', body });
+    else await meetingsApi('/meetings', { method: 'POST', body });
+    showToast(editing ? 'Class updated.' : 'Class scheduled. Its students will see it on Lumen.', 'success');
+    resetForm();
+    await load();
+  } catch (err) { fail(err.message); }
+  btn.disabled = false;
+}
+
+async function startNow() {
+  let body;
+  try { body = form(); } catch (_) { body = {}; }
+  body.title = body.title || 'Live class';
+  body.starts_at = new Date().toISOString();
+  try {
+    const m = await meetingsApi('/meetings', { method: 'POST', body });
+    location.href = '/meet.html?id=' + encodeURIComponent(m.id);
+  } catch (err) { fail(err.message); }
+}
+
+function edit(id) {
+  const m = meetings.find(x => x.id === id);
+  if (!m) return;
+  editing = id;
+  document.getElementById('f-title').value = m.title;
+  document.getElementById('f-course').value = m.course_id;
+  fillGroups(m.group_id);
+  document.getElementById('f-start').value = localInput(new Date(m.starts_at));
+  document.getElementById('f-dur').value = String(m.duration_min);
+  document.getElementById('f-head').textContent = 'Change this class';
+  document.getElementById('f-save').textContent = 'Save changes';
+  document.getElementById('f-cancel').style.display = '';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+async function remove(id) {
+  const m = meetings.find(x => x.id === id);
+  if (!m || !confirm(`Delete “${m.title}”? Its attendance goes with it.`)) return;
+  try { await meetingsApi('/meetings/' + id, { method: 'DELETE' }); showToast('Deleted.', 'success'); await load(); }
+  catch (err) { showToast(err.message, 'error'); }
+}
+
+function who(m) {
+  const c = courses.find(x => x.id === m.course_id);
+  const g = groups.find(x => x.id === m.group_id);
+  return g ? groupPlace(c?.title, g) : `${c?.title || 'A course'} · everyone`;
+}
+
+function row(m, past) {
+  const d = new Date(m.starts_at);
+  const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const day = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const state = m.live ? '<span class="live-dot"></span><b style="color:#E5484D">Live</b> · '
+    : m.ended_at ? 'Ended · ' : '';
+  const go = !past && !m.ended_at
+    ? `<a class="btn ${m.open ? 'btn-primary' : 'btn-outline'} btn-xs" href="/meet.html?id=${encodeURIComponent(m.id)}">${m.live ? 'Rejoin' : 'Start'}</a>`
+    : '';
+  return `<div class="mt-row${past ? ' mt-past' : ''}">
+    <div class="mt-when"><b>${d.getDate()}</b><span>${d.toLocaleDateString('en-GB', { month: 'short' })}</span></div>
+    <div style="flex:1;min-width:0">
+      <div class="mt-t">${escHtml(m.title)}</div>
+      <div class="mt-s">${state}${escHtml(day)}, ${escHtml(time)} · ${m.duration_min} min · ${escHtml(who(m))}</div>
+    </div>
+    <div style="white-space:nowrap;display:flex;gap:4px">
+      ${go}
+      ${m.started_at ? `<button class="btn btn-ghost btn-xs" onclick="attendance('${m.id}')">Attendance</button>` : ''}
+      ${!past && !m.started_at ? `<button class="btn btn-ghost btn-xs" onclick="edit('${m.id}')">Edit</button>` : ''}
+      <button class="btn btn-ghost btn-xs" style="color:var(--danger)" onclick="remove('${m.id}')">Delete</button>
+    </div>
+  </div>`;
+}
+
+async function load() {
+  try { meetings = (await meetingsApi('/meetings')).meetings || []; }
+  catch (err) {
+    document.getElementById('up').innerHTML = `<div class="card-body small" style="color:var(--danger)">${escHtml(err.message)}</div>`;
+    return;
+  }
+  const t = Date.now();
+  const ends = m => new Date(m.starts_at).getTime() + m.duration_min * 60000;
+  const up = meetings.filter(m => !m.ended_at && (ends(m) > t || m.live));
+  const past = meetings.filter(m => !up.includes(m)).reverse();
+  document.getElementById('up').innerHTML = up.length ? up.map(m => row(m, false)).join('')
+    : `<div class="empty-state"><h3>Nothing scheduled</h3><p class="small muted">Schedule a class on the left, or start one now.</p></div>`;
+  document.getElementById('past').innerHTML = past.length ? past.map(m => row(m, true)).join('')
+    : '<div class="card-body muted small">No classes in the past 30 days.</div>';
+}
+
+async function attendance(id) {
+  const m = meetings.find(x => x.id === id);
+  document.getElementById('att-title').textContent = 'Attendance · ' + (m?.title || '');
+  document.getElementById('att-body').innerHTML = '<p class="muted small">Loading…</p>';
+  openModal('att-modal');
+  try {
+    const { people } = await meetingsApi(`/meetings/${id}/attendance`);
+    const students = people.filter(p => p.role === 'student').sort((a, b) => compareNames(a.name, b.name));
+    document.getElementById('att-body').innerHTML = students.length
+      ? `<p class="small muted" style="margin:0 0 10px">${students.length} student${students.length === 1 ? '' : 's'} came.</p>
+         <table class="tbl" style="width:100%"><thead><tr><th>Student</th><th>Came in</th><th>Minutes</th></tr></thead><tbody>
+         ${students.map(p => `<tr><td>${escHtml(p.name)}</td><td>${escHtml(new Date(p.first).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}</td><td>${p.minutes}</td></tr>`).join('')}
+         </tbody></table>`
+      : '<p class="muted small">No students came to this class.</p>';
+  } catch (err) { document.getElementById('att-body').innerHTML = `<p style="color:var(--danger)">${escHtml(err.message)}</p>`; }
+}
+</script>
+</body>
+</html>

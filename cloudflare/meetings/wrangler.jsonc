@@ -1,0 +1,28 @@
+// Lumen Meetings — live classes, run on Cloudflare rather than Supabase.
+//
+//   Deploy:   wrangler deploy            (from this folder)
+//   Secret:   wrangler secret put SFU_APP_TOKEN
+//   Database: wrangler d1 execute lumen-meetings --remote --file=schema.sql
+{
+  "name": "lumen-meetings",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  "vars": {
+    // The Realtime (Serverless SFU) app that carries the video. Its token
+    // is a secret, set with `wrangler secret put SFU_APP_TOKEN`.
+    "SFU_APP_ID": "8cd8687f475e88d6b348e43dd795effd",
+    // Who someone is still comes from their Lumen sign-in, until logins
+    // move to Cloudflare too. Both values are public: the site ships them.
+    "SUPABASE_URL": "https://ivguwplraowoelewroxw.supabase.co",
+    "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml2Z3V3cGxyYW93b2VsZXdyb3h3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAxMDAzOTAsImV4cCI6MjEwNTY3NjM5MH0.gk2qncKT0qU20gpnFvyzvLPrXQetOecyjHDXEDSM15w",
+    "SITE_ORIGINS": "https://lumenlearn.site,https://www.lumenlearn.site"
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "lumen-meetings", "database_id": "51768e39-b268-4b3a-9e0b-1a8859b57da3" }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "ROOM", "class_name": "Room" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }]
+}

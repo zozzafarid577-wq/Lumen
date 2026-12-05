@@ -28,6 +28,7 @@ const ICON = {
   cards:     '<rect x="2" y="6" width="15" height="14" rx="2"/><path d="M7 2h13a2 2 0 0 1 2 2v11"/>',
   practice:  '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
   chat:      '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  video:     '<polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/>',
   inbox:     '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
 };
 
@@ -38,6 +39,7 @@ const NAVS = {
     { section: 'Class' },
     { href: '/teacher/students.html',       icon: 'students',  label: 'Students' },
     { href: '/teacher/messages.html',       icon: 'chat',      label: 'Messages' },
+    { href: '/teacher/meetings.html',       icon: 'video',     label: 'Live classes' },
     { href: '/teacher/progress.html',       icon: 'chart',     label: 'Progress' },
     { href: '/teacher/results.html',        icon: 'award',     label: 'Test results' },
     { href: '/teacher/marks.html',          icon: 'tests',     label: 'In-class marks' },
@@ -63,6 +65,7 @@ const NAVS = {
     { section: 'Course' },
     { href: '/portal/courses.html',         icon: 'courses',   label: 'My courses' },
     { href: '/portal/practice.html',        icon: 'practice',  label: 'Practice' },
+    { href: '/portal/meetings.html',        icon: 'video',     label: 'Live classes' },
     { section: 'Exam practice' },
     { href: '/portal/mocks.html',           icon: 'mock',      label: 'Mock tests', when: 'mock' },
     { href: '/portal/frqs.html',            icon: 'frq',       label: 'FRQs',       when: 'frq' },
@@ -111,6 +114,27 @@ function renderShell(which, profile, { title } = {}) {
   // The bell, the unread count on Messages, and phone pop-ups.
   if (which !== 'admin' && !profile.preview) mountBell(which, profile);
   if (which === 'teacher' && profile.role === 'teacher' && !profile.preview) mountSpaceSwitcher(profile);
+  if (which === 'student' && !profile.preview && !location.pathname.startsWith('/meet')) mountLiveBanner();
+}
+
+// A class that is on now, across the top of every student page, so
+// nobody has to go looking for the Join button. Asked once per page.
+async function mountLiveBanner() {
+  if (typeof meetingsApi !== 'function') return;
+  let list = [];
+  try { list = (await meetingsApi('/meetings')).meetings || []; } catch (_) { return; }
+  const on = list.filter(m => m.open).sort((a, b) => (b.live - a.live) || a.starts_at.localeCompare(b.starts_at))[0];
+  const host = document.querySelector('.main');
+  if (!on || !host || document.getElementById('live-banner')) return;
+  const bar = document.createElement('a');
+  bar.id = 'live-banner';
+  bar.href = '/meet.html?id=' + encodeURIComponent(on.id);
+  bar.style.cssText = 'display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--primary);color:#fff;font-weight:600;text-decoration:none;font-size:.88rem';
+  const when = new Date(on.starts_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  bar.innerHTML = `<span style="width:9px;height:9px;border-radius:50%;background:${on.live ? '#FF5A6E' : 'var(--sun)'};flex:none"></span>
+    <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${on.live ? 'Live now' : 'Starting at ' + escHtml(when)}: ${escHtml(on.title)}</span>
+    <span style="background:#fff;color:var(--primary);border-radius:999px;padding:5px 14px;font-size:.8rem">Join</span>`;
+  host.insertBefore(bar, host.firstChild);
 }
 
 // A teacher with several subjects (api/_lib/spaces.js) gets a menu at the

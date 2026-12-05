@@ -4,3 +4,4 @@ supabase-*.sql
 docs/
 vitest.config.js
 scripts/
+cloudflare/

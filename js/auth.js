@@ -616,6 +616,22 @@ async function apiPost(path, body) {
   return data;
 }
 
+// Live classes run on Cloudflare (cloudflare/meetings), not on this
+// site's api/. Same sign-in token, different address.
+const MEETINGS_API = 'https://lumen-meetings.gigiimofarid.workers.dev';
+async function meetingsApi(path, { method = 'GET', body } = {}) {
+  const session = await ensureFreshSession();
+  if (!session) throw new Error('Your session has expired. Please sign in again.');
+  const resp = await fetch(MEETINGS_API + path, {
+    method,
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + session.access_token },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(data.error || 'That did not work. Please try again.');
+  return data;
+}
+
 // ── Sign in / out ─────────────────────────────────────────────────
 
 async function signOut() {
