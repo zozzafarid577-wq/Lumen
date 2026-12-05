@@ -276,9 +276,18 @@ export class Room {
   people() {
     return this.state.getWebSockets().map(ws => ws.deserializeAttachment()).filter(p => p && p.sessionId);
   }
-  broadcast(msg) {
+  broadcast(msg, except) {
     const text = JSON.stringify(msg);
-    for (const ws of this.state.getWebSockets()) { try { ws.send(text); } catch (_) {} }
+    for (const ws of this.state.getWebSockets()) { if (ws !== except) { try { ws.send(text); } catch (_) {} } }
+  }
+
+  // The whiteboard: on or off, whether students may draw, and every
+  // finished line, kept in this room's own storage under s:<id> (ids start
+  // with the time, so they list in the order they were drawn).
+  async board() {
+    const [on, allow, lines] = await Promise.all([
+      this.state.storage.get('wb:on'), this.state.storage.get('wb:allow'), this.state.storage.list({ prefix: 's:' })]);
+    return { on: !!on, allow: !!allow, strokes: [...lines.values()] };
   }
   roster() { this.broadcast({ type: 'roster', people: this.people() }); }
 
@@ -286,6 +295,7 @@ export class Room {
     const url = new URL(req.url);
     if (url.pathname === '/end') {
       this.broadcast({ type: 'ended' });
+      await this.state.storage.deleteAll();
       for (const ws of this.state.getWebSockets()) { try { ws.close(4000, 'ended'); } catch (_) {} }
       return new Response('ok');
     }
@@ -299,7 +309,7 @@ export class Room {
       .bind(user.meetingId, user.id, user.name, user.role, at).first();
     server.serializeAttachment({ cid: crypto.randomUUID(), userId: user.id, name: user.name, role: user.role,
       meetingId: user.meetingId, rowid: row?.rowid, sessionId: null, tracks: {}, mic: false, cam: false, hand: false });
-    server.send(JSON.stringify({ type: 'welcome', you: server.deserializeAttachment(), people: this.people() }));
+    server.send(JSON.stringify({ type: 'welcome', you: server.deserializeAttachment(), people: this.people(), wb: await this.board() }));
     return new Response(null, { status: 101, webSocket: client, headers: { 'Sec-WebSocket-Protocol': 'lumen' } });
   }
 
@@ -322,6 +332,34 @@ export class Room {
       this.broadcast({ type: 'mute', by: me.name });
     } else if (msg.type === 'lower-hand' && staff && msg.cid) {
       this.broadcast({ type: 'lower-hand', cid: msg.cid });
+    } else if (msg.type === 'wb-on' && staff) {
+      await this.state.storage.put('wb:on', !!msg.on);
+      this.broadcast({ type: 'wb-on', on: !!msg.on });
+    } else if (msg.type === 'wb-allow' && staff) {
+      await this.state.storage.put('wb:allow', !!msg.allow);
+      this.broadcast({ type: 'wb-allow', allow: !!msg.allow });
+    } else if (msg.type === 'wb-draw' || msg.type === 'wb-stroke') {
+      if (!staff && !(await this.state.storage.get('wb:allow'))) return;
+      const line = cleanStroke(msg.type === 'wb-draw' ? msg : msg.stroke);
+      if (!line) return;
+      if (msg.type === 'wb-draw') {
+        // Live: pass the new points on to everyone else as they are drawn.
+        this.broadcast({ type: 'wb-draw', ...line }, ws);
+      } else {
+        // Finished: keep it, and send the whole line so nobody is missing a piece.
+        await this.state.storage.put('s:' + line.id, { ...line, by: me.userId });
+        this.broadcast({ type: 'wb-stroke', stroke: line }, ws);
+      }
+    } else if (msg.type === 'wb-undo' && typeof msg.id === 'string') {
+      const line = await this.state.storage.get('s:' + msg.id);
+      if (line && (staff || line.by === me.userId)) {
+        await this.state.storage.delete('s:' + msg.id);
+        this.broadcast({ type: 'wb-undo', id: msg.id });
+      }
+    } else if (msg.type === 'wb-clear' && staff) {
+      const lines = await this.state.storage.list({ prefix: 's:' });
+      await this.state.storage.delete([...lines.keys()]);
+      this.broadcast({ type: 'wb-clear' });
     } else if (msg.type === 'ping') {
       ws.send('{"type":"pong"}');
     }
@@ -335,4 +373,22 @@ export class Room {
   }
   async webSocketClose(ws) { await this.gone(ws); }
   async webSocketError(ws) { await this.gone(ws); }
+}
+
+// A whiteboard line as a client sent it, or null if it is not one.
+const WB_COLORS = new Set(['#1B1240', '#7B3FE4', '#E5484D', '#2F6FED', '#2E9E5B', '#FFFFFF']);
+function cleanStroke(x) {
+  if (!x || typeof x.id !== 'string' || !/^[\w-]{1,40}$/.test(x.id)) return null;
+  if (!WB_COLORS.has(x.color)) return null;
+  const size = Number(x.size);
+  if (!(size >= 0.001 && size <= 0.05)) return null;
+  if (!Array.isArray(x.pts) || !x.pts.length || x.pts.length > 3000) return null;
+  const pts = [];
+  for (const p of x.pts) {
+    if (!Array.isArray(p) || p.length !== 2) return null;
+    const [a, b] = p.map(Number);
+    if (!(a >= 0 && a <= 1 && b >= 0 && b <= 1)) return null;
+    pts.push([a, b]);
+  }
+  return { id: x.id, color: x.color, size, pts };
 }

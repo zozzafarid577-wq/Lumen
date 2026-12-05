@@ -61,7 +61,21 @@
   .tile .av b { width: 64px; height: 64px; border-radius: 50%; background: #7B3FE4; display: flex; align-items: center; justify-content: center; font-family: 'Fredoka', sans-serif; font-size: 1.5rem; }
   .tile .hand { position: absolute; right: 8px; top: 8px; background: #FFD23F; color: #1B1240; border-radius: 999px; padding: 3px 9px; font-size: .74rem; font-weight: 700; }
   .tile.talking { box-shadow: 0 0 0 3px #A57CF0; }
-  .tile.big { grid-column: 1 / -1; aspect-ratio: auto; height: 100%; min-height: 240px; }
+  /* Something to look at (a shared screen or the whiteboard): it fills the
+     stage and everyone's camera sits in a strip underneath. */
+  .tiles.focus { display: flex; flex-wrap: wrap; align-content: flex-start; }
+  .tiles.focus .tile { flex: 0 0 auto; width: 176px; height: 99px; aspect-ratio: auto; }
+  .tiles.focus .tile.big { flex: 0 0 100%; width: 100%; height: calc(100% - 109px); min-height: 200px; }
+  .board { background: #E9E6F3; }
+  .board canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+  .board.view canvas { cursor: default; }
+  .wb-tools { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); display: flex; gap: 6px; align-items: center;
+    background: rgba(21,14,46,.88); padding: 6px 8px; border-radius: 999px; max-width: calc(100% - 16px); overflow-x: auto; }
+  .wb-sw { width: 22px; height: 22px; flex: 0 0 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); cursor: pointer; padding: 0; }
+  .wb-sw.on { border-color: #fff; box-shadow: 0 0 0 2px #7B3FE4; }
+  .wb-b { background: none; border: 0; color: #fff; font: inherit; font-size: .76rem; font-weight: 600; cursor: pointer; padding: 4px 9px; border-radius: 999px; white-space: nowrap; }
+  .wb-b.on { background: #7B3FE4; }
+  .wb-sep { width: 1px; align-self: stretch; background: rgba(255,255,255,.2); }
   .side { width: 300px; background: var(--call-panel); border-radius: 14px; display: flex; flex-direction: column; min-height: 0; }
   .side[hidden] { display: none; }
   .side-h { display: flex; gap: 4px; padding: 8px; border-bottom: 1px solid var(--call-line); }
@@ -93,6 +107,8 @@
   @media (max-width: 760px) {
     .side { position: fixed; inset: auto 8px 84px 8px; height: 55vh; width: auto; z-index: 4; }
     .cb { width: 46px; height: 46px; }
+    .tiles.focus .tile { width: 120px; height: 68px; }
+    .tiles.focus .tile.big { height: calc(100% - 78px); }
   }
 </style>
 </head>
@@ -122,6 +138,7 @@
     <button class="cb" id="b-mic" onclick="toggleMic()" data-tip="Microphone"></button>
     <button class="cb" id="b-cam" onclick="toggleCam()" data-tip="Camera"></button>
     <button class="cb" id="b-screen" onclick="toggleScreen()" data-tip="Share your screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></button>
+    <button class="cb" id="b-board" onclick="toggleBoard()" data-tip="Whiteboard" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="13" rx="1.5"/><path d="M7 12l3-3 2 2 4-4"/><line x1="9" y1="21" x2="12" y2="16"/><line x1="15" y1="21" x2="12" y2="16"/></svg></button>
     <button class="cb" id="b-hand" onclick="toggleHand()" data-tip="Raise your hand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg></button>
     <button class="cb" id="b-side" onclick="toggleSide()" data-tip="People and chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="badge-n" id="unread" hidden>0</span></button>
     <button class="cb" id="b-muteall" onclick="muteAll()" data-tip="Mute every student" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"/><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"/><line x1="12" y1="19" x2="12" y2="23"/></svg></button>
@@ -334,6 +351,7 @@ async function join() {
   $('lobby').hidden = true; $('call').hidden = false;
   $('m-title').textContent = meeting.title;
   $('b-muteall').hidden = !staff;
+  $('b-board').hidden = !staff;
   $('b-hand').hidden = staff;
   drawBar(); draw();
   watchTalking();
@@ -364,21 +382,32 @@ async function openRoom() {
 }
 
 function onRoom(msg) {
-  if (msg.type === 'welcome') { you = msg.you; people = msg.people; syncSubs(); draw(); }
+  if (msg.type === 'welcome') { you = msg.you; people = msg.people; if (msg.wb) wbLoad(msg.wb); syncSubs(); draw(); drawBar(); }
   else if (msg.type === 'roster') { people = msg.people; syncSubs(); draw(); }
   else if (msg.type === 'chat') addChat(msg);
   else if (msg.type === 'mute' && !staff && micOn) { micOn = false; applyLocal(); drawBar(); send(myState()); callToast(`${msg.by} muted everyone.`); }
   else if (msg.type === 'lower-hand' && msg.cid === you?.cid) { hand = false; drawBar(); send(myState()); }
   else if (msg.type === 'ended') endScreen('The teacher has ended the class.');
+  else if (msg.type === 'wb-on') { wb.on = !!msg.on; if (!wb.on) drawing = null; draw(); drawBar(); }
+  else if (msg.type === 'wb-allow') { wb.allow = !!msg.allow; if (!canDraw()) drawing = null; wbToolsDraw(); }
+  else if (msg.type === 'wb-draw') {
+    let st = wb.strokes.get(msg.id);
+    if (!st) { st = { id: msg.id, color: msg.color, size: msg.size, pts: [] }; wb.strokes.set(msg.id, st); }
+    st.pts.push(...msg.pts); wbSoon();
+  }
+  else if (msg.type === 'wb-stroke') { if (drawing?.id !== msg.stroke.id) wb.strokes.set(msg.stroke.id, msg.stroke); wbSoon(); }
+  else if (msg.type === 'wb-undo') { wb.strokes.delete(msg.id); wbSoon(); }
+  else if (msg.type === 'wb-clear') { wb.strokes.clear(); myStrokes = []; wbSoon(); }
 }
 
 // ── Drawing ───────────────────────────────────────────────────────
 function draw() {
   const host = $('tiles');
   const list = people.filter(p => p.sessionId);
-  if (!list.some(p => p.cid === you?.cid)) list.unshift({ ...(you || {}), name: me.name, role: me.role, mic: micOn, cam: camOn, hand, tracks: {} , self: true });
+  if (!list.some(p => p.cid === you?.cid)) list.unshift({ ...(you || {}), name: me.name, role: me.role, mic: micOn, cam: camOn, hand, tracks: {}, self: true });
   const tiles = [];
   const shared = list.find(p => p.tracks?.screen && p.cid !== you?.cid);
+  if (wb.on) tiles.push({ key: 'board', board: true });
   if (screen) tiles.push({ key: 'me/screen', screen: true, name: 'Your screen', track: screen.stream.getVideoTracks()[0] });
   else if (shared) tiles.push({ key: `${shared.sessionId}/screen`, screen: true, name: `${shared.name}’s screen`, track: remote.get(`${shared.sessionId}/${shared.tracks.screen}`) });
   // The teacher first, then everyone else by name.
@@ -390,30 +419,30 @@ function draw() {
       track: self ? stream?.getVideoTracks()[0] : remote.get(`${p.sessionId}/${p.tracks?.cam}`),
       audio: self ? null : remote.get(`${p.sessionId}/${p.tracks?.mic}`) });
   }
-  // Keep existing video elements so nothing flickers.
+  // Keep existing elements so nothing flickers.
   const keep = new Set(tiles.map(t => t.key));
   [...host.children].forEach(el => { if (!keep.has(el.dataset.key)) el.remove(); });
-  const n = tiles.length - (tiles[0]?.screen ? 1 : 0);
-  const cols = tiles[0]?.screen ? Math.min(n, 4) : n <= 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : 4;
-  host.style.gridTemplateColumns = `repeat(${Math.max(cols, 1)}, minmax(0, 1fr))`;
-  host.style.gridTemplateRows = tiles[0]?.screen ? `minmax(0, 1fr) auto` : '';
+  const focus = !!(tiles[0]?.board || tiles[0]?.screen);
+  host.classList.toggle('focus', focus);
+  const n = tiles.length;
+  host.style.gridTemplateColumns = focus ? '' : `repeat(${n <= 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : 4}, minmax(0, 1fr))`;
   tiles.forEach((t, i) => {
-    let el = host.querySelector(`[data-key="${CSS.escape(t.key)}"]`);
+    let el = t.board ? boardEl() : host.querySelector(`[data-key="${CSS.escape(t.key)}"]`);
     if (!el) {
       el = document.createElement('div'); el.className = 'tile'; el.dataset.key = t.key;
-      el.innerHTML = '<video autoplay playsinline></video><audio autoplay></audio><div class="av"><b></b></div><div class="nm"><span></span></div>';
-      if (t.self) el.querySelector('video').muted = true;
-      host.appendChild(el);
+      el.innerHTML = '<video autoplay playsinline muted></video><audio autoplay></audio><div class="av"><b></b></div><div class="nm"><span></span></div>';
+      el.querySelector('video').muted = true;          // sound comes from the <audio>
     }
-    if (host.children[i] !== el) host.insertBefore(el, host.children[i]);
+    if (host.children[i] !== el) host.insertBefore(el, host.children[i] || null);
+    el.classList.toggle('big', focus && i === 0);
+    if (t.board) return;
     el.classList.toggle('screen', !!t.screen);
-    el.classList.toggle('big', !!t.screen);
     const v = el.querySelector('video');
     const showVideo = t.screen ? !!t.track : (t.self ? camOn : t.p?.cam) && !!t.track;
-    if (t.track && v.srcObject?.getTracks()[0] !== t.track) v.srcObject = new MediaStream([t.track]);
+    if (t.track && v.srcObject?.getTracks()[0] !== t.track) { v.srcObject = new MediaStream([t.track]); v.play().catch(() => {}); }
     v.style.visibility = showVideo ? 'visible' : 'hidden';
     const a = el.querySelector('audio');
-    if (t.audio && a.srcObject?.getTracks()[0] !== t.audio) a.srcObject = new MediaStream([t.audio]);
+    if (t.audio && a.srcObject?.getTracks()[0] !== t.audio) { a.srcObject = new MediaStream([t.audio]); a.play().catch(() => {}); }
     el.querySelector('.av').hidden = showVideo;
     el.querySelector('.av b').textContent = initials(t.p?.name || me.name);
     const muted = t.screen ? false : t.self ? !micOn : !t.p?.mic;
@@ -423,10 +452,133 @@ function draw() {
     if (up && !h) { h = document.createElement('div'); h.className = 'hand'; h.textContent = '✋ Hand up'; el.appendChild(h); }
     if (!up && h) h.remove();
   });
+  if (wb.on) { wbToolsDraw(); wbSoon(); }
   const count = people.filter(p => p.sessionId).length || 1;
   $('m-count').textContent = `${count} here`;
   $('m-live').hidden = false;
   drawPeople();
+}
+
+// ── Whiteboard ────────────────────────────────────────────────────
+// The teacher turns it on for everyone. Drawing goes over the room's
+// WebSocket as points on a 16:9 page (0–1 each way), so it looks the
+// same on a phone and a laptop; the Room keeps finished lines, so
+// anybody who comes in late sees what is already there.
+const WB_COLORS = ['#1B1240', '#7B3FE4', '#E5484D', '#2F6FED', '#2E9E5B'];
+const WB_THIN = 0.003, WB_THICK = 0.008, WB_ERASER = 0.03, WB_PAPER = '#FFFFFF';
+let wb = { on: false, allow: false, strokes: new Map() };
+let wbEl = null, wbCanvas = null, wbColor = WB_COLORS[0], wbSize = WB_THIN, drawing = null, wbPending = [], wbSent = 0, wbRaf = 0, myStrokes = [];
+const canDraw = () => staff || wb.allow;
+
+function wbLoad(state) {
+  wb.on = !!state.on; wb.allow = !!state.allow;
+  wb.strokes = new Map((state.strokes || []).map(st => [st.id, st]));
+  wbSoon();
+}
+function boardEl() {
+  if (wbEl) return wbEl;
+  wbEl = document.createElement('div'); wbEl.className = 'tile board'; wbEl.dataset.key = 'board';
+  wbEl.innerHTML = '<canvas></canvas><div class="wb-tools"></div>';
+  wbCanvas = wbEl.querySelector('canvas');
+  wbCanvas.addEventListener('pointerdown', wbDown);
+  wbCanvas.addEventListener('pointermove', wbMove);
+  wbCanvas.addEventListener('pointerup', wbUp);
+  wbCanvas.addEventListener('pointercancel', wbUp);
+  new ResizeObserver(() => wbRedraw()).observe(wbEl);
+  return wbEl;
+}
+function wbToolsDraw() {
+  if (!wbEl) return;
+  const t = wbEl.querySelector('.wb-tools');
+  wbEl.classList.toggle('view', !canDraw());
+  if (!canDraw()) { t.hidden = true; return; }
+  t.hidden = false;
+  const erasing = wbColor === WB_PAPER;
+  t.innerHTML = WB_COLORS.map(c => `<button class="wb-sw${c === wbColor ? ' on' : ''}" style="background:${c}" onclick="wbPick('${c}')" aria-label="Pen colour"></button>`).join('')
+    + `<span class="wb-sep"></span>`
+    + `<button class="wb-b${!erasing && wbSize === WB_THIN ? ' on' : ''}" onclick="wbThick(false)">Thin</button>`
+    + `<button class="wb-b${!erasing && wbSize === WB_THICK ? ' on' : ''}" onclick="wbThick(true)">Thick</button>`
+    + `<button class="wb-b${erasing ? ' on' : ''}" onclick="wbPick('${WB_PAPER}')">Eraser</button>`
+    + `<button class="wb-b" onclick="wbUndo()">Undo</button>`
+    + (staff ? `<span class="wb-sep"></span><button class="wb-b" onclick="wbClear()">Clear</button>`
+      + `<button class="wb-b${wb.allow ? ' on' : ''}" onclick="wbAllow()" title="Let students draw too">${wb.allow ? 'Students can draw' : 'Students can’t draw'}</button>` : '');
+}
+function wbPick(c) { wbColor = c; wbToolsDraw(); }
+function wbThick(on) { wbSize = on ? WB_THICK : WB_THIN; if (wbColor === WB_PAPER) wbColor = WB_COLORS[0]; wbToolsDraw(); }
+function wbUndo() {
+  while (myStrokes.length) { const id = myStrokes.pop(); if (wb.strokes.has(id)) { send({ type: 'wb-undo', id }); return; } }
+}
+function wbClear() { if (confirm('Clear the whiteboard for everyone?')) send({ type: 'wb-clear' }); }
+function wbAllow() { send({ type: 'wb-allow', allow: !wb.allow }); }
+function toggleBoard() { send({ type: 'wb-on', on: !wb.on }); }
+
+// Where the 16:9 page sits inside the canvas.
+function wbRect() {
+  const W = wbCanvas.clientWidth, H = wbCanvas.clientHeight;
+  let w = W, h = W * 9 / 16;
+  if (h > H) { h = H; w = H * 16 / 9; }
+  return { x: (W - w) / 2, y: (H - h) / 2, w, h };
+}
+function wbSoon() { if (!wbRaf) wbRaf = requestAnimationFrame(() => { wbRaf = 0; wbRedraw(); }); }
+function wbRedraw() {
+  if (!wbCanvas) return;
+  const dpr = window.devicePixelRatio || 1, W = wbCanvas.clientWidth, H = wbCanvas.clientHeight;
+  if (!W || !H) return;
+  if (wbCanvas.width !== Math.round(W * dpr) || wbCanvas.height !== Math.round(H * dpr)) {
+    wbCanvas.width = Math.round(W * dpr); wbCanvas.height = Math.round(H * dpr);
+  }
+  const ctx = wbCanvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#E9E6F3'; ctx.fillRect(0, 0, W, H);
+  const r = wbRect();
+  ctx.fillStyle = WB_PAPER; ctx.fillRect(r.x, r.y, r.w, r.h);
+  ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const st of wb.strokes.values()) {
+    if (!st.pts?.length) continue;
+    ctx.strokeStyle = st.color; ctx.lineWidth = Math.max(1, st.size * r.w);
+    ctx.beginPath();
+    const [x0, y0] = st.pts[0];
+    ctx.moveTo(r.x + x0 * r.w, r.y + y0 * r.h);
+    if (st.pts.length === 1) ctx.lineTo(r.x + x0 * r.w + 0.1, r.y + y0 * r.h);
+    for (let i = 1; i < st.pts.length; i++) ctx.lineTo(r.x + st.pts[i][0] * r.w, r.y + st.pts[i][1] * r.h);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function wbPoint(e) {
+  const b = wbCanvas.getBoundingClientRect(), r = wbRect();
+  const c = v => Math.round(Math.min(1, Math.max(0, v)) * 10000) / 10000;
+  return [c((e.clientX - b.left - r.x) / r.w), c((e.clientY - b.top - r.y) / r.h)];
+}
+function wbDown(e) {
+  if (!canDraw() || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  e.preventDefault();
+  wbCanvas.setPointerCapture(e.pointerId);
+  const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  drawing = { id, color: wbColor, size: wbColor === WB_PAPER ? WB_ERASER : wbSize, pts: [wbPoint(e)] };
+  wb.strokes.set(id, drawing);
+  wbPending = [drawing.pts[0]]; wbSent = 0;
+  wbSoon();
+}
+function wbMove(e) {
+  if (!drawing) return;
+  const p = wbPoint(e), last = drawing.pts[drawing.pts.length - 1];
+  if (Math.abs(p[0] - last[0]) + Math.abs(p[1] - last[1]) < 0.0015 || drawing.pts.length >= 3000) return;
+  drawing.pts.push(p); wbPending.push(p); wbSoon();
+  if (Date.now() - wbSent > 40) wbFlush();
+}
+function wbFlush() {
+  if (!drawing || !wbPending.length) return;
+  send({ type: 'wb-draw', id: drawing.id, color: drawing.color, size: drawing.size, pts: wbPending });
+  wbPending = []; wbSent = Date.now();
+}
+function wbUp() {
+  if (!drawing) return;
+  wbFlush();
+  send({ type: 'wb-stroke', stroke: drawing });
+  myStrokes.push(drawing.id);
+  drawing = null;
 }
 
 function drawBar() {
@@ -437,9 +589,14 @@ function drawBar() {
   $('b-screen').classList.toggle('on', !!screen);
   $('b-hand').classList.toggle('on', hand);
   $('b-side').classList.toggle('on', sideOpen);
+  $('b-board').classList.toggle('on', wb.on);
   $('b-screen').hidden = !navigator.mediaDevices?.getDisplayMedia;
 }
 
+function copyCallLink() {
+  const url = `${location.origin}/meet?id=${encodeURIComponent(meetingId)}`;
+  navigator.clipboard.writeText(url).then(() => callToast('Link copied. Only students in this class can use it.'), () => prompt('Copy this link:', url));
+}
 function drawPeople() {
   const list = people.filter(p => p.sessionId).sort((a, b) => (b.hand - a.hand) || (a.role === 'student') - (b.role === 'student') || compareNames(a.name, b.name));
   $('side-people').innerHTML = list.map(p => `<div class="who">
@@ -447,6 +604,7 @@ function drawPeople() {
       ${p.hand ? `<span title="Hand up">✋</span>${staff && p.cid !== you?.cid ? `<button class="pill" style="border:0;cursor:pointer" onclick="lowerHand('${p.cid}')">Lower</button>` : ''}` : ''}
       ${p.mic ? '' : ICON.mutedSmall}
     </div>`).join('') || '<p style="color:#A49BC8">Nobody else yet.</p>';
+  if (staff) $('side-people').insertAdjacentHTML('afterbegin', '<button class="pill" style="border:0;cursor:pointer;margin-bottom:8px" onclick="copyCallLink()">Copy class link</button>');
 }
 
 // ── Buttons ───────────────────────────────────────────────────────
