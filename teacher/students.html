@@ -782,7 +782,7 @@ function renderGroupList() {
     return `<div class="list-row" style="padding:11px 0">
       <div style="flex:1;min-width:0">
         <div class="lr-title">${escHtml(g.name)}</div>
-        <div class="lr-sub">${escHtml(groupWhen(g) || 'No days set')} · ${n} student${n === 1 ? '' : 's'}</div>
+        <div class="lr-sub">${escHtml(groupWhen(g, { always: true }) || 'No days set')} · ${n} student${n === 1 ? '' : 's'}</div>
       </div>
       <button class="btn btn-outline btn-xs" onclick="sendGroupMarks('${g.id}', this)" title="Email the teacher this group's marks since its last session, with the Excel sheet">Send marks to teacher</button>
       <button class="btn btn-ghost btn-xs" onclick="editGroup('${g.id}')">Edit</button>
@@ -968,7 +968,7 @@ function renderPending() {
 
   document.getElementById('pending-rows').innerHTML = pending.map(r => {
     const g = groups.find(x => x.id === r.group_id);
-    const where = [r.courses?.title, g ? g.name : null].filter(Boolean).join(' · ');
+    const where = groupPlace(r.courses?.title, g);
     return `<tr>
       <td>
         <span style="font-weight:650">${escHtml(r.full_name)}</span>
@@ -1083,7 +1083,7 @@ function renderInvites(used) {
 
   host.innerHTML = invites.map(v => {
     const g = groups.find(x => x.id === v.group_id);
-    const where = [v.courses?.title, g ? g.name : null].filter(Boolean).join(' · ');
+    const where = groupPlace(v.courses?.title, g);
     const count = used.get(v.id) || 0;
     const expired = v.expires_at && new Date(v.expires_at) < new Date();
     const full = v.max_uses && count >= v.max_uses;
@@ -1453,9 +1453,9 @@ function drawEnrolSummary(s) {
     // The schedule is the part a teacher actually recognises a group by,
     // so it goes in whenever the group has one.
     const when = g ? groupWhen(g) : '';
-    return `<div style="margin-bottom:2px">${escHtml(title)}${g
-      ? ` · <span class="muted">${escHtml(g.name)}${when ? ' · ' + escHtml(when) : ''}</span>`
-      : ' · <span class="muted">no group set</span>'}</div>`;
+    if (!g) return `<div style="margin-bottom:2px">${escHtml(title)} · <span class="muted">no group set</span></div>`;
+    const place = groupPlace(title, g);
+    return `<div style="margin-bottom:2px">${escHtml(place)}${when ? ` · <span class="muted">${escHtml(when)}</span>` : ''}</div>`;
   }).filter(Boolean);
   return rows.length ? rows.join('') : '<span class="muted">Not on any course yet.</span>';
 }

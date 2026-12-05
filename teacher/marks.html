@@ -191,7 +191,7 @@ async function loadPast() {
     const g = groups.find(x => x.id === t.offline_group_id);
     return `<button type="button" class="past-row ${editing?.id === t.id ? 'on' : ''}" onclick="openTest('${t.id}')">
       <div class="past-t">${escHtml(t.title)}</div>
-      <div class="past-s">${escHtml(t.courses?.title || '')}${g ? ' · ' + escHtml(g.name) : ''} · ${escHtml(fmtDate(doneOn(t)))} · ${(t.test_attempts || []).length} marks</div>
+      <div class="past-s">${escHtml(groupPlace(t.courses?.title || '', g))} · ${escHtml(fmtDate(doneOn(t)))} · ${(t.test_attempts || []).length} marks</div>
     </button>`;
   }).join('') : '<div class="small muted" style="padding:16px">Nothing yet. Press <strong>New in-class test</strong> to add the marks from a paper test.</div>';
 }

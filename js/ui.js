@@ -70,13 +70,31 @@ function fmtTime(value) {
 // group with no days set yet is not a bug: the name alone is useful
 // before the timetable is settled, so this returns nothing rather than
 // inventing a schedule.
-function groupWhen(group) {
+function groupWhen(group, { always = false } = {}) {
   if (!group) return '';
+  // A name like "Senior 2 · Tuesday 1:00 PM" already says when; saying it
+  // again reads as "… Tuesday 1:00 PM · Tue, 1:00pm".
+  if (!always && nameSaysWhen(group.name)) return '';
   const days = [...(group.days || [])].sort((a, b) => a - b).map(d => DAY_SHORT[d]).filter(Boolean);
   const time = fmtTime(group.start_time);
   if (!days.length) return time;
   const when = days.length > 2 ? days.join(', ') : days.join(' & ');
   return time ? `${when}, ${time}` : when;
+}
+
+const DAY_WORDS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+function nameSaysWhen(name) {
+  const n = String(name || '').toLowerCase();
+  return DAY_WORDS.some(d => n.includes(d));
+}
+
+// Course and group together, without "Senior 2 · Senior 2 · …" when the
+// group's name already starts with its course.
+function groupPlace(courseTitle, group) {
+  const name = group?.name || '';
+  if (!name) return courseTitle || '';
+  if (courseTitle && name.toLowerCase().startsWith(String(courseTitle).toLowerCase())) return name;
+  return [courseTitle, name].filter(Boolean).join(' · ');
 }
 
 // The name with its schedule after it, for a badge or a chip.
