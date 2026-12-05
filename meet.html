@@ -652,9 +652,16 @@ function drawBar() {
   $('b-screen').hidden = !navigator.mediaDevices?.getDisplayMedia;
 }
 
-function copyCallLink() {
-  const url = `${location.origin}/meet?id=${encodeURIComponent(meetingId)}`;
-  navigator.clipboard.writeText(url).then(() => callToast('Link copied. Only students in this class can use it.'), () => prompt('Copy this link:', url));
+// The same link as Copy link on Live classes: signed-in people join on
+// their account, everyone else types their name.
+async function copyCallLink() {
+  let key = meeting.guest_key;
+  if (!key) {
+    try { key = meeting.guest_key = (await callApi(`/meetings/${meetingId}/guest-link`, { method: 'POST', body: { on: true } })).guest_key; }
+    catch (err) { callToast(err.message); return; }
+  }
+  const url = `${location.origin}/meet?id=${encodeURIComponent(meetingId)}&k=${encodeURIComponent(key)}`;
+  navigator.clipboard.writeText(url).then(() => callToast('Link copied. Anyone with it can join.'), () => prompt('Copy this link:', url));
 }
 function drawPeople() {
   const list = people.filter(p => p.sessionId).sort((a, b) => (b.hand - a.hand) || isStaffRole(b.role) - isStaffRole(a.role) || compareNames(a.name, b.name));
