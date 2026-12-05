@@ -489,9 +489,13 @@ export class Room {
   leads(p) { return p.role === 'teacher' || p.role === 'assistant' || this.co.has(p.userId); }
   socketFor(cid) { return this.state.getWebSockets().find(ws => ws.deserializeAttachment()?.cid === cid); }
 
+  // What everyone else is told about a person: only what they need.
+  view(p) {
+    return { cid: p.cid, userId: p.userId, name: p.name, role: p.role, sessionId: p.sessionId,
+      tracks: p.tracks, mic: !!p.mic, cam: !!p.cam, hand: !!p.hand, cohost: this.co.has(p.userId) };
+  }
   people() {
-    return this.state.getWebSockets().map(ws => ws.deserializeAttachment()).filter(p => p && p.sessionId)
-      .map(p => ({ ...p, cohost: this.co.has(p.userId) }));
+    return this.state.getWebSockets().map(ws => ws.deserializeAttachment()).filter(p => p && p.sessionId).map(p => this.view(p));
   }
   broadcast(msg, except) {
     const text = JSON.stringify(msg);
@@ -506,7 +510,9 @@ export class Room {
       this.state.storage.get('wb:on'), this.state.storage.get('wb:allow'), this.state.storage.list({ prefix: 's:' })]);
     return { on: !!on, allow: !!allow, strokes: [...lines.values()] };
   }
-  roster() { this.broadcast({ type: 'roster', people: this.people() }); }
+  // One person changed: tell everyone just that, never the whole list
+  // again (with 150 in a class, the whole list each time is ~1 GB an hour).
+  update(p) { this.broadcast(p.sessionId ? { type: 'person', p: this.view(p) } : { type: 'leave', cid: p.cid }); }
 
   async fetch(req) {
     const url = new URL(req.url);
@@ -542,7 +548,7 @@ export class Room {
       .bind(user.meetingId, user.id, user.name, user.role, at).first();
     server.serializeAttachment({ cid: crypto.randomUUID(), userId: user.id, name: user.name, role: user.role,
       meetingId: user.meetingId, rowid: row?.rowid, sessionId: null, tracks: {}, mic: false, cam: false, hand: false });
-    server.send(JSON.stringify({ type: 'welcome', you: { ...server.deserializeAttachment(), cohost: this.co.has(user.id) },
+    server.send(JSON.stringify({ type: 'welcome', you: this.view(server.deserializeAttachment()),
       people: this.people(), wb: await this.board(), rec: !!(await this.state.storage.get('rec')), rules: this.rules }));
     return new Response(null, { status: 101, webSocket: client, headers: { 'Sec-WebSocket-Protocol': 'lumen' } });
   }
@@ -569,7 +575,7 @@ export class Room {
         ws.send(JSON.stringify({ type: 'mute', by: 'The teacher', why: 'rule' }));
       }
       ws.serializeAttachment(me);
-      this.roster();
+      this.update(me);
       if (hadScreen && me.tracks.screen !== hadScreen) await this.clearLines('screen');
     } else if (msg.type === 'chat' && typeof msg.text === 'string' && msg.text.trim()) {
       if (!staff && !this.rules.chat) { ws.send('{"type":"chat-off"}'); return; }
@@ -608,7 +614,6 @@ export class Room {
         if (p?.hand) { p.hand = false; w.serializeAttachment(p); }
       }
       this.broadcast({ type: 'lower-all', by: me.name });
-      this.roster();
     } else if (msg.type === 'cohost' && teacher && typeof msg.userId === 'string') {
       // Only a teacher makes or unmakes a co-host.
       const w = this.state.getWebSockets().find(x => x.deserializeAttachment()?.userId === msg.userId);
@@ -628,9 +633,9 @@ export class Room {
       }
       await this.state.storage.put('cohosts', [...this.co]);
       for (const x of this.state.getWebSockets()) {
-        if (x.deserializeAttachment()?.userId === p.userId) x.send(JSON.stringify({ type: 'cohost', on: !!msg.on, by: me.name }));
+        const q = x.deserializeAttachment();
+        if (q?.userId === p.userId) { x.send(JSON.stringify({ type: 'cohost', on: !!msg.on, by: me.name })); this.update(q); }
       }
-      this.roster();
     } else if (msg.type === 'rules' && staff) {
       for (const k of ['locked', 'chat', 'unmute']) if (k in msg) this.rules[k] = !!msg[k];
       await this.state.storage.put('rules', this.rules);
@@ -691,7 +696,7 @@ export class Room {
     if (!me) return;
     if (me.rowid) await this.env.DB.prepare('UPDATE attendance SET left_at = ? WHERE rowid = ? AND left_at IS NULL').bind(now(), me.rowid).run();
     try { ws.serializeAttachment({ ...me, sessionId: null }); } catch (_) {}
-    this.roster();
+    this.broadcast({ type: 'leave', cid: me.cid }, ws);
   }
   async webSocketClose(ws) { await this.gone(ws); }
   async webSocketError(ws) { await this.gone(ws); }

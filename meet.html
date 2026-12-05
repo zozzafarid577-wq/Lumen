@@ -509,13 +509,20 @@ function onRoom(msg) {
     ask(`${msg.by} is asking you to speak`, 'Turn on your microphone so everyone can hear you.',
       [['Turn on my microphone', 'd-main', () => { if (!micOn) toggleMic(); }], ['Not now', 'd-plain', () => {}]]);
   }
-  else if (msg.type === 'lower-all') { if (hand) { hand = false; drawBar(); send(myState()); } }
+  else if (msg.type === 'lower-all') { people.forEach(p => { p.hand = false; }); drawSoon(); if (hand) { hand = false; drawBar(); send(myState()); } }
   else if (msg.type === 'removed') { left = true; endScreen('The teacher removed you from this class.'); }
   else if (msg.type === 'locked') { left = true; endScreen('The teacher has locked this class, so nobody new can come in. Ask your teacher to unlock it.'); }
   else if (msg.type === 'chat-off') callToast('The teacher has turned the chat off.');
   else if (msg.type === 'react') showReaction(msg);
   else if (msg.type === 'rec') { recShown = !!msg.on || !!rec; drawBar(); }
-  else if (msg.type === 'roster') { people = msg.people; syncSubs(); draw(); }
+  else if (msg.type === 'roster') { people = msg.people; syncSubs(); drawSoon(); }
+  else if (msg.type === 'person') {
+    // One person joined or changed.
+    const i = people.findIndex(p => p.cid === msg.p.cid);
+    if (i >= 0) people[i] = msg.p; else people.push(msg.p);
+    syncSubs(); drawSoon();
+  }
+  else if (msg.type === 'leave') { people = people.filter(p => p.cid !== msg.cid); drawSoon(); }
   else if (msg.type === 'chat') addChat(msg);
   else if (msg.type === 'mute' && !lead()) {
     canTalk = false;
@@ -599,6 +606,13 @@ function draw() {
   $('m-live').hidden = false;
   drawPeople();
 }
+
+// Many changes can arrive at once (everyone joining at the start):
+// redraw once per frame, not once per message.
+let drawPending = false;
+function drawSoon() { if (!drawPending) { drawPending = true; requestAnimationFrame(() => { drawPending = false; draw(); }); } }
+// In a hidden tab animation frames stop, so make sure it still happens.
+setInterval(() => { if (drawPending && document.hidden) { drawPending = false; draw(); } }, 1000);
 
 // Everyone's voice plays from here, whether or not they are on stage.
 function drawAudio() {
