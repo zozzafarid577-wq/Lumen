@@ -105,6 +105,10 @@
           <div class="card-header"><span class="card-title">Past 30 days</span></div>
           <div id="past"><div class="card-body muted small">Loading…</div></div>
         </div>
+        <div class="card" style="margin-top:16px">
+          <div class="card-header"><span class="card-title">Recordings</span></div>
+          <div id="recs"><div class="card-body muted small">Loading…</div></div>
+        </div>
       </div>
     </div>
   </main>
@@ -119,6 +123,18 @@
       </button>
     </div>
     <div class="modal-body" id="att-body"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="rec-modal">
+  <div class="modal" style="max-width:960px;width:96vw">
+    <div class="modal-head">
+      <span class="modal-title" id="rec-title">Recording</span>
+      <button class="modal-close" onclick="closeRec()" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" style="padding:0;background:#000"><video id="rec-video" controls playsinline preload="metadata" style="display:block;width:100%;max-height:75vh;background:#000"></video></div>
   </div>
 </div>
 
@@ -287,7 +303,61 @@ async function stopGuests(id) {
   catch (err) { showToast(err.message, 'error'); }
 }
 
+// ── Recordings ────────────────────────────────────────────────────
+// Made during a class from the call's Record button; kept on Cloudflare.
+function recLen(s) {
+  if (!s) return '';
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+  return h ? `${h} h ${m} min` : `${Math.max(1, m)} min`;
+}
+async function loadRecs() {
+  const box = document.getElementById('recs');
+  let list;
+  try { list = (await meetingsApi('/recordings')).recordings || []; }
+  catch (err) { box.innerHTML = `<div class="card-body small" style="color:var(--danger)">${escHtml(err.message)}</div>`; return; }
+  box.innerHTML = list.length ? list.map(r => {
+    const d = new Date(r.started_at);
+    const when = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const busy = r.status === 'recording';
+    return `<div class="mt-row">
+      <div style="flex:1;min-width:0">
+        <div class="mt-t">${escHtml(r.title)}</div>
+        <div class="mt-s">${escHtml(when)}${busy ? ' · <b style="color:#E5484D">Recording or unfinished</b>' : ` · ${recLen(r.duration_s)}`}</div>
+      </div>
+      <div style="white-space:nowrap;display:flex;gap:4px">
+        ${busy ? (typeof IS_TEACHER !== 'undefined' ? `<button class="btn btn-outline btn-xs" onclick="finishRec('${r.id}')" title="If the class is over and this was not saved, save what was recorded">Finish</button>` : '')
+               : `<button class="btn btn-primary btn-xs" onclick="watchRec('${r.id}')">Watch</button>`}
+        ${typeof IS_TEACHER !== 'undefined' ? `<button class="btn btn-ghost btn-xs" style="color:var(--danger)" onclick="deleteRec('${r.id}')">Delete</button>` : ''}
+      </div>
+    </div>`;
+  }).join('') : `<div class="card-body muted small">${typeof IS_TEACHER !== 'undefined' ? 'No recordings yet. Press the record button during a class.' : 'No recordings yet.'}</div>`;
+}
+async function watchRec(id) {
+  try {
+    const { url, title } = await meetingsApi(`/recordings/${id}/url`);
+    document.getElementById('rec-title').textContent = title;
+    const v = document.getElementById('rec-video');
+    v.src = url;
+    openModal('rec-modal');
+    v.play().catch(() => {});
+  } catch (err) { showToast(err.message, 'error'); }
+}
+function closeRec() { const v = document.getElementById('rec-video'); v.pause(); v.removeAttribute('src'); v.load(); closeModal('rec-modal'); }
+
+const IS_TEACHER = true;
+async function finishRec(id) {
+  if (!confirm('Save what was recorded so far? Only do this if the class is over or the recording stopped by itself.')) return;
+  try { const out = await meetingsApi(`/recordings/${id}/finish`, { method: 'POST' }); showToast(out.recording ? 'Recording saved.' : 'Nothing had been recorded, so it was removed.', 'success'); loadRecs(); }
+  catch (err) { showToast(err.message, 'error'); }
+}
+async function deleteRec(id) {
+  if (!confirm('Delete this recording? Students will not be able to watch it, and it cannot be brought back.')) return;
+  try { await meetingsApi(`/recordings/${id}`, { method: 'DELETE' }); showToast('Recording deleted.', 'success'); loadRecs(); }
+  catch (err) { showToast(err.message, 'error'); }
+}
+
 async function load() {
+  loadRecs();
   try { meetings = (await meetingsApi('/meetings')).meetings || []; }
   catch (err) {
     document.getElementById('up').innerHTML = `<div class="card-body small" style="color:var(--danger)">${escHtml(err.message)}</div>`;

@@ -39,3 +39,30 @@ CREATE TABLE IF NOT EXISTS sfu_sessions (
   user_id    TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
+
+-- Recordings made in the teacher's browser during a class. The file is in
+-- R2 (lumen-recordings); it arrives in parts while the class runs, so a
+-- closed tab still leaves everything up to that moment.
+CREATE TABLE IF NOT EXISTS recordings (
+  id          TEXT PRIMARY KEY,
+  meeting_id  TEXT NOT NULL,
+  teacher_id  TEXT NOT NULL,
+  r2_key      TEXT NOT NULL,
+  upload_id   TEXT NOT NULL,
+  mime        TEXT NOT NULL,
+  status      TEXT NOT NULL,          -- recording | ready
+  started_at  TEXT NOT NULL,
+  ended_at    TEXT,
+  duration_s  INTEGER,
+  size        INTEGER,
+  created_by  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_recordings_meeting ON recordings (meeting_id);
+CREATE INDEX IF NOT EXISTS idx_recordings_teacher ON recordings (teacher_id, started_at);
+CREATE TABLE IF NOT EXISTS rec_parts (
+  recording_id TEXT NOT NULL,
+  n            INTEGER NOT NULL,
+  etag         TEXT NOT NULL,
+  size         INTEGER NOT NULL,
+  PRIMARY KEY (recording_id, n)
+);

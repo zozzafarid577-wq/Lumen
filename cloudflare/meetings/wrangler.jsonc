@@ -21,6 +21,10 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "lumen-meetings", "database_id": "51768e39-b268-4b3a-9e0b-1a8859b57da3" }
   ],
+  // Recordings of live classes, uploaded in pieces while the class runs.
+  "r2_buckets": [
+    { "binding": "REC", "bucket_name": "lumen-recordings" }
+  ],
   "durable_objects": {
     "bindings": [{ "name": "ROOM", "class_name": "Room" }]
   },

@@ -50,6 +50,8 @@
   .call-top .t { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 1.05rem; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pill { font-size: .74rem; font-weight: 700; border-radius: 999px; padding: 4px 10px; background: var(--call-panel); color: #CFC7EE; white-space: nowrap; }
   .pill.live { background: #E5484D; color: #fff; }
+  .pill.rec { background: #fff; color: #E5484D; }
+  .cb.rec-on { background: #E5484D; }
   .stage { display: flex; gap: 10px; padding: 0 12px; min-height: 0; }
   .tiles { flex: 1; display: grid; gap: 10px; align-content: center; min-height: 0; overflow: auto; }
   .tile { position: relative; background: var(--call-tile); border-radius: 14px; overflow: hidden; aspect-ratio: 16/9; min-height: 0; }
@@ -124,6 +126,7 @@
   <div class="call-top">
     <span class="t" id="m-title">Live class</span>
     <span class="pill" id="m-count">1 here</span>
+    <span class="pill rec" id="m-rec" hidden title="This class is being recorded">● REC</span>
     <span class="pill live" id="m-live" hidden>LIVE</span>
   </div>
   <div class="stage">
@@ -148,6 +151,7 @@
     <button class="cb" id="b-board" onclick="toggleBoard()" data-tip="Whiteboard" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="13" rx="1.5"/><path d="M7 12l3-3 2 2 4-4"/><line x1="9" y1="21" x2="12" y2="16"/><line x1="15" y1="21" x2="12" y2="16"/></svg></button>
     <button class="cb" id="b-hand" onclick="toggleHand()" data-tip="Raise your hand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg></button>
     <button class="cb" id="b-side" onclick="toggleSide()" data-tip="People and chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="badge-n" id="unread" hidden>0</span></button>
+    <button class="cb" id="b-rec" onclick="toggleRec()" data-tip="Record the class" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="currentColor"/></svg></button>
     <button class="cb" id="b-muteall" onclick="muteAll()" data-tip="Mute every student" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"/><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"/><line x1="12" y1="19" x2="12" y2="23"/></svg></button>
     <button class="cb hang" onclick="leave()" data-tip="Leave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91" transform="rotate(135 12 12)"/></svg></button>
   </div>
@@ -430,6 +434,7 @@ async function join() {
   $('m-title').textContent = meeting.title;
   $('b-muteall').hidden = !staff;
   $('b-board').hidden = !staff;
+  $('b-rec').hidden = !staff || !window.MediaRecorder;
   $('b-hand').hidden = staff;
   drawBar(); draw();
   watchTalking();
@@ -460,7 +465,8 @@ async function openRoom() {
 }
 
 function onRoom(msg) {
-  if (msg.type === 'welcome') { you = msg.you; people = msg.people; if (msg.wb) wbLoad(msg.wb); syncSubs(); draw(); drawBar(); }
+  if (msg.type === 'welcome') { you = msg.you; people = msg.people; if (msg.wb) wbLoad(msg.wb); recShown = !!msg.rec || !!rec; syncSubs(); draw(); drawBar(); }
+  else if (msg.type === 'rec') { recShown = !!msg.on || !!rec; drawBar(); }
   else if (msg.type === 'roster') { people = msg.people; syncSubs(); draw(); }
   else if (msg.type === 'chat') addChat(msg);
   else if (msg.type === 'mute' && !staff && micOn) { micOn = false; applyLocal(); drawBar(); send(myState()); callToast(`${msg.by} muted everyone.`); }
@@ -552,6 +558,7 @@ function drawAudio() {
     let a = [...box.children].find(x => x.dataset.sid === sid);
     if (!a) { a = document.createElement('audio'); a.autoplay = true; a.dataset.sid = sid; box.appendChild(a); }
     if (a.srcObject?.getTracks()[0] !== t) { a.srcObject = new MediaStream([t]); a.play().catch(() => {}); }
+    if (rec) recHear(rec, t);
   }
 }
 
@@ -728,6 +735,9 @@ function drawBar() {
   $('b-hand').classList.toggle('on', hand);
   $('b-side').classList.toggle('on', sideOpen);
   $('b-board').classList.toggle('on', wb.on);
+  $('b-rec').classList.toggle('rec-on', !!rec);
+  $('b-rec').dataset.tip = rec ? 'Stop recording' : 'Record the class';
+  $('m-rec').hidden = !recShown;
   $('b-screen').hidden = !staff || !navigator.mediaDevices?.getDisplayMedia;
   $('b-cam').hidden = !staff;
 }
@@ -784,13 +794,146 @@ function callToast(text) {
   t.textContent = text; document.body.appendChild(t); setTimeout(() => t.remove(), 3500);
 }
 
+// ── Recording ─────────────────────────────────────────────────────
+// Made here, in the teacher's browser: a 1280×720 picture of what is on
+// the big screen (shared screen or board, with the drawing on it) and
+// the teacher's camera in the corner, with everyone's voice. It goes up
+// in 8 MB parts while the class runs, so a closed tab keeps everything
+// but the last few seconds, and the teacher can finish it from Live
+// classes.
+let rec = null, recShown = false;
+function recMime() {
+  for (const m of ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'])
+    if (MediaRecorder.isTypeSupported(m)) return m;
+  return null;
+}
+async function toggleRec() {
+  if (rec) { await stopRec(); return; }
+  const mime = recMime();
+  if (!mime) { callToast('This browser cannot record. Use Chrome or Safari on a computer.'); return; }
+  $('b-rec').disabled = true;
+  try { await startRec(mime); }
+  catch (err) { callToast(err.message || 'Could not start recording.'); }
+  $('b-rec').disabled = false;
+  drawBar();
+}
+async function startRec(mime) {
+  const out = document.createElement('canvas'); out.width = 1280; out.height = 720;
+  const actx = new AudioContext();
+  const dest = actx.createMediaStreamDestination();
+  // A steady silent signal underneath: with no sound at all reaching the
+  // mix, the recorder stalls and the file stops after a second.
+  const hush = actx.createConstantSource(); hush.offset.value = 0; hush.connect(dest); hush.start();
+  // Frames are pushed one by one (requestFrame): a canvas left to capture
+  // by itself stops when the tab is hidden.
+  const vtrack = out.captureStream(0).getVideoTracks()[0];
+  const media = new MediaStream([vtrack, dest.stream.getAudioTracks()[0]]);
+  const mr = new MediaRecorder(media, { mimeType: mime, videoBitsPerSecond: 1_200_000, audioBitsPerSecond: 64_000 });
+  const { id, partSize } = await callApi(`/meetings/${meetingId}/recordings`, { method: 'POST', body: { mime } });
+  const r = { id, mime, partSize, mr, out, vtrack, g: out.getContext('2d'), actx, dest, heard: new Map(),
+    n: 0, chunks: [], size: 0, uploads: Promise.resolve(), started: Date.now(), trouble: false };
+  // A ticking worker, not requestAnimationFrame: a hidden tab stops
+  // animation frames, and the teacher is often in another window.
+  r.ticker = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 66)'], { type: 'text/javascript' })));
+  r.ticker.onmessage = () => { recFrame(r); r.vtrack.requestFrame?.(); };
+  recHear(r, stream?.getAudioTracks()[0]);
+  for (const a of $('audios').children) recHear(r, a.srcObject?.getTracks()[0]);
+  mr.ondataavailable = (e) => { if (e.data.size) { r.chunks.push(e.data); r.size += e.data.size; recPump(r, false); } };
+  mr.start(4000);
+  r.clock = setInterval(() => {
+    const t = Math.floor((Date.now() - r.started) / 1000);
+    $('m-rec').textContent = `● REC ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+  }, 1000);
+  rec = r; recShown = true;
+  send({ type: 'rec', on: true });
+  callToast('Recording. Everyone can see the class is being recorded.');
+}
+function recHear(r, track) {
+  if (!track || r.heard.has(track.id)) return;
+  try { const src = r.actx.createMediaStreamSource(new MediaStream([track])); src.connect(r.dest); r.heard.set(track.id, src); } catch (_) {}
+}
+// Send whole parts as they fill; at the end, whatever is left.
+function recPump(r, last) {
+  while (r.size >= r.partSize || (last && r.size > 0)) {
+    const all = new Blob(r.chunks, { type: r.mime });
+    const take = Math.min(r.partSize, all.size);
+    const part = all.slice(0, take), rest = all.slice(take);
+    r.chunks = rest.size ? [rest] : []; r.size = rest.size;
+    const n = ++r.n;
+    r.uploads = r.uploads.then(() => recSend(r, n, part));
+  }
+}
+async function recSend(r, n, part) {
+  for (let i = 0; i < 6; i++) {
+    try {
+      const token = guestToken || (await ensureFreshSession())?.access_token;
+      const resp = await fetch(`${MEETINGS_API}/meetings/${meetingId}/recordings/${r.id}/parts/${n}`, {
+        method: 'PUT', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/octet-stream' }, body: part });
+      if (resp.ok) { if (r.trouble) { r.trouble = false; callToast('Recording upload is back on track.'); } return; }
+    } catch (_) {}
+    if (i === 1 && !r.trouble) { r.trouble = true; callToast('The recording is having trouble uploading. Check your internet.'); }
+    await new Promise(res => setTimeout(res, 2000 * 2 ** i));
+  }
+}
+async function stopRec() {
+  const r = rec; if (!r) return;
+  rec = null;
+  $('b-rec').disabled = true; $('m-rec').textContent = '● Saving…';
+  r.ticker.terminate(); clearInterval(r.clock);
+  await new Promise(res => { r.mr.onstop = res; try { r.mr.stop(); } catch (_) { res(); } });
+  recPump(r, true);
+  await r.uploads;
+  try {
+    await callApi(`/meetings/${meetingId}/recordings/${r.id}/complete`, { method: 'POST', body: { duration_s: (Date.now() - r.started) / 1000 } });
+    callToast('Recording saved. Watch it from Live classes.');
+  } catch (_) { callToast('The recording did not finish saving. Open Live classes and press Finish on it.'); }
+  r.actx.close().catch(() => {});
+  send({ type: 'rec', on: false });
+  recShown = false; $('m-rec').textContent = '● REC'; $('b-rec').disabled = false;
+  drawBar();
+}
+function fitRect(w, h, box) {
+  const k = Math.min(box.w / w, box.h / h);
+  return { x: box.x + (box.w - w * k) / 2, y: box.y + (box.h - h * k) / 2, w: w * k, h: h * k };
+}
+function recFrame(r) {
+  const g = r.g, W = 1280, H = 720, FULL = { x: 0, y: 0, w: W, h: H };
+  g.fillStyle = '#150E2E'; g.fillRect(0, 0, W, H);
+  const big = $('tiles').querySelector('.tile.big');
+  const cam = $('tiles').querySelector('[data-key="me"] video');
+  const camLive = camOn && cam?.videoWidth > 0;
+  if (big && big.clientWidth) {
+    const box = fitRect(big.clientWidth, big.clientHeight, FULL);
+    if (!big.classList.contains('board')) {
+      const v = big.querySelector('video');
+      if (v?.videoWidth) { const vr = fitRect(v.videoWidth, v.videoHeight, box); g.drawImage(v, vr.x, vr.y, vr.w, vr.h); }
+    }
+    if (big._ink?.width) g.drawImage(big._ink, box.x, box.y, box.w, box.h);
+    if (camLive) {
+      const pw = 256, ph = 144, px = W - pw - 16, py = H - ph - 16;
+      const k = Math.max(pw / cam.videoWidth, ph / cam.videoHeight), sw = pw / k, sh = ph / k;
+      g.drawImage(cam, (cam.videoWidth - sw) / 2, (cam.videoHeight - sh) / 2, sw, sh, px, py, pw, ph);
+      g.strokeStyle = '#7B3FE4'; g.lineWidth = 3; g.strokeRect(px, py, pw, ph);
+    }
+  } else if (camLive) {
+    const vr = fitRect(cam.videoWidth, cam.videoHeight, FULL); g.drawImage(cam, vr.x, vr.y, vr.w, vr.h);
+  } else {
+    g.fillStyle = '#7B3FE4'; g.beginPath(); g.arc(W / 2, H / 2 - 20, 70, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '600 56px Fredoka, sans-serif'; g.fillText(initials(me.name), W / 2, H / 2 - 18);
+    g.font = '600 30px Fredoka, sans-serif'; g.fillText(me.name, W / 2, H / 2 + 90);
+  }
+}
+
 async function leave() {
+  if (rec) { callToast('Saving the recording…'); await stopRec(); }
   if (staff && confirm('End the class for everyone?\n\nOK ends it for everyone. Cancel just leaves — the class stays open.')) {
     try { await callApi(`/meetings/${meetingId}/end`, { method: 'POST' }); } catch (_) {}
   }
   endScreen('You left the class.');
 }
-function endScreen(text) {
+async function endScreen(text) {
+  if (rec) await stopRec();
   left = true;
   try { ws?.close(); } catch (_) {}
   stream?.getTracks().forEach(t => t.stop());
@@ -828,7 +971,10 @@ function watchTalking() {
     }
   }, 300);
 }
-window.addEventListener('beforeunload', () => { left = true; try { ws?.close(); } catch (_) {} });
+window.addEventListener('beforeunload', (e) => {
+  if (rec) { e.preventDefault(); e.returnValue = 'The recording is still saving.'; return; }
+  left = true; try { ws?.close(); } catch (_) {}
+});
 </script>
 </body>
 </html>

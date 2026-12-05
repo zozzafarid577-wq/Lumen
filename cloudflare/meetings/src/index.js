@@ -185,10 +185,103 @@ async function sameMeeting(env, meetingId, sessionIds) {
   }
 }
 
+// ── Recordings ────────────────────────────────────────────────────
+// Made in the teacher's browser and sent here in 8 MB parts while the
+// class runs (an R2 multipart upload), so closing the tab loses only the
+// last few seconds. Watched through a signed link, because a <video>
+// cannot send a sign-in header; the link lasts six hours.
+const PART = 8 * 1024 * 1024;
+async function recSig(env, rid, exp) {
+  return b64u(await crypto.subtle.sign('HMAC', await hmacKey(env), new TextEncoder().encode(`rec.${rid}.${exp}`)));
+}
+async function getRec(env, rid) {
+  const r = await env.DB.prepare('SELECT * FROM recordings WHERE id = ?').bind(rid).first();
+  if (!r) throw new HttpError(404, 'That recording was not found.');
+  return r;
+}
+async function finishRec(env, rec, durationS) {
+  const { results: done } = await env.DB.prepare('SELECT n, etag, size FROM rec_parts WHERE recording_id = ? ORDER BY n').bind(rec.id).all();
+  const mpu = env.REC.resumeMultipartUpload(rec.r2_key, rec.upload_id);
+  if (!done.length) {
+    try { await mpu.abort(); } catch (_) {}
+    await env.DB.prepare('DELETE FROM recordings WHERE id = ?').bind(rec.id).run();
+    return null;
+  }
+  await mpu.complete(done.map(p => ({ partNumber: p.n, etag: p.etag })));
+  const ended = now();
+  const secs = durationS > 0 ? Math.round(durationS) : Math.round((Date.parse(ended) - Date.parse(rec.started_at)) / 1000);
+  const size = done.reduce((a, p) => a + p.size, 0);
+  await env.DB.batch([
+    env.DB.prepare("UPDATE recordings SET status = 'ready', ended_at = ?, duration_s = ?, size = ? WHERE id = ?").bind(ended, secs, size, rec.id),
+    env.DB.prepare('DELETE FROM rec_parts WHERE recording_id = ?').bind(rec.id),
+  ]);
+  return { ...rec, status: 'ready', ended_at: ended, duration_s: secs, size };
+}
+async function watch(req, env, rid, url) {
+  const exp = Number(url.searchParams.get('exp'));
+  if (!(exp > Date.now()) || url.searchParams.get('sig') !== await recSig(env, rid, exp)) throw new HttpError(403, 'This link has expired. Open the recording again from Lumen.');
+  const rec = await getRec(env, rid);
+  if (rec.status !== 'ready') throw new HttpError(404, 'This recording is not ready yet.');
+  const obj = await env.REC.get(rec.r2_key, { range: req.headers });
+  if (!obj) throw new HttpError(404, 'That recording was not found.');
+  const headers = new Headers();
+  obj.writeHttpMetadata(headers);
+  headers.set('etag', obj.httpEtag);
+  headers.set('accept-ranges', 'bytes');
+  headers.set('cache-control', 'private, max-age=3600');
+  if (req.headers.has('range') && obj.range) {
+    const off = 'suffix' in obj.range ? obj.size - obj.range.suffix : (obj.range.offset || 0);
+    const len = obj.range.length ?? obj.size - off;
+    headers.set('content-range', `bytes ${off}-${off + len - 1}/${obj.size}`);
+    headers.set('content-length', String(len));
+    return new Response(obj.body, { status: 206, headers });
+  }
+  headers.set('content-length', String(obj.size));
+  return new Response(obj.body, { headers });
+}
+async function recordingsRoute(req, env, url, parts) {
+  const rid = parts[1];
+  if (rid && parts[2] === 'watch' && ['GET', 'HEAD'].includes(req.method)) return watch(req, env, rid, url);
+  const me = await whoIs(env, bearer(req));
+  if (me.role === 'guest') throw new HttpError(403, 'Sign in to Lumen to see recordings.');
+  if (!rid && req.method === 'GET') {
+    const { results } = await env.DB.prepare(
+      `SELECT r.id, r.meeting_id, r.status, r.started_at, r.ended_at, r.duration_s, r.size,
+              m.title, m.course_id, m.group_id, m.teacher_id
+         FROM recordings r JOIN meetings m ON m.id = r.meeting_id
+        WHERE r.teacher_id = ? ORDER BY r.started_at DESC LIMIT 300`).bind(me.teacherId).all();
+    const mine = isStaff(me) ? results : results.filter(r => r.status === 'ready' && invited(me, r));
+    return json({ recordings: mine });
+  }
+  const rec = await getRec(env, rid);
+  const m = await meetingFor(env, me, rec.meeting_id);
+  if (!isStaff(me) && rec.status !== 'ready') throw new HttpError(404, 'That recording was not found.');
+  if (parts[2] === 'url' && req.method === 'GET') {
+    const exp = Date.now() + 6 * 3600_000;
+    return json({ url: `${url.origin}/recordings/${rid}/watch?exp=${exp}&sig=${await recSig(env, rid, exp)}`, title: m.title, mime: rec.mime });
+  }
+  if (!isStaff(me)) throw new HttpError(403, 'Only the teacher can do that.');
+  if (parts[2] === 'finish' && req.method === 'POST') {
+    if (rec.status !== 'recording') return json({ recording: rec });
+    return json({ recording: await finishRec(env, rec, 0) });
+  }
+  if (!parts[2] && req.method === 'DELETE') {
+    if (rec.status === 'recording') { try { await env.REC.resumeMultipartUpload(rec.r2_key, rec.upload_id).abort(); } catch (_) {} }
+    else await env.REC.delete(rec.r2_key);
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM rec_parts WHERE recording_id = ?').bind(rid),
+      env.DB.prepare('DELETE FROM recordings WHERE id = ?').bind(rid),
+    ]);
+    return json({ ok: true });
+  }
+  throw new HttpError(404, 'Not found.');
+}
+
 // ── Routes ────────────────────────────────────────────────────────
 async function route(req, env) {
   const url = new URL(req.url);
   const parts = url.pathname.replace(/^\/+|\/+$/g, '').split('/');   // meetings/:id/...
+  if (parts[0] === 'recordings') return recordingsRoute(req, env, url, parts);
   if (parts[0] !== 'meetings') throw new HttpError(404, 'Not found.');
   const id = parts[1];
 
@@ -228,7 +321,8 @@ async function route(req, env) {
   const token = bearer(req);
   const me = await whoIs(env, token);
   if (me.role === 'guest' && parts[2] !== 'sfu') throw new HttpError(403, 'Sign in to Lumen to see that.');
-  const body = ['POST', 'PUT', 'PATCH'].includes(req.method) ? await req.json().catch(() => ({})) : {};
+  const rawPart = parts[2] === 'recordings' && parts[4] === 'parts';      // a piece of video, not JSON
+  const body = !rawPart && ['POST', 'PUT', 'PATCH'].includes(req.method) ? await req.json().catch(() => ({})) : {};
 
   if (!id && req.method === 'GET') return json({ me: { name: me.name, role: me.role }, meetings: await listMeetings(env, me) });
 
@@ -282,6 +376,37 @@ async function route(req, env) {
       people.set(r.user_id, p);
     }
     return json({ people: [...people.values()].map(p => ({ ...p, minutes: Math.round(p.minutes) })) });
+  }
+
+  // Recording, from the teacher's browser: start, send parts, finish.
+  if (parts[2] === 'recordings') {
+    if (!isStaff(me)) throw new HttpError(403, 'Only the teacher can record.');
+    if (!parts[3] && req.method === 'POST') {
+      const mime = String(body.mime || '');
+      if (!/^video\/(webm|mp4)(;[\w.,=\s"-]*)?$/.test(mime)) throw new HttpError(400, 'This browser cannot record in a format Lumen can play.');
+      const rid = crypto.randomUUID();
+      const key = `${m.teacher_id}/${m.id}/${rid}.${mime.startsWith('video/mp4') ? 'mp4' : 'webm'}`;
+      const mpu = await env.REC.createMultipartUpload(key, { httpMetadata: { contentType: mime.split(';')[0] } });
+      await env.DB.prepare(`INSERT INTO recordings (id, meeting_id, teacher_id, r2_key, upload_id, mime, status, started_at, created_by)
+        VALUES (?, ?, ?, ?, ?, ?, 'recording', ?, ?)`).bind(rid, id, m.teacher_id, key, mpu.uploadId, mime, now(), me.id).run();
+      return json({ id: rid, partSize: PART }, 201);
+    }
+    const rec = await getRec(env, parts[3]);
+    if (rec.meeting_id !== id) throw new HttpError(404, 'That recording was not found.');
+    if (parts[4] === 'parts' && req.method === 'PUT') {
+      if (rec.status !== 'recording') throw new HttpError(409, 'This recording is already finished.');
+      const n = Number(parts[5]);
+      if (!Number.isInteger(n) || n < 1 || n > 10000) throw new HttpError(400, 'Bad part number.');
+      const data = await req.arrayBuffer();
+      if (!data.byteLength || data.byteLength > PART) throw new HttpError(400, 'Bad part size.');
+      const up = await env.REC.resumeMultipartUpload(rec.r2_key, rec.upload_id).uploadPart(n, data);
+      await env.DB.prepare('INSERT OR REPLACE INTO rec_parts (recording_id, n, etag, size) VALUES (?, ?, ?, ?)').bind(rec.id, n, up.etag, data.byteLength).run();
+      return json({ ok: true });
+    }
+    if (parts[4] === 'complete' && req.method === 'POST') {
+      if (rec.status !== 'recording') return json({ recording: rec });
+      return json({ recording: await finishRec(env, rec, Number(body.duration_s) || 0) });
+    }
   }
 
   // Turn the guest link on (keeping the one already out) or off.
@@ -380,7 +505,8 @@ export class Room {
       .bind(user.meetingId, user.id, user.name, user.role, at).first();
     server.serializeAttachment({ cid: crypto.randomUUID(), userId: user.id, name: user.name, role: user.role,
       meetingId: user.meetingId, rowid: row?.rowid, sessionId: null, tracks: {}, mic: false, cam: false, hand: false });
-    server.send(JSON.stringify({ type: 'welcome', you: server.deserializeAttachment(), people: this.people(), wb: await this.board() }));
+    server.send(JSON.stringify({ type: 'welcome', you: server.deserializeAttachment(), people: this.people(), wb: await this.board(),
+      rec: !!(await this.state.storage.get('rec')) }));
     return new Response(null, { status: 101, webSocket: client, headers: { 'Sec-WebSocket-Protocol': 'lumen' } });
   }
 
@@ -406,6 +532,11 @@ export class Room {
       this.broadcast({ type: 'mute', by: me.name });
     } else if (msg.type === 'lower-hand' && staff && msg.cid) {
       this.broadcast({ type: 'lower-hand', cid: msg.cid });
+    } else if (msg.type === 'rec' && staff) {
+      // Everyone is told when the class is being recorded.
+      me.rec = !!msg.on; ws.serializeAttachment(me);
+      await this.state.storage.put('rec', !!msg.on);
+      this.broadcast({ type: 'rec', on: !!msg.on });
     } else if (msg.type === 'wb-on' && staff) {
       await this.state.storage.put('wb:on', !!msg.on);
       this.broadcast({ type: 'wb-on', on: !!msg.on });
@@ -448,6 +579,7 @@ export class Room {
   async gone(ws) {
     const me = ws.deserializeAttachment();
     if (me?.tracks?.screen) { try { await this.clearLines('screen'); } catch (_) {} }
+    if (me?.rec) { await this.state.storage.put('rec', false); this.broadcast({ type: 'rec', on: false }); }
     if (me?.rowid) await this.env.DB.prepare('UPDATE attendance SET left_at = ? WHERE rowid = ? AND left_at IS NULL').bind(now(), me.rowid).run();
     try { ws.serializeAttachment({ ...me, sessionId: null }); } catch (_) {}
     this.roster();
