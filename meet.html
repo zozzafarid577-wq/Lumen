@@ -172,7 +172,6 @@ const remote = new Map();          // `${sessionId}/${trackName}` -> MediaStream
 let queue = Promise.resolve();     // one change to the receiving connection at a time
 
 const $ = (id) => document.getElementById(id);
-const initials = (n) => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 function lobby(title, sub, note) { $('l-title').textContent = title; $('l-sub').textContent = sub || ''; $('l-note').textContent = note || ''; }
 
 (async () => {
@@ -367,7 +366,7 @@ function onRoom(msg) {
   if (msg.type === 'welcome') { you = msg.you; people = msg.people; syncSubs(); draw(); }
   else if (msg.type === 'roster') { people = msg.people; syncSubs(); draw(); }
   else if (msg.type === 'chat') addChat(msg);
-  else if (msg.type === 'mute' && !staff && micOn) { micOn = false; applyLocal(); drawBar(); send(myState()); toast(`${msg.by} muted everyone.`); }
+  else if (msg.type === 'mute' && !staff && micOn) { micOn = false; applyLocal(); drawBar(); send(myState()); callToast(`${msg.by} muted everyone.`); }
   else if (msg.type === 'lower-hand' && msg.cid === you?.cid) { hand = false; drawBar(); send(myState()); }
   else if (msg.type === 'ended') endScreen('The teacher has ended the class.');
 }
@@ -455,7 +454,7 @@ function toggleCam() { camOn = !camOn; applyLocal(); drawBar(); draw(); send(myS
 function toggleHand() { hand = !hand; drawBar(); draw(); send(myState()); }
 async function toggleScreen(force) {
   const on = typeof force === 'boolean' ? force : !screen;
-  try { await shareScreen(on); } catch (err) { if (err.name !== 'NotAllowedError') toast('Could not share your screen.'); }
+  try { await shareScreen(on); } catch (err) { if (err.name !== 'NotAllowedError') callToast('Could not share your screen.'); }
   drawBar(); draw(); send(myState());
 }
 function muteAll() { if (confirm('Mute every student? They can turn their microphone back on.')) send({ type: 'mute-all' }); }
@@ -474,7 +473,7 @@ function addChat(m) {
   box.appendChild(d); box.scrollTop = box.scrollHeight;
   if (!sideOpen || box.hidden) { chatUnread++; $('unread').textContent = chatUnread; $('unread').hidden = false; }
 }
-function toast(text) {
+function callToast(text) {
   const t = document.createElement('div');
   t.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#fff;color:#1B1240;padding:9px 16px;border-radius:999px;font-weight:600;font-size:.86rem;z-index:9';
   t.textContent = text; document.body.appendChild(t); setTimeout(() => t.remove(), 3500);
