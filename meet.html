@@ -101,6 +101,9 @@
   .lobby-card h1 { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 1.6rem; margin: 0 0 4px; }
   .lobby-card p { color: #A49BC8; margin: 0 0 16px; }
   .lobby .tile { margin: 0 auto 14px; max-width: 460px; }
+  .name-in { display: block; width: 100%; max-width: 320px; margin: 0 auto 14px; box-sizing: border-box; background: var(--call-panel); border: 1px solid var(--call-line);
+    color: #fff; border-radius: 12px; padding: 12px 14px; font: inherit; font-size: 1rem; text-align: center; }
+  .name-in:focus { outline: 2px solid #7B3FE4; border-color: transparent; }
   .join-btn { background: #7B3FE4; color: #fff; border: 0; border-radius: 999px; padding: 13px 34px; font: inherit; font-weight: 700; font-size: 1rem; cursor: pointer; }
   .join-btn:disabled { opacity: .6; }
   .lobby-note { font-size: .82rem; color: #A49BC8; margin-top: 12px; }
@@ -155,6 +158,7 @@
       <button class="cb" id="l-mic" onclick="lobbyMic()" data-tip="Microphone"></button>
       <button class="cb" id="l-cam" onclick="lobbyCam()" data-tip="Camera"></button>
     </div>
+    <input class="name-in" id="l-name" maxlength="40" placeholder="Type your name" autocomplete="name" hidden>
     <button class="join-btn" id="l-join" onclick="join()" hidden>Join class</button>
     <div class="lobby-note" id="l-note"></div>
   </div>
@@ -179,6 +183,20 @@ const ICON = {
 };
 const ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }];
 const meetingId = new URLSearchParams(location.search).get('id');
+// A guest link carries &k=: no Lumen account, just a name.
+let guestKey = new URLSearchParams(location.search).get('k');
+let guestToken = null;
+const isStaffRole = (r) => r === 'teacher' || r === 'assistant';
+const roleTag = (r) => isStaffRole(r) ? ' · Teacher' : '';
+async function callApi(path, { method = 'GET', body } = {}) {
+  if (!guestToken) return meetingsApi(path, { method, body });
+  const resp = await fetch(MEETINGS_API + path, { method,
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + guestToken },
+    body: body ? JSON.stringify(body) : undefined });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(data.error || 'That did not work. Please try again.');
+  return data;
+}
 let me = null, meeting = null, staff = false;
 let stream = null;                 // this person's microphone + camera
 let micOn = false, camOn = false, hand = false;
@@ -194,13 +212,35 @@ function lobby(title, sub, note) { $('l-title').textContent = title; $('l-sub').
 
 (async () => {
   if (!meetingId) { lobby('No class chosen', 'Open a class from Live classes.'); return; }
-  const profile = await requireAuth(['teacher', 'assistant', 'student']);
-  if (!profile) return;
-  try {
-    const out = await meetingsApi('/meetings/' + encodeURIComponent(meetingId));
-    me = out.me; meeting = out.meeting;
-  } catch (err) { lobby('This class is not available', err.message); return; }
-  staff = me.role !== 'student';
+  // Opened the name link while signed in to Lumen and in this class:
+  // come in on the account, as always.
+  if (guestKey) {
+    try {
+      const session = await getSession();
+      if (session) {
+        const out = await meetingsApi('/meetings/' + encodeURIComponent(meetingId));
+        me = out.me; meeting = out.meeting; guestKey = null;
+      }
+    } catch (_) {}
+  }
+  if (guestKey) {
+    try {
+      const resp = await fetch(`${MEETINGS_API}/meetings/${encodeURIComponent(meetingId)}/guest?k=${encodeURIComponent(guestKey)}`);
+      const out = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(out.error || 'This link is not working.');
+      meeting = out.meeting;
+    } catch (err) { lobby('This class is not available', err.message); return; }
+    let saved = ''; try { saved = localStorage.getItem('lumen_guest_name') || ''; } catch (_) {}
+    me = { name: saved, role: 'guest' };
+  } else if (!me) {
+    const profile = await requireAuth(['teacher', 'assistant', 'student']);
+    if (!profile) return;
+    try {
+      const out = await meetingsApi('/meetings/' + encodeURIComponent(meetingId));
+      me = out.me; meeting = out.meeting;
+    } catch (err) { lobby('This class is not available', err.message); return; }
+  }
+  staff = isStaffRole(me.role);
   document.title = meeting.title + ' | Lumen';
   if (meeting.ended_at) { lobby(meeting.title, 'This class has ended.'); return; }
   if (!staff && !meeting.open) {
@@ -223,6 +263,12 @@ function lobby(title, sub, note) { $('l-title').textContent = title; $('l-sub').
   $('l-video').srcObject = stream;
   $('l-init').textContent = initials(me.name);
   $('l-tile').hidden = false; $('l-bar').hidden = false; $('l-join').hidden = false;
+  if (guestKey) {
+    $('l-name').hidden = false; $('l-name').value = me.name;
+    $('l-name').oninput = () => { $('l-init').textContent = initials($('l-name').value); };
+    $('l-name').onkeydown = (e) => { if (e.key === 'Enter') join(); };
+    if (!me.name) $('l-name').focus();
+  }
   $('l-join').textContent = staff ? (meeting.live ? 'Rejoin class' : 'Start class') : 'Join class';
   drawLobby();
 })();
@@ -243,7 +289,7 @@ function lobbyMic() { micOn = !micOn; applyLocal(); drawLobby(); }
 function lobbyCam() { camOn = !camOn; applyLocal(); drawLobby(); }
 
 // ── Talking to the SFU (through our worker) ───────────────────────
-const api = (path, method = 'POST', body) => meetingsApi(`/meetings/${meetingId}/sfu${path}`, { method, body });
+const api = (path, method = 'POST', body) => callApi(`/meetings/${meetingId}/sfu${path}`, { method, body });
 function gathered(pc) {
   if (pc.iceGatheringState === 'complete') return Promise.resolve();
   return new Promise(res => {
@@ -339,8 +385,21 @@ function syncSubs() {
 
 // ── The room ──────────────────────────────────────────────────────
 async function join() {
+  if (guestKey && !guestToken) {
+    const name = $('l-name').value.replace(/\s+/g, ' ').trim();
+    if (name.length < 2) { $('l-note').textContent = 'Type your name first, so everyone knows who you are.'; $('l-name').focus(); return; }
+    try { localStorage.setItem('lumen_guest_name', name); } catch (_) {}
+  }
   $('l-join').disabled = true; $('l-join').textContent = 'Joining…';
   try {
+    if (guestKey && !guestToken) {
+      const resp = await fetch(`${MEETINGS_API}/meetings/${encodeURIComponent(meetingId)}/guest?k=${encodeURIComponent(guestKey)}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: $('l-name').value }) });
+      const out = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(out.error || 'Could not join. Try again.');
+      guestToken = out.token; me = out.me;
+      $('l-name').hidden = true;
+    }
     await publish();
     await openRoom();
   } catch (err) {
@@ -366,10 +425,10 @@ function send(msg) { if (ws?.readyState === 1) ws.send(JSON.stringify(msg)); }
 
 setInterval(() => send({ type: 'ping' }), 25000);   // keeps the room connection awake
 async function openRoom() {
-  const session = await ensureFreshSession();
+  const token = guestToken || (await ensureFreshSession())?.access_token;
   const url = MEETINGS_API.replace(/^http/, 'ws') + `/meetings/${encodeURIComponent(meetingId)}/room`;
   return new Promise((resolve, reject) => {
-    ws = new WebSocket(url, ['lumen', session.access_token]);
+    ws = new WebSocket(url, ['lumen', token]);
     let opened = false;
     ws.onopen = () => { opened = true; send(myState()); resolve(); };
     ws.onmessage = (e) => onRoom(JSON.parse(e.data));
@@ -411,7 +470,7 @@ function draw() {
   if (screen) tiles.push({ key: 'me/screen', screen: true, name: 'Your screen', track: screen.stream.getVideoTracks()[0] });
   else if (shared) tiles.push({ key: `${shared.sessionId}/screen`, screen: true, name: `${shared.name}’s screen`, track: remote.get(`${shared.sessionId}/${shared.tracks.screen}`) });
   // The teacher first, then everyone else by name.
-  list.sort((a, b) => (a.role === 'student') - (b.role === 'student') || compareNames(a.name, b.name));
+  list.sort((a, b) => isStaffRole(b.role) - isStaffRole(a.role) || compareNames(a.name, b.name));
   for (const p of list) {
     const self = p.cid === you?.cid || p.self;
     tiles.push({ key: self ? 'me' : p.sessionId, self, p,
@@ -446,7 +505,7 @@ function draw() {
     el.querySelector('.av').hidden = showVideo;
     el.querySelector('.av b').textContent = initials(t.p?.name || me.name);
     const muted = t.screen ? false : t.self ? !micOn : !t.p?.mic;
-    el.querySelector('.nm').innerHTML = `${muted ? ICON.mutedSmall : ''}<span>${escHtml(t.name)}${t.p?.role && t.p.role !== 'student' ? ' · Teacher' : ''}</span>`;
+    el.querySelector('.nm').innerHTML = `${muted ? ICON.mutedSmall : ''}<span>${escHtml(t.name)}${t.screen ? '' : roleTag(t.p?.role || me.role)}</span>`;
     let h = el.querySelector('.hand');
     const up = t.self ? hand : t.p?.hand;
     if (up && !h) { h = document.createElement('div'); h.className = 'hand'; h.textContent = '✋ Hand up'; el.appendChild(h); }
@@ -598,9 +657,9 @@ function copyCallLink() {
   navigator.clipboard.writeText(url).then(() => callToast('Link copied. Only students in this class can use it.'), () => prompt('Copy this link:', url));
 }
 function drawPeople() {
-  const list = people.filter(p => p.sessionId).sort((a, b) => (b.hand - a.hand) || (a.role === 'student') - (b.role === 'student') || compareNames(a.name, b.name));
+  const list = people.filter(p => p.sessionId).sort((a, b) => (b.hand - a.hand) || isStaffRole(b.role) - isStaffRole(a.role) || compareNames(a.name, b.name));
   $('side-people').innerHTML = list.map(p => `<div class="who">
-      <span class="n">${escHtml(p.name)}${p.cid === you?.cid ? ' <small>(you)</small>' : ''}${p.role !== 'student' ? ' <small>· Teacher</small>' : ''}</span>
+      <span class="n">${escHtml(p.name)}${p.cid === you?.cid ? ' <small>(you)</small>' : ''}${roleTag(p.role) ? ` <small>${roleTag(p.role)}</small>` : ''}</span>
       ${p.hand ? `<span title="Hand up">✋</span>${staff && p.cid !== you?.cid ? `<button class="pill" style="border:0;cursor:pointer" onclick="lowerHand('${p.cid}')">Lower</button>` : ''}` : ''}
       ${p.mic ? '' : ICON.mutedSmall}
     </div>`).join('') || '<p style="color:#A49BC8">Nobody else yet.</p>';
@@ -628,7 +687,7 @@ function sendChat(e) { e.preventDefault(); const t = $('chat-text').value.trim()
 function addChat(m) {
   const box = $('side-chat');
   const d = document.createElement('div'); d.className = 'msg';
-  d.innerHTML = `<b>${escHtml(m.from)}${m.role !== 'student' ? ' · Teacher' : ''}</b><div>${escHtml(m.text)}</div>`;
+  d.innerHTML = `<b>${escHtml(m.from)}${roleTag(m.role)}</b><div>${escHtml(m.text)}</div>`;
   box.appendChild(d); box.scrollTop = box.scrollHeight;
   if (!sideOpen || box.hidden) { chatUnread++; $('unread').textContent = chatUnread; $('unread').hidden = false; }
 }
@@ -640,7 +699,7 @@ function callToast(text) {
 
 async function leave() {
   if (staff && confirm('End the class for everyone?\n\nOK ends it for everyone. Cancel just leaves — the class stays open.')) {
-    try { await meetingsApi(`/meetings/${meetingId}/end`, { method: 'POST' }); } catch (_) {}
+    try { await callApi(`/meetings/${meetingId}/end`, { method: 'POST' }); } catch (_) {}
   }
   endScreen('You left the class.');
 }
@@ -653,8 +712,8 @@ function endScreen(text) {
   $('call').hidden = true; $('lobby').hidden = false;
   $('l-tile').hidden = true; $('l-bar').hidden = true;
   $('l-join').hidden = false; $('l-join').disabled = false;
-  $('l-join').textContent = 'Back to Lumen';
-  $('l-join').onclick = () => { location.href = staff ? '/teacher/meetings.html' : '/portal/meetings.html'; };
+  $('l-join').textContent = guestKey ? 'Close' : 'Back to Lumen';
+  $('l-join').onclick = () => { location.href = guestKey ? '/' : staff ? '/teacher/meetings.html' : '/portal/meetings.html'; };
   lobby(meeting?.title || 'Live class', text);
 }
 

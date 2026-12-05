@@ -258,7 +258,9 @@ function row(m, past) {
     </div>
     <div style="white-space:nowrap;display:flex;gap:4px">
       ${go}
-      ${!past && !m.ended_at ? `<button class="btn btn-ghost btn-xs" onclick="copyLink('${m.id}')" title="A link to send on WhatsApp. It opens the class for the students it is for.">Copy link</button>` : ''}
+      ${!past && !m.ended_at ? `<button class="btn btn-ghost btn-xs" onclick="copyLink('${m.id}')" title="For your students: it opens the class after they sign in.">Copy link</button>` : ''}
+      ${!past && !m.ended_at ? `<button class="btn btn-ghost btn-xs" onclick="guestLink('${m.id}')" title="Anyone with this link can join: signed in with their account, or by typing their name.">${m.guest_key ? 'Copy open link' : 'Open link'}</button>` : ''}
+      ${!past && !m.ended_at && m.guest_key ? `<button class="btn btn-ghost btn-xs" onclick="stopGuests('${m.id}')" title="The open link stops working. People who came in by name can't come back in.">Stop open link</button>` : ''}
       ${m.started_at ? `<button class="btn btn-ghost btn-xs" onclick="attendance('${m.id}')">Attendance</button>` : ''}
       ${!past && !m.started_at ? `<button class="btn btn-ghost btn-xs" onclick="edit('${m.id}')">Edit</button>` : ''}
       <button class="btn btn-ghost btn-xs" style="color:var(--danger)" onclick="remove('${m.id}')">Delete</button>
@@ -273,6 +275,27 @@ async function copyLink(id) {
   const url = `${location.origin}/meet?id=${encodeURIComponent(id)}`;
   try { await navigator.clipboard.writeText(url); showToast('Link copied. Only students in this class can use it.', 'success'); }
   catch (_) { prompt('Copy this link:', url); }
+}
+
+// An open link lets anyone in: on their Lumen account if they are signed
+// in, otherwise by typing their name. It stays the same until it is stopped.
+async function guestLink(id) {
+  const m = meetings.find(x => x.id === id);
+  let key = m?.guest_key;
+  if (!key) {
+    if (!confirm('Make an open link for this class?\n\nAnyone who has it can join while the class is open: on their Lumen account, or by typing their name. You can stop it at any time.')) return;
+    try { key = (await meetingsApi(`/meetings/${id}/guest-link`, { method: 'POST', body: { on: true } })).guest_key; }
+    catch (err) { showToast(err.message, 'error'); return; }
+    m.guest_key = key; load();
+  }
+  const url = `${location.origin}/meet?id=${encodeURIComponent(id)}&k=${encodeURIComponent(key)}`;
+  try { await navigator.clipboard.writeText(url); showToast('Open link copied. Anyone with it can join.', 'success'); }
+  catch (_) { prompt('Copy this link:', url); }
+}
+async function stopGuests(id) {
+  if (!confirm('Stop the open link? It will stop working, and people who joined by typing their name will not be able to come back in.')) return;
+  try { await meetingsApi(`/meetings/${id}/guest-link`, { method: 'POST', body: { on: false } }); showToast('Open link stopped.'); load(); }
+  catch (err) { showToast(err.message, 'error'); }
 }
 
 async function load() {
@@ -298,7 +321,8 @@ async function attendance(id) {
   openModal('att-modal');
   try {
     const { people } = await meetingsApi(`/meetings/${id}/attendance`);
-    const students = people.filter(p => p.role === 'student').sort((a, b) => compareNames(a.name, b.name));
+    const students = people.filter(p => p.role === 'student' || p.role === 'guest')
+      .sort((a, b) => compareNames(a.name, b.name));
     document.getElementById('att-body').innerHTML = students.length
       ? `<p class="small muted" style="margin:0 0 10px">${students.length} student${students.length === 1 ? '' : 's'} came.</p>
          <table class="tbl" style="width:100%"><thead><tr><th>Student</th><th>Came in</th><th>Minutes</th></tr></thead><tbody>

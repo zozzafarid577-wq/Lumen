@@ -13,7 +13,9 @@ CREATE TABLE IF NOT EXISTS meetings (
   created_by   TEXT NOT NULL,
   created_at   TEXT NOT NULL,
   started_at   TEXT,                   -- when the teacher first came in
-  ended_at     TEXT                    -- when the teacher ended it for everyone
+  ended_at     TEXT,                   -- when the teacher ended it for everyone
+  guest_key    TEXT                    -- set while a guest link is on (added 2026-12-05:
+                                       -- ALTER TABLE meetings ADD COLUMN guest_key TEXT)
 );
 CREATE INDEX IF NOT EXISTS idx_meetings_teacher ON meetings (teacher_id, starts_at);
 

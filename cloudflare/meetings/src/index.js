@@ -45,8 +45,45 @@ async function supa(env, token, path) {
   if (!r.ok) return null;
   return r.json();
 }
+// ── Guests ────────────────────────────────────────────────────────
+// A teacher can turn on a guest link for one meeting. Whoever opens it
+// types a name and gets a guest pass: signed by this worker, good for
+// that meeting only, and only while the link's key is still the one the
+// teacher has on (turning the link off, or making a new one, ends them).
+const b64u = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = (str) => Uint8Array.from(atob(str.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+async function hmacKey(env) {
+  if (!env.GUEST_SECRET) throw new HttpError(500, 'Guest links are not set up.');
+  return crypto.subtle.importKey('raw', new TextEncoder().encode(env.GUEST_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+}
+async function guestPass(env, data) {
+  const body = b64u(new TextEncoder().encode(JSON.stringify(data)));
+  const sig = await crypto.subtle.sign('HMAC', await hmacKey(env), new TextEncoder().encode(body));
+  return `g.${body}.${b64u(sig)}`;
+}
+async function readGuestPass(env, token) {
+  const [, body, sig] = token.split('.');
+  if (!body || !sig) return null;
+  let ok = false;
+  try { ok = await crypto.subtle.verify('HMAC', await hmacKey(env), unb64u(sig), new TextEncoder().encode(body)); } catch (_) {}
+  if (!ok) return null;
+  const data = JSON.parse(new TextDecoder().decode(unb64u(body)));
+  return data.exp > Date.now() ? data : null;
+}
+function cleanName(name) {
+  const n = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  if (n.length < 2) throw new HttpError(400, 'Type your name first.');
+  return n;
+}
+const newKey = () => b64u(crypto.getRandomValues(new Uint8Array(18)));
+
 async function whoIs(env, token) {
   if (!token) throw new HttpError(401, 'Please sign in again.');
+  if (token.startsWith('g.')) {
+    const g = await readGuestPass(env, token);
+    if (!g) throw new HttpError(401, 'Your place in this class has expired. Open the link again.');
+    return { id: 'guest:' + g.g, name: g.n, role: 'guest', teacherId: null, enrolments: [], guestMeeting: g.m, guestKey: g.k };
+  }
   const hit = seen.get(token);
   if (hit && hit.until > Date.now()) return hit.me;
   const user = await supa(env, token, '/auth/v1/user');
@@ -67,6 +104,7 @@ const bearer = (req) => (req.headers.get('Authorization') || '').replace(/^Beare
 
 // ── Who may see a meeting ─────────────────────────────────────────
 function invited(me, m) {
+  if (me.role === 'guest') return m.id === me.guestMeeting && !!m.guest_key && m.guest_key === me.guestKey;
   if (m.teacher_id !== me.teacherId) return false;
   if (isStaff(me)) return true;
   return me.enrolments.some(e => e.course_id === m.course_id && (!m.group_id || e.group_id === m.group_id));
@@ -85,8 +123,11 @@ async function meetingFor(env, me, id) {
   if (!m || !invited(me, m)) throw new HttpError(404, 'That meeting was not found.');
   return m;
 }
-function view(m) {
-  return { ...m, open: isOpen(m), live: !!m.started_at && !m.ended_at && isOpen(m) };
+// The guest key is the teacher's to share; nobody else is sent it.
+function view(m, me) {
+  const out = { ...m, open: isOpen(m), live: !!m.started_at && !m.ended_at && isOpen(m) };
+  if (!me || !isStaff(me)) delete out.guest_key;
+  return out;
 }
 
 // ── Meetings ──────────────────────────────────────────────────────
@@ -95,9 +136,9 @@ async function listMeetings(env, me) {
   const { results } = await env.DB.prepare(
     'SELECT * FROM meetings WHERE teacher_id = ? AND starts_at >= ? ORDER BY starts_at').bind(me.teacherId, since).all();
   const mine = results.filter(m => invited(me, m));
-  if (isStaff(me)) return mine.map(view);
+  if (isStaff(me)) return mine.map(m => view(m, me));
   // Students see what is coming and what is on now, not old ones.
-  return mine.filter(m => !m.ended_at && Date.now() <= window_(m).closes).map(view);
+  return mine.filter(m => !m.ended_at && Date.now() <= window_(m).closes).map(m => view(m, me));
 }
 
 function cleanMeeting(body) {
@@ -166,8 +207,27 @@ async function route(req, env) {
     return room.fetch(new Request(req.url, { headers }));
   }
 
+  // A guest link, before anyone is signed in: what the meeting is, and
+  // (with a name) a guest pass for it.
+  if (id && parts[2] === 'guest') {
+    const m = await env.DB.prepare('SELECT * FROM meetings WHERE id = ?').bind(id).first();
+    const key = url.searchParams.get('k') || '';
+    if (!m || !m.guest_key || m.guest_key !== key) throw new HttpError(404, 'This link is not working. Ask your teacher for a new one.');
+    const info = { id: m.id, title: m.title, starts_at: m.starts_at, duration_min: m.duration_min, ended_at: m.ended_at, open: isOpen(m), live: !!m.started_at && !m.ended_at && isOpen(m) };
+    if (req.method === 'GET') return json({ meeting: info });
+    if (req.method === 'POST') {
+      const body = await req.json().catch(() => ({}));
+      const name = cleanName(body.name);
+      if (!isOpen(m)) throw new HttpError(403, m.ended_at ? 'This class has ended.' : 'This class is not open yet. You can come in from 15 minutes before the start.');
+      const gid = b64u(crypto.getRandomValues(new Uint8Array(9)));
+      const token = await guestPass(env, { m: m.id, k: key, n: name, g: gid, exp: new Date(window_(m).closes).getTime() + 3600_000 });
+      return json({ token, me: { id: 'guest:' + gid, name, role: 'guest' }, meeting: info });
+    }
+  }
+
   const token = bearer(req);
   const me = await whoIs(env, token);
+  if (me.role === 'guest' && parts[2] !== 'sfu') throw new HttpError(403, 'Sign in to Lumen to see that.');
   const body = ['POST', 'PUT', 'PATCH'].includes(req.method) ? await req.json().catch(() => ({})) : {};
 
   if (!id && req.method === 'GET') return json({ me: { name: me.name, role: me.role }, meetings: await listMeetings(env, me) });
@@ -179,20 +239,20 @@ async function route(req, env) {
     const row = { id: crypto.randomUUID(), teacher_id: me.teacherId, ...m, created_by: me.id, created_at: now() };
     await env.DB.prepare(`INSERT INTO meetings (id, teacher_id, course_id, group_id, title, starts_at, duration_min, created_by, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(row.id, row.teacher_id, row.course_id, row.group_id, row.title, row.starts_at, row.duration_min, row.created_by, row.created_at).run();
-    return json(view(row), 201);
+    return json(view(row, me), 201);
   }
 
   const m = await meetingFor(env, me, id);
 
   if (!parts[2]) {
-    if (req.method === 'GET') return json({ me: { id: me.id, name: me.name, role: me.role }, meeting: view(m) });
+    if (req.method === 'GET') return json({ me: { id: me.id, name: me.name, role: me.role }, meeting: view(m, me) });
     if (!isStaff(me)) throw new HttpError(403, 'Only the teacher can do that.');
     if (req.method === 'PATCH') {
       const next = cleanMeeting({ ...m, ...body });
       await checkPlace(env, token, me, next);
       await env.DB.prepare('UPDATE meetings SET title = ?, starts_at = ?, duration_min = ?, course_id = ?, group_id = ? WHERE id = ?')
         .bind(next.title, next.starts_at, next.duration_min, next.course_id, next.group_id, id).run();
-      return json(view({ ...m, ...next }));
+      return json(view({ ...m, ...next }, me));
     }
     if (req.method === 'DELETE') {
       await env.DB.batch([
@@ -222,6 +282,14 @@ async function route(req, env) {
       people.set(r.user_id, p);
     }
     return json({ people: [...people.values()].map(p => ({ ...p, minutes: Math.round(p.minutes) })) });
+  }
+
+  // Turn the guest link on (keeping the one already out) or off.
+  if (parts[2] === 'guest-link' && req.method === 'POST') {
+    if (!isStaff(me)) throw new HttpError(403, 'Only the teacher can do that.');
+    const key = body.on ? (m.guest_key || newKey()) : null;
+    await env.DB.prepare('UPDATE meetings SET guest_key = ? WHERE id = ?').bind(key, id).run();
+    return json({ guest_key: key });
   }
 
   // The video connection, always for the person asking.
