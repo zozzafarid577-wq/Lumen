@@ -191,3 +191,18 @@ describe('teacher and assistants', () => {
     expect(out.sent.map(x => x.to)).toEqual(['abeer@example.com', 'helper@example.com']);
   });
 });
+
+describe('one email, however it is sent', () => {
+  it('the button sends what the morning of class will send', async () => {
+    const { groupEmail } = await import('../../api/_lib/group-report.js');
+    configureSupabaseMock({ results: { 'enrollments.select': { data: [], error: null } } });
+    // Saturday in Cairo; the group meets Sunday and Wednesday.
+    const before = await groupEmail(GROUP, new Date('2026-10-10T15:00:00Z'));
+    const onTheDay = await groupEmail(GROUP, new Date('2026-10-11T05:00:00Z'));
+    expect(before.email.subject).toBe('Sunday 4pm (Senior 2) — marks for tomorrow, Sunday at 16:00');
+    expect(onTheDay.email.subject).toBe('Sunday 4pm (Senior 2) — marks for today, Sunday at 16:00');
+    // Both cover everything since Wednesday's class.
+    expect(before.from.toISOString()).toBe(onTheDay.from.toISOString());
+    expect(cairoDay(before.from).iso).toBe('2026-10-07');
+  });
+});

@@ -69,21 +69,12 @@ export async function runGroupReports(now = new Date()) {
     if (dupe) continue;                                   // already sent this morning
 
     try {
-      const back = daysSinceLastSession(g.days, today.dow);
-      const from = cairoMidnight(addDays(today.iso, -back));
-      const report = await buildReport(g, from, now);
       const to = await recipients(g);
       if (!to.length) { await admin.from('notify_log').delete().eq('key', key); continue; }
-
-      const when = `today, ${DAY_NAME[today.dow]}${g.start_time ? ' at ' + g.start_time.slice(0, 5) : ''}`;
-      const subject = `${g.name} (${g.courses?.title || 'course'}) — marks for ${when}`;
+      const mail = await groupEmail(g, now);
       const ok = [];
       for (const r of to) {
-        const out = await sendEmail({
-          to: r.email, toName: r.name, subject,
-          html: reportEmail({ group: g, when, from, report }),
-          attachments: [{ name: report.fileName, content: report.base64 }],
-        });
+        const out = await sendEmail({ to: r.email, toName: r.name, ...mail.email });
         if (out.sent) { sent++; ok.push(r.email); }
         else console.error('group report not sent:', r.email, out.error);
       }
@@ -96,6 +87,40 @@ export async function runGroupReports(now = new Date()) {
     }
   }
   return { groups: due.length, sent };
+}
+
+// The one email a group's marks go out in — the morning run, the Groups
+// button and the trial send all build it here, so they look the same. It
+// is for the group's next class (today's, if it meets today) and covers
+// everything since the class before that one.
+export function nextClass(days, today) {
+  for (let k = 0; k < 7; k++) {
+    const dow = (today.dow + k) % 7;
+    if ((days || []).includes(dow)) return { ahead: k, dow, iso: addDays(today.iso, k) };
+  }
+  return null;
+}
+
+export async function groupEmail(g, now = new Date()) {
+  const today = cairoDay(now);
+  const cls = nextClass(g.days, today);
+  const from = cls
+    ? cairoMidnight(addDays(cls.iso, -daysSinceLastSession(g.days, cls.dow)))
+    : cairoMidnight(addDays(today.iso, -7));
+  const report = await buildReport(g, from, now);
+  const at = g.start_time ? ' at ' + g.start_time.slice(0, 5) : '';
+  const when = !cls ? 'its next session'
+    : cls.ahead === 0 ? `today, ${DAY_NAME[cls.dow]}${at}`
+    : cls.ahead === 1 ? `tomorrow, ${DAY_NAME[cls.dow]}${at}`
+    : `${DAY_NAME[cls.dow]}${at}`;
+  return {
+    report, from, when,
+    email: {
+      subject: `${g.name} (${g.courses?.title || 'course'}) — marks for ${when}`,
+      html: reportEmail({ group: g, when, from, report }),
+      attachments: [{ name: report.fileName, content: report.base64 }],
+    },
+  };
 }
 
 // Everyone on the space's report list, plus any address only this group
@@ -364,62 +389,37 @@ export function reportEmail({ group, when, from, report }) {
 // A trial run for checking the email and the sheet: the real report for
 // this teacher's groups, sent only to Lumen's own inbox, marked TEST, and
 // not recorded — so the real morning email still goes out as usual.
-// The groups that meet today, or else the next one to meet.
+// The groups that meet today, or else the next ones to meet.
 export async function runGroupReportTest(teacherId, inbox, now = new Date()) {
   const today = cairoDay(now);
   const { data: groups } = await admin.from('groups')
     .select('*, courses(title)').eq('teacher_id', teacherId);
   const withDays = (groups || []).filter(g => (g.days || []).length);
-  let pick = [], ahead = 0;
-  for (; ahead <= 7 && !pick.length; ahead++) {
-    const dow = (today.dow + ahead) % 7;
-    pick = withDays.filter(g => g.days.includes(dow));
-  }
-  ahead--;
+  const soonest = Math.min(...withDays.map(g => nextClass(g.days, today).ahead));
+  const pick = withDays.filter(g => nextClass(g.days, today).ahead === soonest);
   const sentFor = [];
   for (const g of pick) {
-    const dayIso = addDays(today.iso, ahead);
-    const dow = (today.dow + ahead) % 7;
-    const back = daysSinceLastSession(g.days, dow);
-    const from = cairoMidnight(addDays(dayIso, -back));
-    const report = await buildReport(g, from, now);
-    const when = `${DAY_NAME[dow]}${g.start_time ? ' at ' + g.start_time.slice(0, 5) : ''}`;
-    const out = await sendEmail({
-      to: inbox, toName: 'Lumen',
-      subject: `[TEST] ${g.name} (${g.courses?.title || 'course'}) — marks before ${when}`,
-      html: reportEmail({ group: g, when, from, report }),
-      attachments: [{ name: report.fileName, content: report.base64 }],
-    });
-    sentFor.push({ group: g.name, when, students: report.students, tests: report.tests, sent: out.sent, files: out.files || [], pdfError: out.pdfError || null, error: out.error || null });
+    const mail = await groupEmail(g, now);
+    const out = await sendEmail({ to: inbox, toName: 'Lumen', ...mail.email, subject: `[TEST] ${mail.email.subject}` });
+    sentFor.push({ group: g.name, when: mail.when, students: mail.report.students, tests: mail.report.tests, sent: out.sent, files: out.files || [], pdfError: out.pdfError || null, error: out.error || null });
   }
   return { to: inbox, groups: sentFor };
 }
 
-// "Send now" from the Groups list: the same email, straight away, to the
-// teacher. It covers everything since the group's last session before
-// today, and is not recorded, so the morning email still goes out too.
+// "Send now" from the Groups list: the very email the group's next
+// morning report will be, sent straight away. Not recorded, so the
+// morning email still goes out too.
 export async function sendGroupReportNow(groupId, teacherId, now = new Date()) {
   const { data: g } = await admin.from('groups')
     .select('*, courses(title)').eq('id', groupId).single();
   if (!g || g.teacher_id !== teacherId) return { error: 'That group was not found.' };
-  const today = cairoDay(now);
-  const back = (g.days || []).length ? daysSinceLastSession(g.days, today.dow) : 7;
-  const from = cairoMidnight(addDays(today.iso, -back));
-  const report = await buildReport(g, from, now);
   const to = await recipients(g);
   if (!to.length) return { error: 'There is no teacher email address to send it to.' };
-  const when = (g.days || []).length
-    ? g.days.map(d => DAY_NAME[d]).join(' & ') + (g.start_time ? ' at ' + g.start_time.slice(0, 5) : '')
-    : 'its next session';
+  const mail = await groupEmail(g, now);
   const sent = [];
   for (const r of to) {
-    const out = await sendEmail({
-      to: r.email, toName: r.name,
-      subject: `${g.name} (${g.courses?.title || 'course'}) — marks so far`,
-      html: reportEmail({ group: g, when, from, report }),
-      attachments: [{ name: report.fileName, content: report.base64 }],
-    });
+    const out = await sendEmail({ to: r.email, toName: r.name, ...mail.email });
     sent.push({ to: r.email, sent: out.sent, error: out.error || null });
   }
-  return { group: g.name, students: report.students, tests: report.tests, sent };
+  return { group: g.name, students: mail.report.students, tests: mail.report.tests, sent };
 }
