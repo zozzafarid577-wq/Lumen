@@ -260,7 +260,7 @@ async function guardPage(roles, { perm } = {}) {
   const allowed = roles == null ? null : (Array.isArray(roles) ? roles : [roles]);
 
   const session = await getSession();
-  if (!session) { location.replace('/login.html?next=' + encodeURIComponent(location.pathname)); return null; }
+  if (!session) { location.replace('/login.html?next=' + encodeURIComponent(location.pathname + location.search)); return null; }
 
   const profile = await getProfile(session.user.id);
   if (!profile) {
