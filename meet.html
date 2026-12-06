@@ -119,6 +119,7 @@
   .cb svg { width: 22px; height: 22px; }
   .cb.off { background: #F4F2FB; color: #1B1240; }
   .cb.on { background: #7B3FE4; }
+  .cb.na { opacity: .4; }
   .cb.hang { background: #E5484D; width: 64px; border-radius: 999px; }
   .cb .badge-n { position: absolute; top: -2px; right: -2px; background: #FFD23F; color: #1B1240; border-radius: 999px; font-size: .66rem; font-weight: 800; padding: 1px 6px; }
   .cb[data-tip]:hover::after { content: attr(data-tip); position: absolute; bottom: 58px; left: 50%; transform: translateX(-50%); background: #000; color: #fff; font-size: .72rem; padding: 4px 8px; border-radius: 6px; white-space: nowrap; }
@@ -823,7 +824,12 @@ function drawBar() {
   $('b-rec').classList.toggle('rec-on', !!rec);
   $('b-rec').dataset.tip = rec ? 'Stop recording' : 'Record the class';
   $('m-rec').hidden = !recShown;
-  $('b-screen').hidden = !lead() || !navigator.mediaDevices?.getDisplayMedia;
+  // Phones (and the Android app's WebView) can't share a screen. Keep the
+  // button visible but greyed for the teacher, so it doesn't look missing.
+  const canShare = !!navigator.mediaDevices?.getDisplayMedia;
+  $('b-screen').hidden = !lead();
+  $('b-screen').classList.toggle('na', !canShare);
+  $('b-screen').dataset.tip = canShare ? 'Share your screen' : 'Screen sharing works on a computer';
   $('b-cam').hidden = !lead();
 }
 
@@ -951,6 +957,7 @@ function toggleMic() { micOn = !micOn; applyLocal(); drawBar(); draw(); send(myS
 function toggleCam() { camOn = !camOn; applyLocal(); drawBar(); draw(); send(myState()); }
 function toggleHand() { hand = !hand; drawBar(); draw(); send(myState()); }
 async function toggleScreen(force) {
+  if (!navigator.mediaDevices?.getDisplayMedia) { callToast('Screen sharing works on a computer. Join from a laptop to share.'); return; }
   const on = typeof force === 'boolean' ? force : !screen;
   try { await shareScreen(on); } catch (err) { if (err.name !== 'NotAllowedError') callToast('Could not share your screen.'); }
   drawBar(); draw(); send(myState());
