@@ -139,9 +139,6 @@ window.addEventListener('DOMContentLoaded', () => {
            and never inside the installed app itself. -->
       <div id="install-home" style="margin:18px 0 6px"></div>
 
-      <p class="auth-foot" style="margin-top:14px;color:var(--muted)">
-        No account yet? Your teacher makes it for you, or sends your class a registration link.
-      </p>
       <!-- The number belongs on this page more than on any other: a
            student who cannot get in is not going to go looking for the
            contact page to say so. -->
@@ -266,7 +263,7 @@ document.getElementById('login-form').addEventListener('submit', async e => {
   const id = (window.LUMEN_CONFIG || {}).GOOGLE_CLIENT_ID || '';
   if (!id || !sb || /LumenApp\//.test(navigator.userAgent || '')) return;
   const s = document.createElement('script');
-  s.src = 'https://accounts.google.com/gsi/client';
+  s.src = 'https://accounts.google.com/gsi/client?hl=en';
   s.onload = () => {
     google.accounts.id.initialize({ client_id: id, ux_mode: 'popup', callback: async (r) => {
       say('', '');
@@ -286,7 +283,7 @@ document.getElementById('login-form').addEventListener('submit', async e => {
       }
     } });
     const box = document.getElementById('g-btn');
-    google.accounts.id.renderButton(box, { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill',
+    google.accounts.id.renderButton(box, { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'en',
       width: Math.min(380, box.clientWidth || 320) });
     document.getElementById('g-block').hidden = false;
   };

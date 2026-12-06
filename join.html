@@ -485,10 +485,10 @@ function loadScript(src) {
 }
 function mountGoogle() {
   if (!G_ID || /LumenApp\//.test(navigator.userAgent || '')) return;
-  loadScript('https://accounts.google.com/gsi/client').then(() => {
+  loadScript('https://accounts.google.com/gsi/client?hl=en').then(() => {
     google.accounts.id.initialize({ client_id: G_ID, callback: r => useGoogle(r.credential), ux_mode: 'popup' });
     const w = Math.min(380, el('g-btn').clientWidth || 320);
-    google.accounts.id.renderButton(el('g-btn'), { theme: 'outline', size: 'large', text: 'signup_with', shape: 'pill', width: w });
+    google.accounts.id.renderButton(el('g-btn'), { theme: 'outline', size: 'large', text: 'signup_with', shape: 'pill', locale: 'en', width: w });
     el('g-block').hidden = false;
   }).catch(() => {});
 }
