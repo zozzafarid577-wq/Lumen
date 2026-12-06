@@ -236,6 +236,7 @@ async function callApi(path, { method = 'GET', body } = {}) {
 let me = null, meeting = null, staff = false;
 let stream = null;                 // this person's microphone + camera
 let micOn = false, camOn = false, hand = false;
+const MIC_AUDIO = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
 let screen = null;                 // { stream, transceiver } while sharing
 let pub = null;                    // { pc, sessionId, audio, video }
 let sub = null;                    // { pc, sessionId, byMid: Map(mid -> key), byKey: Map(key -> mid) }
@@ -296,7 +297,7 @@ function lobby(title, sub, note) { $('l-title').textContent = title; $('l-sub').
   // a microphone only: no camera and no screen sharing in a class.
   micOn = staff; camOn = staff;
   lobby(meeting.title, staff ? 'Check your camera and microphone, then start the class.' : 'Check your microphone, then join. Your teacher will see your name.');
-  const AUDIO = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+  const AUDIO = MIC_AUDIO;
   try {
     stream = await navigator.mediaDevices.getUserMedia(staff
       ? { audio: AUDIO, video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 20, max: 24 } } }
@@ -1032,7 +1033,45 @@ function showReaction(m) {
 }
 
 // ── Buttons ───────────────────────────────────────────────────────
-function toggleMic() { micOn = !micOn; applyLocal(); drawBar(); draw(); send(myState()); }
+function toggleMic() {
+  micOn = !micOn; applyLocal(); drawBar(); draw(); send(myState());
+  if (micOn) checkMicFlow();
+}
+// A microphone can be on in the page and still send nothing: the phone
+// gave it to another app, or the browser stopped it. A moment after it is
+// turned on, check that sound is actually leaving; if not, ask the phone
+// for the microphone again, and if that fails too, say so.
+let micCheck = 0;
+async function micBytes() {
+  let n = 0;
+  try { (await pub.audio.sender.getStats()).forEach(r => { if (r.type === 'outbound-rtp') n += r.bytesSent || 0; }); } catch (_) {}
+  return n;
+}
+async function micFlowing() {
+  const a = await micBytes();
+  await new Promise(r => setTimeout(r, 2500));
+  const t = stream?.getAudioTracks()[0];
+  return (await micBytes()) > a && t?.readyState === 'live' && !t.muted;
+}
+async function checkMicFlow() {
+  const mine = ++micCheck;
+  if (!pub?.audio) return;
+  await new Promise(r => setTimeout(r, 1500));
+  if (mine !== micCheck || !micOn) return;
+  if (await micFlowing()) return;
+  if (mine !== micCheck || !micOn) return;
+  console.warn('mic sends nothing; asking for it again');
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ audio: MIC_AUDIO });
+    stream.getAudioTracks().forEach(t => { t.stop(); stream.removeTrack(t); });
+    stream.addTrack(s.getAudioTracks()[0]);
+    applyLocal();
+  } catch (err) { console.warn('mic again', err); }
+  if (mine !== micCheck || !micOn) return;
+  if (await micFlowing()) { callToast('Your microphone is working again.'); return; }
+  if (mine === micCheck && micOn)
+    callToast('Your microphone is not picking up any sound. Close other apps that use the microphone (calls, WhatsApp, the Lumen app), then turn it off and on again.');
+}
 // Students come in without a camera; the first press asks for one.
 async function toggleCam() {
   if (!stream?.getVideoTracks().length) {
