@@ -41,7 +41,7 @@ function qTextHtml(text, { heads = false } = {}) {
         + rows.map((r, n) => `<tr>${Array.from({ length: width }, (_, k) => cell(n === 0 ? 'th' : 'td', r[k] || '')).join('')}</tr>`).join('')
         + '</table></div>' });
       i = j;
-    } else { out.push(heads && isHeadLine(lines[i]) ? `<b class="q-head-line">${escHtml(lines[i].trim())}</b>` : escHtml(lines[i])); i++; }
+    } else { out.push(heads && isHeadLine(lines[i]) ? `<b class="q-head-line">${escHtml(lines[i].trim())}</b>` : heads ? markPassage(escHtml(lines[i])) : escHtml(lines[i])); i++; }
   }
   // Text lines join with a line break; a table brings its own.
   return out.reduce((s, part, n) => {
@@ -62,6 +62,31 @@ function isHeadLine(line) {
     && !/^(\d+\.|•|\[)/.test(l) && l.split(/\s+/).length <= 7;
 }
 
+// Inside a long passage (already escaped): the facts a student has to
+// find again are bold — numbers and statistics, a list item's name before
+// its colon — and the words that carry the study are underlined: what was
+// hypothesized, found, measured, the variables and groups, and the
+// instructions that cost points when missed ("all parts", "complete
+// sentences").
+const PASSAGE_KEYS = [
+  'hypothesi[sz]e[ds]?', 'hypothesis', 'predicted', 'found that', 'results (?:showed|indicated|suggest(?:ed)?)', 'concluded',
+  'independent variable', 'dependent variable', 'operational(?:ly)? defin\\w*', 'control (?:group|condition)', 'experimental (?:group|condition)',
+  'randomly assigned', 'random assignment', 'random(?:ly)? (?:selected|sample)', 'correlation(?:al)?', 'statistically significant', 'significant(?:ly)?',
+  'measured', 'confounding variable', 'double-blind', 'single-blind', 'placebo', 'informed consent', 'debrief(?:ed|ing)?',
+  'all parts', '(?:two|three|four|five|six|seven) parts', 'complete sentences', 'each part', 'cite', 'source provided', 'not acceptable',
+];
+const PASSAGE_RE = new RegExp(`\\b(${PASSAGE_KEYS.join('|')})\\b`, 'gi');
+function markPassage(h) {
+  let out = h.replace(/^(\s*(?:•|\d+\.|\(?[a-z]\)|-)\s*)([^:<]{2,60}):/, '$1<b>$2:</b>');
+  // Numbers with what they count: 127 students, 65%, 21.21, (M = 3.2), p &lt; .05
+  out = out.replace(/(\b(?:mean|median|mode|standard deviation|SD|M|N|n|r|p)(?: [a-z]+)?\s*(?:=|&lt;|&gt;)\s*-?[\d.]+)/g, '<b>$1</b>');
+  // (No lookbehind: older iPhones cannot parse it, and it would stop this whole file.)
+  out = out.replace(/(^|[^\w.>])(\d[\d,]*(?:\.\d+)?\s?%)/g, '$1<b>$2</b>');
+  out = out.replace(/(^|[^\w.>=;])(\d[\d,]*(?:\.\d+)?)(\s+(?:participants|students|adults|children|people|women|men|subjects|patients|infants|minutes|seconds|hours|days|weeks|months|years|trials|sentences|questions|items|words)\b)/g, '$1<b>$2$3</b>');
+  out = out.replace(PASSAGE_RE, '<u>$1</u>');
+  return out;
+}
+
 // One part of a free-response question: "Part A:" in bold and the task
 // word that says what to do (Identify, Explain, Describe…) underlined.
 const TASK_WORDS = 'Identify|Explain|Describe|State|Define|Propose|Predict|Justify|Calculate|Determine|Construct|Compare|Contrast|Discuss|Evaluate|Give|Provide|Create|Draw|Make|Support|Use|Using|Choose|Select|List|Name|Apply|Analyze|Interpret|Summarize|Outline|Develop|Design|Pose|Represent';
@@ -69,6 +94,9 @@ function promptHtml(text) {
   let h = escHtml(text);
   h = h.replace(/^((?:Part\s+)?\(?[A-Z](?:\([ivx]+\))?\)?[.:])\s*/, '<b>$1</b> ');
   h = h.replace(new RegExp(`\\b(${TASK_WORDS})\\b`, 'g'), '<u>$1</u>');
+  // How much is asked for, and what it must be about.
+  h = h.replace(/\b(at least (?:one|two|three)|one|two|three|both|each|specific|only|not|in the study|from the (?:study|source)|using (?:the )?(?:study|source|data|table|graph))\b/gi, '<b>$1</b>');
+  h = h.replace(/(“[^”]{2,80}”|&quot;[^&]{2,80}&quot;)/g, '<b>$1</b>');
   return h;
 }
 
