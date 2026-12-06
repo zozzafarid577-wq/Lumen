@@ -558,6 +558,37 @@ function myState() {
 function send(msg) { if (ws?.readyState === 1) ws.send(JSON.stringify(msg)); }
 
 setInterval(() => send({ type: 'ping' }), 25000);   // keeps the room connection awake
+// Every 8 s while in a class: what this device sends and receives,
+// to the worker's log, so a failing side can be found.
+async function diag() {
+  if (left || !pub) return;
+  const kb = (n) => Math.round((n || 0) / 1024);
+  const out = {}, inn = {};
+  try { (await pub.pc.getStats()).forEach(r => { if (r.type === 'outbound-rtp') out[r.kind + r.mid] = kb(r.bytesSent); }); } catch (_) {}
+  if (sub) try {
+    (await sub.pc.getStats()).forEach(r => {
+      if (r.type !== 'inbound-rtp') return;
+      const k = sub.byMid.get(r.mid) || r.mid;
+      const p = people.find(x => k.startsWith?.(x.sessionId));
+      inn[(p ? p.role + ':' + p.name.split(' ')[0] : '?') + '/' + String(k).split('/')[1]] = kb(r.bytesReceived);
+    });
+  } catch (_) {}
+  const a = stream?.getAudioTracks()[0], v = stream?.getVideoTracks()[0];
+  const ua = navigator.userAgent || '';
+  const body = {
+    dev: (/LumenApp\/[\w. /]+/.exec(ua) || [''])[0] + (/Android/.test(ua) ? ' android' : /iPhone|iPad/.test(ua) ? ' ios' : ' desktop') + ' chrome' + ((/Chrome\/(\d+)/.exec(ua) || [])[1] || '?'),
+    micOn, camOn, mic: a ? `${a.readyState}${a.muted ? ' muted' : ''}${a.enabled ? '' : ' off'}` : 'none',
+    cam: v ? `${v.readyState}${v.muted ? ' muted' : ''}` : 'none',
+    sendMic: !!pub.audio?.sender.track, ice: `${pub.pc.iceConnectionState}/${sub?.pc.iceConnectionState || '-'}`,
+    out, in: inn, audios: $('audios').children.length,
+    playing: [...$('audios').children].filter(x => !x.paused).length, hidden: document.hidden,
+  };
+  fetch(`${MEETINGS_API}/meetings/${meetingId}/sfu/diag`, { method: 'POST', keepalive: true,
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (guestToken || (await ensureFreshSession())?.access_token) },
+    body: JSON.stringify(body) }).catch(() => {});
+}
+setInterval(diag, 8000);
+
 async function openRoom() {
   const token = guestToken || (await ensureFreshSession())?.access_token;
   const url = MEETINGS_API.replace(/^http/, 'ws') + `/meetings/${encodeURIComponent(meetingId)}/room`;

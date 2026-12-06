@@ -439,6 +439,13 @@ async function route(req, env) {
     // credentials, made per person. Without the TURN secrets set, STUN
     // only, as before.
     if (parts[3] === 'ice' && req.method === 'GET') return json({ iceServers: await iceServers(env) });
+    // What one person's call is sending and receiving, every few seconds,
+    // into the worker's log (wrangler tail): for finding out which side
+    // of a call is failing. Nothing is stored.
+    if (parts[3] === 'diag' && req.method === 'POST') {
+      console.log('DIAG ' + JSON.stringify({ m: id.slice(0, 8), who: String(me.id).slice(0, 14), role: me.role, ...body }).slice(0, 3000));
+      return json({ ok: true });
+    }
     if (parts[3] === 'new' && req.method === 'POST') {
       const out = await sfu(env, 'POST', '/sessions/new');
       await env.DB.prepare('INSERT INTO sfu_sessions (session_id, meeting_id, user_id, created_at) VALUES (?, ?, ?, ?)')
