@@ -94,6 +94,14 @@
   .frq-zone .section-head { margin: 0 2px 12px; }
   .frq-zone .q-block:last-child { margin-bottom: 0; }
   .q-block.frq-q { padding: 0; overflow: hidden; }
+  /* A long passage reads as body text, with its headings in bold and a
+     little room above them; the part's task word is underlined. */
+  .frq-text { font-weight: 400; line-height: 1.65; }
+  .frq-text .q-head-line { display: inline-block; font-weight: 800; color: var(--text); margin-top: 8px; }
+  .frq-text .q-head-line:first-child { margin-top: 0; font-size: 1.02rem; }
+  .frq-part label { font-weight: 500; }
+  .frq-part label b { font-weight: 800; }
+  .frq-part label u, .frq-point u { text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: var(--primary); font-weight: 700; }
   .frq-q .frq-band { padding: 10px 20px; color: var(--primary); font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
                      background: var(--primary-soft); border-bottom: 1px solid var(--primary-line); }
   .frq-q .frq-body { padding: 16px 20px 18px; }
@@ -544,11 +552,11 @@ function frqBlock(q, i) {
     <div class="q-block frq-q" id="q-${q.id}">
       <div class="frq-body">
       ${exam ? `<div class="q-head" style="justify-content:flex-end">${flagButton(q)}</div>` : ''}
-      <div class="q-text" style="font-weight:500">${qTextHtml(q.question_text)}</div>
+      <div class="q-text frq-text">${qTextHtml(q.question_text, { heads: true })}</div>
       ${qImage(q)}
       ${frqBoxes(q).map(b => `
         <div class="frq-part">
-          <label for="a-${q.id}-${escHtml(b.key)}"><span class="frq-label">${escHtml(b.key)}</span>${escHtml(b.prompt)}${b.worth > 1 ? ` <span class="muted">(${b.worth} points)</span>` : ''}</label>
+          <label for="a-${q.id}-${escHtml(b.key)}"><span class="frq-label">${escHtml(b.key)}</span>${promptHtml(b.prompt)}${b.worth > 1 ? ` <span class="muted">(${b.worth} points)</span>` : ''}</label>
           <textarea id="a-${q.id}-${escHtml(b.key)}" data-q="${q.id}" data-l="${escHtml(b.key)}" placeholder="Write your answer in full sentences.">${escHtml(given[b.key] || '')}</textarea>
         </div>`).join('')}
       </div>
@@ -858,7 +866,7 @@ function frqReview() {
           const theirs = (answers[q.id] || {})[answerKey(p)];
           return `<div class="frq-point ${marked ? (m.earned ? 'earned' : 'missed') : ''}">
             <div class="verdict">${escHtml(p.label)}${marked ? ` · ${m.earned ? 'Point earned' : 'No point'}` : ''}</div>
-            <div class="small" style="margin-top:4px;white-space:pre-line">${escHtml(p.prompt)}</div>
+            <div class="small" style="margin-top:4px;white-space:pre-line">${promptHtml(p.prompt)}</div>
             <div class="their">${theirs ? escHtml(theirs) : '<span class="muted">Left blank</span>'}</div>
             ${m.reason ? `<div class="small">${escHtml(m.reason)}</div>` : ''}
             ${rules.get(p.label) ? `<div class="guide"><b>What the scoring guideline asks for</b>${escHtml(rules.get(p.label))}</div>` : ''}

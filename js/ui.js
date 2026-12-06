@@ -21,7 +21,7 @@ function escHtml(str) {
 // free-response stimuli carry their data tables this way. The rest of
 // the text keeps its line breaks (the box is white-space: pre-line), so
 // the table HTML has none of its own.
-function qTextHtml(text) {
+function qTextHtml(text, { heads = false } = {}) {
   const lines = String(text ?? '').split('\n');
   const piped = (l) => /^\s*\|.*\|\s*$/.test(l);
   const cellsOf = (l) => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
@@ -41,7 +41,7 @@ function qTextHtml(text) {
         + rows.map((r, n) => `<tr>${Array.from({ length: width }, (_, k) => cell(n === 0 ? 'th' : 'td', r[k] || '')).join('')}</tr>`).join('')
         + '</table></div>' });
       i = j;
-    } else { out.push(escHtml(lines[i])); i++; }
+    } else { out.push(heads && isHeadLine(lines[i]) ? `<b class="q-head-line">${escHtml(lines[i].trim())}</b>` : escHtml(lines[i])); i++; }
   }
   // Text lines join with a line break; a table brings its own.
   return out.reduce((s, part, n) => {
@@ -49,6 +49,27 @@ function qTextHtml(text) {
     if (typeof part === 'object') return s + part.table;
     return s + (n === 0 || prevTable ? '' : '\n') + part;
   }, '');
+}
+
+// A heading inside a long free-response passage — "Introduction",
+// "Participants", "Results and Discussion", "Source 2", "Table 1: …",
+// "Question 1 · Article Analysis Question" — so the student can find
+// their way through it. A short line that does not end like a sentence.
+function isHeadLine(line) {
+  const l = String(line || '').trim();
+  if (/^Question \d/.test(l) || /^(Table|Figure) \d/.test(l)) return true;
+  return l.length > 0 && l.length <= 60 && /^[A-Z]/.test(l) && !/[.?!:;,"”’)]$/.test(l)
+    && !/^(\d+\.|•|\[)/.test(l) && l.split(/\s+/).length <= 7;
+}
+
+// One part of a free-response question: "Part A:" in bold and the task
+// word that says what to do (Identify, Explain, Describe…) underlined.
+const TASK_WORDS = 'Identify|Explain|Describe|State|Define|Propose|Predict|Justify|Calculate|Determine|Construct|Compare|Contrast|Discuss|Evaluate|Give|Provide|Create|Draw|Make|Support|Use|Using|Choose|Select|List|Name|Apply|Analyze|Interpret|Summarize|Outline|Develop|Design|Pose|Represent';
+function promptHtml(text) {
+  let h = escHtml(text);
+  h = h.replace(/^((?:Part\s+)?\(?[A-Z](?:\([ivx]+\))?\)?[.:])\s*/, '<b>$1</b> ');
+  h = h.replace(new RegExp(`\\b(${TASK_WORDS})\\b`, 'g'), '<u>$1</u>');
+  return h;
 }
 
 function fmtDate(iso) {

@@ -624,7 +624,7 @@ function drawQuestion(q, i, given) {
     <div class="paper-q ${blank ? '' : right ? 'right' : 'wrong'}">
       <div class="paper-head">
         <span class="paper-n">${i + 1}</span>
-        <span class="paper-text">${qTextHtml(q.question_text)}</span>
+        <span class="paper-text">${qTextHtml(q.question_text, { heads: q.kind === 'frq' })}</span>
         ${mark}
       </div>
       ${q.image_url ? `<img src="${escHtml(q.image_url)}" alt="" style="max-width:100%;border-radius:6px;margin-bottom:12px">` : ''}
@@ -662,7 +662,7 @@ function drawFrq(q, i, given) {
               : `<button class="btn btn-primary btn-xs" onclick="setPoint('${q.id}', '${escHtml(p.label)}', true)">Point earned</button>
                  <button class="btn btn-outline btn-xs" onclick="setPoint('${q.id}', '${escHtml(p.label)}', false)">No point</button>`}
           </div>
-          <div class="small" style="white-space:pre-line;margin-top:4px">${escHtml(p.prompt)}</div>
+          <div class="small" style="white-space:pre-line;margin-top:4px">${promptHtml(p.prompt)}</div>
           <div class="pt-their">${given[p.group || p.label] ? escHtml(given[p.group || p.label]) : '<span class="muted">Left blank</span>'}</div>
           ${m?.reason ? `<div class="small">${escHtml(m.reason)}</div>` : ''}
           ${rules.get(p.label) ? `<details${m ? '' : ' open'}><summary>Scoring guideline</summary><div>${escHtml(rules.get(p.label))}</div></details>` : ''}
