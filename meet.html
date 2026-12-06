@@ -483,6 +483,7 @@ function wanted() {
   }
   return out;
 }
+let subRetries = 0;
 function syncSubs() {
   queue = queue.then(async () => {
     if (left) return;
@@ -496,8 +497,12 @@ function syncSubs() {
     const fresh = wanted().filter(t => !sub.byKey.has(`${t.sessionId}/${t.trackName}`));
     if (!fresh.length) return;
     const res = await api(`/${sub.sessionId}/tracks/new`, 'POST', { tracks: fresh.map(t => ({ location: 'remote', ...t })) });
+    let missed = 0;
     for (const t of res.tracks || []) {
-      if (t.error || !t.mid) continue;
+      // A track that has not sent anything yet (a student who has only
+      // just turned their mic or camera on) is refused for a moment.
+      // Ask again shortly, or that voice is never heard.
+      if (t.error || !t.mid) { missed++; continue; }
       const key = `${t.sessionId}/${t.trackName}`;
       sub.byMid.set(t.mid, key); sub.byKey.set(key, t.mid);
     }
@@ -507,6 +512,8 @@ function syncSubs() {
       await gathered(sub.pc);
       await api(`/${sub.sessionId}/renegotiate`, 'PUT', { sessionDescription: { type: 'answer', sdp: sub.pc.localDescription.sdp } });
     }
+    if (missed && (subRetries = (subRetries || 0) + 1) <= 20) setTimeout(syncSubs, 1500);
+    else if (!missed) subRetries = 0;
   }).catch(err => { console.warn('subscribe', err); setTimeout(syncSubs, 3000); });
 }
 
