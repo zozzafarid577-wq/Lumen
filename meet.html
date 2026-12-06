@@ -484,7 +484,8 @@ function wanted() {
   }
   return out;
 }
-let subRetries = 0;
+let subRetries = 0, subLog = [];
+function slog(x) { subLog.push(x); if (subLog.length > 6) subLog.shift(); }
 function syncSubs() {
   queue = queue.then(async () => {
     if (left) return;
@@ -497,7 +498,9 @@ function syncSubs() {
     }
     const fresh = wanted().filter(t => !sub.byKey.has(`${t.sessionId}/${t.trackName}`));
     if (!fresh.length) return;
+    slog('ask' + fresh.length);
     const res = await api(`/${sub.sessionId}/tracks/new`, 'POST', { tracks: fresh.map(t => ({ location: 'remote', ...t })) });
+    slog('got' + (res.tracks || []).length + (res.requiresImmediateRenegotiation ? 'R' : '') + (res.tracks || []).map(t => t.error ? ':' + (t.error.errorCode || 'err') : '').join(''));
     let missed = 0;
     for (const t of res.tracks || []) {
       // A track that has not sent anything yet (a student who has only
@@ -512,10 +515,11 @@ function syncSubs() {
       await sub.pc.setLocalDescription(await sub.pc.createAnswer());
       await gathered(sub.pc);
       await api(`/${sub.sessionId}/renegotiate`, 'PUT', { sessionDescription: { type: 'answer', sdp: sub.pc.localDescription.sdp } });
+      slog('reneg');
     }
     if (missed && (subRetries = (subRetries || 0) + 1) <= 20) setTimeout(syncSubs, 1500);
     else if (!missed) subRetries = 0;
-  }).catch(err => { console.warn('subscribe', err); setTimeout(syncSubs, 3000); });
+  }).catch(err => { console.warn('subscribe', err); slog('ERR ' + String(err?.message || err).slice(0, 80)); setTimeout(syncSubs, 3000); });
 }
 
 // ── The room ──────────────────────────────────────────────────────
@@ -580,7 +584,7 @@ async function diag() {
     micOn, camOn, mic: a ? `${a.readyState}${a.muted ? ' muted' : ''}${a.enabled ? '' : ' off'}` : 'none',
     cam: v ? `${v.readyState}${v.muted ? ' muted' : ''}` : 'none',
     sendMic: !!pub.audio?.sender.track, ice: `${pub.pc.iceConnectionState}/${sub?.pc.iceConnectionState || '-'}`,
-    out, in: inn, audios: $('audios').children.length,
+    out, in: inn, ppl: people.length, want: wanted().length, subs: sub ? sub.byKey.size : -1, sigs: sub?.pc.signalingState, subLog, audios: $('audios').children.length,
     playing: [...$('audios').children].filter(x => !x.paused).length, hidden: document.hidden,
   };
   fetch(`${MEETINGS_API}/meetings/${meetingId}/sfu/diag`, { method: 'POST', keepalive: true,
