@@ -122,24 +122,48 @@
   .nav-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .76rem; color: var(--text-2); }
   .nav-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
   .flag-btn { white-space: nowrap; flex-shrink: 0; }
+  /* The paper's look: the Lumen word on the left, the test's name as the
+     page heading, numbered questions, and nothing else said — how far
+     along the student is sits in a bar at the foot of the page. */
+  .exam-brand img { height: 26px; width: auto; display: block; }
+  .exam-brand .on-dark { display: none; }
+  html[data-theme="dark"] .exam-brand .on-light { display: none; }
+  html[data-theme="dark"] .exam-brand .on-dark { display: block; }
+  .paper-title { text-align: center; font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 1.45rem; letter-spacing: -.02em; margin: 6px 0 24px; }
+  .q-n { font-weight: 800; margin-right: 4px; }
+  .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border-radius: 9999px; }
+  .icon-btn svg { width: 18px; height: 18px; }
+  .flag-btn.icon-only { padding: 6px; }
+  .enter-hint { font-size: .76rem; color: var(--muted); margin-right: 10px; }
+  .enter-hint b { color: var(--text); }
+  .progress-foot { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 90;
+                   display: flex; align-items: center; gap: 10px; padding: 7px 10px 7px 16px; border-radius: 9999px;
+                   background: var(--card); border: 1px solid var(--border); box-shadow: 0 6px 20px rgba(0,0,0,.08);
+                   font-size: .78rem; font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .progress-foot .bar { width: 120px; height: 6px; border-radius: 9999px; background: var(--border); overflow: hidden; }
+  .progress-foot .bar i { display: block; height: 100%; background: var(--primary); border-radius: 9999px; transition: width .2s; }
+  .progress-foot .arrows { display: flex; gap: 4px; }
+  .progress-foot .arrows button { width: 28px; height: 28px; border: 0; border-radius: 6px; background: var(--primary); color: #fff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+  .progress-foot .arrows button:disabled { opacity: .35; cursor: default; }
+  .progress-foot .arrows svg { width: 14px; height: 14px; }
   /* A phone has room for the clock and one button: the sheet is a tap
      away under the section strip, and the course line can go. */
   @media (max-width: 600px) {
     .exam-bar { padding: 0 14px; }
-    #sheet-btn, #t-sub { display: none !important; }
+    .progress-foot .bar { width: 70px; }
   }
 </style>
 </head>
 <body>
 
 <div class="exam-bar">
-  <div style="min-width:0">
-    <div style="font-size:.9rem;font-weight:800;font-family:Manrope,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="t-title">Loading…</div>
-    <div class="small muted" id="t-sub"></div>
-  </div>
+  <a class="exam-brand" href="/portal/courses.html" aria-label="Lumen">
+    <img class="on-light" src="/assets/lumen-logo.png" alt="Lumen">
+    <img class="on-dark" src="/assets/lumen-logo-light.png" alt="Lumen">
+  </a>
   <div class="row" style="flex-wrap:nowrap">
     <span class="clock" id="clock" style="display:none">--:--</span>
-    <button class="btn btn-outline btn-sm" id="sheet-btn" onclick="openSheet()" style="display:none">Questions</button>
+    <button class="btn btn-outline btn-sm icon-btn" id="sheet-btn" onclick="openSheet()" style="display:none" title="All questions" aria-label="All questions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
     <button class="btn btn-primary btn-sm" id="submit-btn" onclick="handIn()" style="display:none">Hand in</button>
     <a href="/portal/courses.html" class="btn btn-ghost btn-sm" id="leave-btn">Leave</a>
   </div>
@@ -172,6 +196,16 @@
       </div>
     </div>
   </div>
+</div>
+
+<div class="progress-foot" id="progress-foot" style="display:none">
+  <span id="progress-n">0/0</span>
+  <span class="bar"><i id="progress-bar" style="width:0"></i></span>
+  <span id="progress-pct">0%</span>
+  <span class="arrows">
+    <button type="button" id="prev-q" onclick="stepQuestion(-1)" aria-label="Previous question"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"/></svg></button>
+    <button type="button" id="next-q" onclick="stepQuestion(1)" aria-label="Next question"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></button>
+  </span>
 </div>
 
 <div class="toast-wrap" id="toasts"></div>
@@ -250,10 +284,8 @@ let flags = new Set();    // question ids the student wants to come back to
   }
   startClock();
 
-  document.getElementById('t-title').textContent = test.title;
-  document.getElementById('t-sub').textContent =
-    [test.courses?.title, `${questions.length} question${questions.length === 1 ? '' : 's'}`,
-     `pass mark ${passMarks(test.passing_score_pct, questions.reduce((t, q) => t + (q.points || 1), 0))}`].filter(Boolean).join(' · ');
+  document.title = `${test.title} | Lumen`;
+  document.getElementById('progress-foot').style.display = 'flex';
   document.getElementById('submit-btn').style.display = 'inline-flex';
   if (exam) document.getElementById('sheet-btn').style.display = 'inline-flex';
   saveDraft();
@@ -403,7 +435,6 @@ function toggleFlag(qid) {
   if (btn) {
     const on = flags.has(qid);
     btn.setAttribute('aria-pressed', String(on));
-    btn.lastChild.textContent = on ? 'Flagged' : 'Flag for review';
   }
 }
 
@@ -511,8 +542,8 @@ function frqBlock(q, i) {
   const given = answers[q.id] || {};
   return `
     <div class="q-block frq-q" id="q-${q.id}">
-      <div class="frq-band"${exam ? ' style="display:flex;align-items:center;justify-content:space-between;gap:10px"' : ''}><span>Question ${i + 1} of ${questions.length} · FRQ · ${frqPoints(q).length} points</span>${exam ? flagButton(q) : ''}</div>
       <div class="frq-body">
+      ${exam ? `<div class="q-head" style="justify-content:flex-end">${flagButton(q)}</div>` : ''}
       <div class="q-text" style="font-weight:500">${qTextHtml(q.question_text)}</div>
       ${qImage(q)}
       ${frqBoxes(q).map(b => `
@@ -527,13 +558,12 @@ function frqBlock(q, i) {
 function questionHtml(q, i) {
   if (isFrq(q)) return frqBlock(q, i);
   const multi = isMulti(q);
-  const num = `<div class="q-num">Question ${i + 1} of ${questions.length}${q.points > 1 ? ` · ${q.points} marks` : ''}</div>`;
   return `
     <div class="q-block" id="q-${q.id}">
-      ${exam ? `<div class="q-head">${num}${flagButton(q)}</div>` : num}
-      <div class="q-text">${qTextHtml(q.question_text)}</div>
+      ${exam ? `<div class="q-head" style="justify-content:flex-end">${flagButton(q)}</div>` : ''}
+      <div class="q-text"><span class="q-n">${i + 1}.</span>${qTextHtml(q.question_text)}</div>
       ${qImage(q)}
-      ${multi ? `<p class="small muted" style="margin:-4px 0 10px">Choose ${rightAnswers(q).length} answers — you only score if you get all of them and nothing else.</p>` : ''}
+      ${multi ? `<p class="small muted" style="margin:-4px 0 10px">Choose ${rightAnswers(q).length}.</p>` : ''}
       ${(q.options || []).map((o, j) => `
         <label class="q-opt" data-q="${q.id}" data-i="${j}">
           <input type="${multi ? 'checkbox' : 'radio'}" name="q-${q.id}" value="${j}">
@@ -544,8 +574,8 @@ function questionHtml(q, i) {
 
 function flagButton(q) {
   const on = flags.has(q.id);
-  return `<button type="button" class="flag-btn" id="flag-btn" aria-pressed="${on}" onclick="toggleFlag('${q.id}')">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 22V4"/><path d="M4 4h12l-2 4 2 4H4"/></svg><span>${on ? 'Flagged' : 'Flag for review'}</span></button>`;
+  return `<button type="button" class="flag-btn icon-only" id="flag-btn" aria-pressed="${on}" onclick="toggleFlag('${q.id}')" title="Flag to come back to" aria-label="Flag to come back to">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 22V4"/><path d="M4 4h12l-2 4 2 4H4"/></svg></button>`;
 }
 
 // One question on screen, with Back and Next inside its section. The
@@ -556,26 +586,23 @@ function examHtml() {
   const q = questions[cur];
   const last = cur === s.to - 1;
   return `
-    <div class="sec-strip">
-      <span>${sections.length > 1 ? `<span class="sec-name">Section ${sec + 1} of ${sections.length}</span> · ` : ''}Question ${cur - s.from + 1} of ${s.to - s.from}</span>
-      <button type="button" class="btn btn-ghost btn-sm" onclick="openSheet()">See all questions</button>
-    </div>
+    <h1 class="paper-title">${escHtml(test.title)}</h1>
+    ${sections.length > 1 ? `<div class="sec-strip"><span class="sec-name">Section ${sec + 1} of ${sections.length}</span></div>` : ''}
     ${questionHtml(q, cur)}
     <div class="exam-nav">
       <button class="btn btn-outline" onclick="goTo(${cur - 1})" ${cur === s.from ? 'disabled' : ''}>Back</button>
       ${last
         ? `<button class="btn btn-primary" onclick="openSheet()">Review and hand in</button>`
-        : `<button class="btn btn-primary" onclick="goTo(${cur + 1})">Next</button>`}
-    </div>
-    <p class="small muted" style="margin-top:14px;text-align:center" id="answered-count"></p>`;
+        : `<span><span class="enter-hint">Press <b>ENTER</b></span><button class="btn btn-primary" onclick="goTo(${cur + 1})">Next</button></span>`}
+    </div>`;
 }
 
 function renderQuestions() {
   document.getElementById('submit-btn').textContent = exam ? finishLabel() : 'Hand in';
-  document.getElementById('wrap').innerHTML = exam ? examHtml() : questions.map((q, i) => questionHtml(q, i)).join('') + `
+  document.getElementById('wrap').innerHTML = exam ? examHtml() : `<h1 class="paper-title">${escHtml(test.title)}</h1>`
+    + questions.map((q, i) => questionHtml(q, i)).join('') + `
     <div style="text-align:center;margin-top:24px">
       <button class="btn btn-primary btn-lg" onclick="submitTest()">Hand in my answers</button>
-      <p class="small muted" style="margin-top:12px" id="answered-count"></p>
     </div>`;
 
   // On the input's own change rather than the label's click: the input
@@ -618,13 +645,43 @@ function renderQuestions() {
   if (exam) restoreTicks(); else updateCount();
 }
 
+// The bar at the foot: how many of the questions in front of the
+// student are answered, and arrows to the one before and after.
 function updateCount() {
-  const el = document.getElementById('answered-count');
-  if (!el) return;
+  if (!questions.length || submitted) return;
   const pool = exam ? questions.slice(sections[sec].from, sections[sec].to) : questions;
   const n = pool.filter(isAnswered).length;
-  el.textContent = `${n} of ${pool.length} answered${exam && sections.length > 1 ? ' in this section' : ''}${n < pool.length ? ' — unanswered questions score zero.' : ''}`;
+  const pct = Math.round(n / pool.length * 100);
+  document.getElementById('progress-n').textContent = `${n}/${pool.length}`;
+  document.getElementById('progress-pct').textContent = `${pct}%`;
+  document.getElementById('progress-bar').style.width = pct + '%';
+  if (exam) {
+    document.getElementById('prev-q').disabled = cur <= sections[sec].from;
+    document.getElementById('next-q').disabled = cur >= sections[sec].to - 1;
+  }
 }
+
+// Up and down: the question before or after. In an exam that is the
+// question on screen; on a full page it scrolls to the next card.
+function stepQuestion(d) {
+  if (exam) { const s = sections[sec]; if (cur + d >= s.from && cur + d < s.to) goTo(cur + d); return; }
+  const cards = [...document.querySelectorAll('#wrap .q-block')];
+  const top = window.scrollY + 90;
+  const at = cards.findIndex(c => c.getBoundingClientRect().top + window.scrollY >= top - 5);
+  const now = at < 0 ? cards.length - 1 : (cards[at].getBoundingClientRect().top + window.scrollY > top + 5 ? at - 1 : at);
+  const go = cards[Math.max(0, Math.min(cards.length - 1, now + d))];
+  if (go) window.scrollTo({ top: go.getBoundingClientRect().top + window.scrollY - 80, behavior: 'smooth' });
+}
+
+// Enter moves on in an exam, as the Next button says — but not while
+// writing in a box, where Enter is a new line.
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || !exam || submitted || e.target.closest('textarea, button, a')) return;
+  const s = sections[sec];
+  if (!s || document.querySelector('.modal-backdrop.open')) return;
+  e.preventDefault();
+  if (cur < s.to - 1) goTo(cur + 1); else openSheet();
+});
 
 async function submitTest(auto = false) {
   if (submitted) return;
@@ -730,6 +787,7 @@ async function save(row) {
 }
 
 function showMarking() {
+  document.getElementById('progress-foot').style.display = 'none';
   document.getElementById('wrap').innerHTML = `<div class="card"><div class="card-body" style="text-align:center;padding:48px 24px">
     <div class="skel" style="height:10px;max-width:240px;margin:0 auto 18px"></div>
     <div style="font-family:Manrope,sans-serif;font-weight:800;font-size:1.05rem">Marking your written answers…</div>
@@ -739,6 +797,7 @@ function showMarking() {
 }
 
 function showResult(row, outcome) {
+  document.getElementById('progress-foot').style.display = 'none';
   lastRow = row;
   const pending = row.grading?.status !== 'graded' && questions.some(isFrq);
   const notice = row.gradeError || (pending && outcome.saved)
@@ -842,7 +901,6 @@ function reviewBlock(q, i) {
 }
 
 function fail(title, detail) {
-  document.getElementById('t-title').textContent = 'Test';
   document.getElementById('wrap').innerHTML =
     `<div class="card"><div class="card-body">${emptyState(title, detail,
       '<a href="/portal/courses.html" class="btn btn-primary btn-sm">Back to my courses</a>')}</div></div>`;
