@@ -11,7 +11,7 @@
 // Lumen-app/capacitor.config.json (appendUserAgent), put the APK in
 // download/lumen.apk, then raise MIN_ANDROID_BUILD here to that number.
 (function () {
-  const MIN_ANDROID_BUILD = 5;      // 1.4: screen sharing in live classes
+  const MIN_ANDROID_BUILD = 7;      // 1.6: live-class sound on the loudspeaker
   // The app keeps lumenlearn.site links inside itself and cannot save a
   // file, so the APK is fetched from GitHub, which opens in the phone's
   // browser and downloads there.

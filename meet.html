@@ -307,6 +307,7 @@ function lobby(title, sub, note) { $('l-title').textContent = title; $('l-sub').
     if (!stream) { micOn = camOn = false; $('l-note').textContent = 'Lumen could not use your microphone, so you will join to watch and listen. To talk, allow it in your browser and reload.'; }
   }
   if (!staff) $('l-cam').hidden = true;
+  callAudio('loud');
   applyLocal();
   $('l-video').srcObject = stream;
   $('l-init').textContent = initials(me.name);
@@ -422,6 +423,15 @@ async function appScreenStream() {
     throw e;
   }
   return s;
+}
+
+// In the Lumen Android app: class sound on the loudspeaker (or the
+// headphones), not the earpiece Android picks once the mic is in use.
+function callAudio(how) {
+  try {
+    const C = window.Capacitor;
+    if (C?.isPluginAvailable?.('CallAudio')) C.Plugins.CallAudio[how]().catch(() => {});
+  } catch (_) {}
 }
 
 async function shareScreen(on) {
@@ -679,7 +689,7 @@ function drawAudio() {
   [...box.children].forEach(a => { if (!want.has(a.dataset.sid)) a.remove(); });
   for (const [sid, t] of want) {
     let a = [...box.children].find(x => x.dataset.sid === sid);
-    if (!a) { a = document.createElement('audio'); a.autoplay = true; a.dataset.sid = sid; box.appendChild(a); }
+    if (!a) { a = document.createElement('audio'); a.autoplay = true; a.dataset.sid = sid; box.appendChild(a); callAudio('loud'); }
     if (a.srcObject?.getTracks()[0] !== t) { a.srcObject = new MediaStream([t]); a.play().catch(() => {}); }
     if (rec) recHear(rec, t);
   }
@@ -1201,6 +1211,7 @@ async function leave() {
 }
 async function endScreen(text, endForAll) {
   left = true;
+  callAudio('quiet');
   $('call').hidden = true; $('lobby').hidden = false; $('dialog').hidden = true;
   $('l-tile').hidden = true; $('l-bar').hidden = true; $('l-name').hidden = true;
   $('l-join').hidden = true;
