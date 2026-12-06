@@ -14,7 +14,7 @@ import { cleanEmail } from './util.js';
 // button. It must match GOOGLE_CLIENT_ID in js/config.js and be listed
 // under Supabase → Authentication → Sign In / Providers → Google.
 // Empty means Google sign-up is off.
-export const GOOGLE_CLIENT_ID = '';
+export const GOOGLE_CLIENT_ID = '457028266976-24jc14d81loim44doge50f1saempd4r1.apps.googleusercontent.com';
 
 export async function verifyGoogleToken(credential) {
   const fail = () => new HttpError(400, 'Google sign-in did not go through. Press the Google button again.');
