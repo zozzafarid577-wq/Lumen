@@ -173,6 +173,20 @@ async function sfu(env, method, path, body) {
   if (!r.ok) throw new HttpError(502, data.errorDescription || `Video service error (${r.status}).`);
   return data;
 }
+async function iceServers(env) {
+  const stun = [{ urls: 'stun:stun.cloudflare.com:3478' }];
+  if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) return stun;
+  try {
+    const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${env.TURN_KEY_ID}/credentials/generate-ice-servers`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${env.TURN_KEY_API_TOKEN}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ttl: 6 * 3600 }),
+    });
+    const out = await r.json();
+    if (!r.ok || !out.iceServers) throw new Error(JSON.stringify(out).slice(0, 200));
+    return [].concat(out.iceServers);
+  } catch (err) { console.error('TURN credentials:', err); return stun; }
+}
 async function ownSession(env, me, meetingId, sessionId) {
   const row = await env.DB.prepare('SELECT * FROM sfu_sessions WHERE session_id = ?').bind(sessionId).first();
   if (!row || row.user_id !== me.id || row.meeting_id !== meetingId) throw new HttpError(403, 'Not your connection.');
@@ -420,6 +434,11 @@ async function route(req, env) {
   // The video connection, always for the person asking.
   if (parts[2] === 'sfu') {
     if (!isOpen(m) && !(isStaff(me) && !m.ended_at)) throw new HttpError(403, 'This meeting is not open.');
+    // Relay servers (Cloudflare TURN) for phones whose network blocks a
+    // direct connection, e.g. mobile data that refuses UDP. Short-lived
+    // credentials, made per person. Without the TURN secrets set, STUN
+    // only, as before.
+    if (parts[3] === 'ice' && req.method === 'GET') return json({ iceServers: await iceServers(env) });
     if (parts[3] === 'new' && req.method === 'POST') {
       const out = await sfu(env, 'POST', '/sessions/new');
       await env.DB.prepare('INSERT INTO sfu_sessions (session_id, meeting_id, user_id, created_at) VALUES (?, ?, ?, ?)')

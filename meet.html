@@ -217,7 +217,7 @@ const ICON = {
   camOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m5.66 0H14a2 2 0 0 1 2 2v3.34l1 1L23 7v10"/><line x1="1" y1="1" x2="23" y2="23"/></svg>',
   mutedSmall: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#FF8A95" stroke-width="2.4"><line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"/></svg>',
 };
-const ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }];
+let ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }];   // replaced by relay servers on joining (see getIce)
 const meetingId = new URLSearchParams(location.search).get('id');
 // A guest link carries &k=: no Lumen account, just a name.
 let guestKey = new URLSearchParams(location.search).get('k');
@@ -357,6 +357,11 @@ async function newPc() {
   return { pc, sessionId };
 }
 
+// Relay (TURN) servers from our worker, so a phone whose network blocks
+// a direct connection still gets the class. Falls back to STUN.
+async function getIce() {
+  try { const r = await api('/ice', 'GET'); if (r?.iceServers?.length) ICE = r.iceServers; } catch (_) {}
+}
 async function publish() {
   pub = await newPc();
   const out = [];
@@ -522,6 +527,7 @@ async function join() {
       guestToken = out.token; me = out.me;
       $('l-name').hidden = true;
     }
+    await getIce();
     await publish();
     await openRoom();
   } catch (err) {
