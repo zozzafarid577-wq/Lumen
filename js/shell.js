@@ -153,6 +153,10 @@ async function mountSpaceSwitcher(profile) {
       try { sessionStorage.setItem(key, JSON.stringify(list)); } catch (_) {}
     } catch (_) { return; }
   }
+  // The main space only holds the plan when it has subjects under it:
+  // nothing is taught there, so it stays out of the menu unless it is
+  // where this sign-in is right now.
+  if (list.some(x => !x.main)) list = list.filter(x => !x.main || x.id === profile.teacher_id);
   if (list.length < 2) return;
   const scroll = document.querySelector('#sidebar .sidebar-scroll');
   if (!scroll || document.getElementById('space-switch')) return;
