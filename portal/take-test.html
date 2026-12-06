@@ -513,7 +513,7 @@ function frqBlock(q, i) {
     <div class="q-block frq-q" id="q-${q.id}">
       <div class="frq-band"${exam ? ' style="display:flex;align-items:center;justify-content:space-between;gap:10px"' : ''}><span>Question ${i + 1} of ${questions.length} · FRQ · ${frqPoints(q).length} points</span>${exam ? flagButton(q) : ''}</div>
       <div class="frq-body">
-      <div class="q-text" style="font-weight:500">${escHtml(q.question_text)}</div>
+      <div class="q-text" style="font-weight:500">${qTextHtml(q.question_text)}</div>
       ${qImage(q)}
       ${frqBoxes(q).map(b => `
         <div class="frq-part">
@@ -531,7 +531,7 @@ function questionHtml(q, i) {
   return `
     <div class="q-block" id="q-${q.id}">
       ${exam ? `<div class="q-head">${num}${flagButton(q)}</div>` : num}
-      <div class="q-text">${escHtml(q.question_text)}</div>
+      <div class="q-text">${qTextHtml(q.question_text)}</div>
       ${qImage(q)}
       ${multi ? `<p class="small muted" style="margin:-4px 0 10px">Choose ${rightAnswers(q).length} answers — you only score if you get all of them and nothing else.</p>` : ''}
       ${(q.options || []).map((o, j) => `
@@ -826,7 +826,7 @@ function reviewBlock(q, i) {
   const chosen = chosenFor(q.id);
   return `<div class="q-block">
     <div class="q-num">Question ${i + 1}</div>
-    <div class="q-text">${escHtml(q.question_text)}</div>
+    <div class="q-text">${qTextHtml(q.question_text)}</div>
     ${qImage(q)}
     ${(q.options || []).map((o, j) => {
       const isChosen = chosen.includes(j);

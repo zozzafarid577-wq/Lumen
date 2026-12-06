@@ -16,6 +16,41 @@ function escHtml(str) {
   return d.innerHTML;
 }
 
+// A question's text, escaped, with any table written as text rows
+// ("| Age | 10 | 26.3% |" or "10 | 5%") drawn as a real table. The
+// free-response stimuli carry their data tables this way. The rest of
+// the text keeps its line breaks (the box is white-space: pre-line), so
+// the table HTML has none of its own.
+function qTextHtml(text) {
+  const lines = String(text ?? '').split('\n');
+  const piped = (l) => /^\s*\|.*\|\s*$/.test(l);
+  const cellsOf = (l) => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+  const isRule = (l) => /^\s*\|?[\s:|-]+\|?\s*$/.test(l) && l.includes('-');
+  const out = [];
+  let i = 0;
+  while (i < lines.length) {
+    // A run of rows: lines framed by pipes, or two or more "a | b" lines.
+    let j = i;
+    if (piped(lines[i])) while (j < lines.length && (piped(lines[j]) || isRule(lines[j]))) j++;
+    else if (lines[i].includes(' | ')) { while (j < lines.length && lines[j].includes(' | ')) j++; if (j - i < 2) j = i; }
+    if (j > i) {
+      const rows = lines.slice(i, j).filter(l => !isRule(l)).map(cellsOf);
+      const width = Math.max(...rows.map(r => r.length));
+      const cell = (tag, c) => `<${tag} style="border:1px solid var(--border,#ddd);padding:5px 9px;text-align:left;vertical-align:top;font-weight:${tag === 'th' ? 700 : 400}">${escHtml(c)}</${tag}>`;
+      out.push({ table: `<div style="overflow-x:auto;margin:8px 0"><table style="border-collapse:collapse;font-size:.88rem;white-space:normal">`
+        + rows.map((r, n) => `<tr>${Array.from({ length: width }, (_, k) => cell(n === 0 ? 'th' : 'td', r[k] || '')).join('')}</tr>`).join('')
+        + '</table></div>' });
+      i = j;
+    } else { out.push(escHtml(lines[i])); i++; }
+  }
+  // Text lines join with a line break; a table brings its own.
+  return out.reduce((s, part, n) => {
+    const prevTable = n > 0 && typeof out[n - 1] === 'object';
+    if (typeof part === 'object') return s + part.table;
+    return s + (n === 0 || prevTable ? '' : '\n') + part;
+  }, '');
+}
+
 function fmtDate(iso) {
   if (!iso) return '—';
   return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });

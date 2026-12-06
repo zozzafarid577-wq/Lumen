@@ -496,7 +496,7 @@ function drawQuestion() {
   document.getElementById('stage').innerHTML = `
     <div class="q-block" id="q-block">
       <div class="q-num">Question ${at + 1} of ${questions.length}${q.topic ? ' · ' + escHtml(q.topic) : ''}${q.difficulty ? ' · ' + escHtml(q.difficulty) : ''}</div>
-      <div class="q-text">${escHtml(q.question_text)}</div>
+      <div class="q-text">${qTextHtml(q.question_text)}</div>
       ${multi ? `<p class="small muted" style="margin:-4px 0 10px">Choose ${q.answers} answers.</p>` : ''}
       ${q.options.map((o, i) => `
         <label class="q-opt" data-i="${i}">

@@ -624,7 +624,7 @@ function drawQuestion(q, i, given) {
     <div class="paper-q ${blank ? '' : right ? 'right' : 'wrong'}">
       <div class="paper-head">
         <span class="paper-n">${i + 1}</span>
-        <span class="paper-text">${escHtml(q.question_text)}</span>
+        <span class="paper-text">${qTextHtml(q.question_text)}</span>
         ${mark}
       </div>
       ${q.image_url ? `<img src="${escHtml(q.image_url)}" alt="" style="max-width:100%;border-radius:6px;margin-bottom:12px">` : ''}
