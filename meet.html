@@ -478,7 +478,7 @@ function wanted() {
   for (const p of others()) {
     const t = p.tracks || {};
     if (t.mic && (p.mic || leads(p))) out.push({ sessionId: p.sessionId, trackName: t.mic });
-    if (leads(p) && t.cam) out.push({ sessionId: p.sessionId, trackName: t.cam });
+    if (t.cam && (leads(p) || p.cam)) out.push({ sessionId: p.sessionId, trackName: t.cam });
     if (leads(p) && t.screen) out.push({ sessionId: p.sessionId, trackName: t.screen });
   }
   return out;
@@ -631,7 +631,9 @@ function draw() {
   // On stage: the teachers, and you. Students are in the People list.
   const selfP = { ...meP, name: me.name, role: me.role, cohost, mic: micOn, cam: camOn, hand };
   const teachers = others().filter(leads).sort((a, b) => isStaffRole(b.role) - isStaffRole(a.role) || compareNames(a.name, b.name));
-  for (const p of lead() ? [selfP, ...teachers] : [...teachers, selfP]) {
+  // Students with their camera on come after the teachers.
+  const camStudents = others().filter(p => !leads(p) && p.cam && p.tracks?.cam).sort((a, b) => compareNames(a.name, b.name));
+  for (const p of lead() ? [selfP, ...teachers, ...camStudents] : [...teachers, selfP, ...camStudents]) {
     const self = p === selfP;
     tiles.push({ key: self ? 'me' : p.sessionId, self, p, name: self ? `${me.name} (you)` : p.name,
       track: self ? stream?.getVideoTracks()[0] : remote.get(`${p.sessionId}/${p.tracks?.cam}`) });
@@ -883,7 +885,7 @@ function drawBar() {
   setBtn($('b-cam'), camOn, ICON.camOn, ICON.camOff);
   $('b-mic').disabled = !stream?.getAudioTracks().length || (!micOn && !lead() && !rules.unmute && !canTalk);
   $('b-mic').dataset.tip = $('b-mic').disabled && stream ? 'The teacher turns microphones on' : 'Microphone';
-  $('b-cam').disabled = !stream?.getVideoTracks().length;
+  $('b-cam').disabled = !stream?.getVideoTracks().length && !pub;
   $('b-screen').classList.toggle('on', !!screen);
   $('b-muteall').hidden = !lead();
   $('b-board').hidden = !lead();
@@ -901,7 +903,7 @@ function drawBar() {
   $('b-screen').hidden = !lead();
   $('b-screen').classList.toggle('na', !canShare);
   $('b-screen').dataset.tip = canShare ? (screen ? 'Stop sharing' : 'Share your screen') : noShareWhy();
-  $('b-cam').hidden = !lead();
+  $('b-cam').hidden = false;
 }
 
 // The same link as Copy link on Live classes: signed-in people join on
@@ -971,7 +973,6 @@ async function setCohost(on, by) {
   } else {
     if (by) callToast(`${by} removed you as co-host.`);
     if (screen) await toggleScreen(false);
-    if (camOn) { camOn = false; applyLocal(); }
     setScreenPen(false);
   }
   send(myState()); drawBar(); draw();
@@ -991,7 +992,7 @@ async function addCamera() {
       tracks: [{ location: 'local', mid: pub.video.mid, trackName: 'cam' }] });
     await pub.pc.setRemoteDescription(res.sessionDescription);
     camOn = false; applyLocal();
-  } catch (_) { callToast('Lumen could not use your camera. You can still talk and share your screen.'); }
+  } catch (_) { callToast('Lumen could not use your camera. Allow it for this site (or the Lumen app) and try again.'); }
 }
 
 // A small question box: [label, style, action] buttons.
@@ -1025,7 +1026,16 @@ function showReaction(m) {
 
 // ── Buttons ───────────────────────────────────────────────────────
 function toggleMic() { micOn = !micOn; applyLocal(); drawBar(); draw(); send(myState()); }
-function toggleCam() { camOn = !camOn; applyLocal(); drawBar(); draw(); send(myState()); }
+// Students come in without a camera; the first press asks for one.
+async function toggleCam() {
+  if (!stream?.getVideoTracks().length) {
+    $('b-cam').disabled = true;
+    await addCamera();
+    $('b-cam').disabled = false;
+    if (!stream?.getVideoTracks().length) { drawBar(); return; }
+  }
+  camOn = !camOn; applyLocal(); drawBar(); draw(); send(myState());
+}
 function toggleHand() { hand = !hand; drawBar(); draw(); send(myState()); }
 async function toggleScreen(force) {
   if (!shareMode() && !screen) { callToast(noShareWhy()); return; }

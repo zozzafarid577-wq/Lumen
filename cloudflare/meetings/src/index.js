@@ -448,11 +448,12 @@ async function route(req, env) {
     const sid = parts[3];
     await ownSession(env, me, id, sid);
     if (parts[4] === 'tracks' && parts[5] === 'new' && req.method === 'POST') {
-      // Students (and people who joined by name) send a microphone only.
+      // Students (and people who joined by name) send a microphone and,
+      // if they turn it on, a camera. Screens are the teacher's.
       const local = (body.tracks || []).filter(t => t.location === 'local');
-      if (!isStaff(me) && local.some(t => t.trackName !== 'mic')
+      if (!isStaff(me) && local.some(t => t.trackName !== 'mic' && t.trackName !== 'cam')
           && !(await env.DB.prepare('SELECT 1 FROM cohosts WHERE meeting_id = ? AND user_id = ?').bind(id, me.id).first()))
-        throw new HttpError(403, 'Only the teacher or a co-host can share a camera or screen.');
+        throw new HttpError(403, 'Only the teacher or a co-host can share a screen.');
       const remote = (body.tracks || []).filter(t => t.location === 'remote').map(t => t.sessionId);
       if (remote.length) await sameMeeting(env, id, remote);
       return json(await sfu(env, 'POST', `/sessions/${sid}/tracks/new`, body));
@@ -584,9 +585,8 @@ export class Room {
       const hadScreen = me.tracks?.screen;
       if (typeof msg.sessionId === 'string') me.sessionId = msg.sessionId;
       if (msg.tracks && typeof msg.tracks === 'object') me.tracks = {
-        mic: msg.tracks.mic || null, cam: staff && msg.tracks.cam || null, screen: staff && msg.tracks.screen || null };
+        mic: msg.tracks.mic || null, cam: msg.tracks.cam || null, screen: staff && msg.tracks.screen || null };
       for (const k of ['mic', 'cam', 'hand']) if (k in msg) me[k] = !!msg[k];
-      if (!staff) me.cam = false;
       // Students may not unmute themselves while that is switched off,
       // unless the teacher asked them to.
       if (!staff && me.mic && !this.rules.unmute && !me.canTalk) {
@@ -644,10 +644,10 @@ export class Room {
       } else {
         this.co.delete(p.userId);
         await this.env.DB.prepare('DELETE FROM cohosts WHERE meeting_id = ? AND user_id = ?').bind(p.meetingId, p.userId).run();
-        // No longer allowed a camera or screen.
+        // No longer allowed to share a screen (a camera any student may have).
         for (const x of this.state.getWebSockets()) {
           const q = x.deserializeAttachment();
-          if (q?.userId === p.userId) { q.tracks = { ...q.tracks, cam: null, screen: null }; q.cam = false; x.serializeAttachment(q); }
+          if (q?.userId === p.userId) { q.tracks = { ...q.tracks, screen: null }; x.serializeAttachment(q); }
         }
       }
       await this.state.storage.put('cohosts', [...this.co]);
