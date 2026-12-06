@@ -87,12 +87,28 @@
 
         <div class="form-msg" id="msg" style="display:none" role="alert"></div>
 
+        <!-- Sign up with Google: shown only when Google sign-in is switched
+             on (GOOGLE_CLIENT_ID in js/config.js) and not inside the phone
+             app, where Google refuses to sign anyone in. Pressing it takes
+             the email (and the name) from Google and drops the email and
+             password boxes; the phone numbers are still asked for. -->
+        <div id="g-block" hidden style="margin:4px 0 18px">
+          <div id="g-btn" style="display:flex;justify-content:center;min-height:44px"></div>
+          <div style="display:flex;align-items:center;gap:12px;margin-top:16px;color:var(--muted);font-size:.85rem">
+            <span style="flex:1;height:1px;background:var(--border)"></span>or register with your email<span style="flex:1;height:1px;background:var(--border)"></span>
+          </div>
+        </div>
+        <div id="g-chosen" hidden style="margin:4px 0 18px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;font-size:.92rem;line-height:1.4">
+          Signing up with Google as <b id="g-email"></b>.<br>
+          <a href="#" id="g-undo" style="font-size:.85rem">Use an email and password instead</a>
+        </div>
+
         <form id="join-form" novalidate>
           <div class="field">
             <label for="full_name">Your full name</label>
             <input type="text" id="full_name" required autocomplete="name" autofocus placeholder="As your teacher knows you">
           </div>
-          <div class="field">
+          <div class="field" id="email-field">
             <label for="email">Your email</label>
             <input type="email" id="email" required autocomplete="email" placeholder="you@example.com">
             <p style="font-size:.8rem;color:var(--muted);margin:6px 0 0">This becomes your sign-in. Use an address you actually check.</p>
@@ -100,7 +116,7 @@
           <!-- Chosen here, by them, once. Nobody generates a password for
                a student any more: one that has to be read out or sent on
                WhatsApp to reach them is one other people have seen. -->
-          <div class="field">
+          <div class="field" id="password-field">
             <label for="password">Choose a password</label>
             <div style="position:relative">
               <input type="password" id="password" required autocomplete="new-password" minlength="8"
@@ -182,6 +198,7 @@
   </main>
 </div>
 
+<script src="/js/config.js"></script>
 <script src="/js/ui.js"></script>
 <script>
 document.querySelectorAll('.year').forEach(el => { el.textContent = new Date().getFullYear(); });
@@ -331,8 +348,9 @@ el('join-form').addEventListener('submit', async e => {
   const payload = {
     action: 'submit',
     full_name:    el('full_name').value,
-    email:        el('email').value,
-    password:     el('password').value,
+    email:        gCred ? gEmail : el('email').value,
+    password:     gCred ? 'google' : el('password').value,
+    google_credential: gCred || undefined,
     phone:        fullPhone('phone'),
     parent_phone: fullPhone('parent_phone'),
     parent_email: el('parent_email').value,
@@ -355,7 +373,7 @@ el('join-form').addEventListener('submit', async e => {
       : missing[0]}.`);
   }
 
-  if (payload.password.length < 8) {
+  if (!gCred && payload.password.length < 8) {
     return say('err', 'Your password needs to be at least 8 characters.');
   }
 
@@ -366,6 +384,7 @@ el('join-form').addEventListener('submit', async e => {
 
   try {
     const out = await post(payload);
+    if (out.via_google) return googleIn(out);
     el('done-text').textContent = out.space_name
       ? `You have an account with ${out.space_name}${out.course_title ? ` for ${out.course_title}` : ''}.`
       : 'Your account is ready.';
@@ -426,6 +445,68 @@ el('pw-toggle').addEventListener('click', e => {
   field.type = showing ? 'password' : 'text';
   e.target.textContent = showing ? 'Show' : 'Hide';
 });
+
+// ── Sign up with Google ───────────────────────────────────────────
+// Google Identity Services draws the button and hands back an ID token.
+// The server checks it with Google and makes the account with Google's
+// email; then the same token signs them in through Supabase, which ties
+// the Google login to that account, and they go straight to their
+// dashboard. Nothing to write down.
+const G_ID = (window.LUMEN_CONFIG || {}).GOOGLE_CLIENT_ID || '';
+let gCred = null, gEmail = '';
+function googlePayload(cred) {
+  try {
+    const b = cred.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(decodeURIComponent(escape(atob(b))));
+  } catch (_) { return {}; }
+}
+function useGoogle(cred) {
+  const p = googlePayload(cred);
+  if (!p.email) return say('err', 'Google did not share an email address. Try again, or register with your email.');
+  gCred = cred; gEmail = String(p.email).toLowerCase();
+  el('g-email').textContent = gEmail;
+  el('g-block').hidden = true; el('g-chosen').hidden = false;
+  el('email-field').hidden = true; el('password-field').hidden = true;
+  if (!el('full_name').value.trim() && p.name) el('full_name').value = p.name;
+  say('', '');
+  (el('full_name').value.trim() ? el('phone') : el('full_name')).focus();
+}
+el('g-undo').addEventListener('click', e => {
+  e.preventDefault();
+  gCred = null; gEmail = '';
+  el('g-block').hidden = false; el('g-chosen').hidden = true;
+  el('email-field').hidden = false; el('password-field').hidden = false;
+});
+function loadScript(src) {
+  return new Promise((ok, no) => {
+    const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no;
+    document.head.appendChild(s);
+  });
+}
+function mountGoogle() {
+  if (!G_ID || /LumenApp\//.test(navigator.userAgent || '')) return;
+  loadScript('https://accounts.google.com/gsi/client').then(() => {
+    google.accounts.id.initialize({ client_id: G_ID, callback: r => useGoogle(r.credential), ux_mode: 'popup' });
+    const w = Math.min(380, el('g-btn').clientWidth || 320);
+    google.accounts.id.renderButton(el('g-btn'), { theme: 'outline', size: 'large', text: 'signup_with', shape: 'pill', width: w });
+    el('g-block').hidden = false;
+  }).catch(() => {});
+}
+mountGoogle();
+async function googleIn(out) {
+  el('submit').textContent = 'Signing you in…';
+  try {
+    await loadScript('/assets/vendor/supabase-2.117.0.js');
+    await loadScript('/js/auth.js');
+    const { error } = await sb.auth.signInWithIdToken({ provider: 'google', token: gCred });
+    if (error) throw error;
+    await handlePostLogin();
+  } catch (err) {
+    console.error('Google sign-in after registering:', err);
+    // The account exists; only the automatic sign-in failed.
+    location.replace('/login.html?e=google_registered');
+  }
+}
 
 // ── Plumbing ──────────────────────────────────────────────────────
 async function post(body) {

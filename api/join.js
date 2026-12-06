@@ -4,6 +4,7 @@ import { cleanEmail, cleanName, cleanText, phoneKey } from './_lib/util.js';
 import { createStudentAccount } from './_lib/students.js';
 import { runSetPassword } from './_lib/set-password.js';
 import { runSession } from './_lib/session.js';
+import { verifyGoogleToken } from './_lib/google.js';
 
 // The one endpoint in api/ with no signed-in caller: a student opening
 // their teacher's batch link has no account yet, which is the whole
@@ -129,7 +130,10 @@ async function info(res, invite) {
 // ── Registering ───────────────────────────────────────────────────
 async function submit(res, invite, body, req) {
   const fullName    = cleanName(body.full_name, 'Your name');
-  const email       = cleanEmail(body.email);
+  // Signed up with Google: the email is the one Google vouches for, and
+  // there is no password — they sign in with Google.
+  const google      = body.google_credential ? await verifyGoogleToken(body.google_credential) : null;
+  const email       = google ? google.email : cleanEmail(body.email);
   const phone       = cleanText(body.phone, { max: 40 });
   const parentPhone = cleanText(body.parent_phone, { max: 40 });
 
@@ -139,9 +143,9 @@ async function submit(res, invite, body, req) {
   //
   // Checked here and not only in the page, because the page is the half
   // of this a determined student can skip.
-  const password = typeof body.password === 'string' ? body.password : '';
-  if (password.length < 8) throw new HttpError(400, 'Choose a password of at least 8 characters.');
-  if (password.length > 72) throw new HttpError(400, 'That password is too long — 72 characters at most.');
+  const password = google ? null : (typeof body.password === 'string' ? body.password : '');
+  if (!google && password.length < 8) throw new HttpError(400, 'Choose a password of at least 8 characters.');
+  if (!google && password.length > 72) throw new HttpError(400, 'That password is too long — 72 characters at most.');
 
   // Required, not optional, because it is half of what says "this is the
   // same person" — and because a teacher with a class and no numbers for
@@ -217,6 +221,7 @@ async function submit(res, invite, body, req) {
       courseIds:   [invite.course_id],
       groupIds:    invite.group_id ? { [invite.course_id]: invite.group_id } : {},
       password,
+      viaGoogle:   !!google,
       req,
     });
   } catch (err) {
@@ -241,6 +246,7 @@ async function submit(res, invite, body, req) {
     course_title: invite.course_title,
     email:        made.email,
     email_sent:   made.emailSent,
+    via_google:   !!google,
   });
 }
 

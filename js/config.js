@@ -35,6 +35,15 @@ window.LUMEN_CONFIG = {
   // this instead of adding the site to the home screen. Leave it empty
   // and Android gets the home-screen install like an iPhone.
   ANDROID_APK_URL: '/download/lumen.apk',
+
+  // Sign in and sign up with Google. The OAuth client ID (public) from
+  // Google Cloud → APIs & Services → Credentials, a "Web application"
+  // client with https://lumenlearn.site as an authorised JavaScript
+  // origin. The same ID goes in api/_lib/google.js and in Supabase →
+  // Authentication → Sign In / Providers → Google. Empty hides the
+  // Google buttons. Never shown inside the phone app: Google does not
+  // allow its sign-in in an app's built-in browser.
+  GOOGLE_CLIENT_ID: '',
   SUPABASE_URL: 'https://ivguwplraowoelewroxw.supabase.co',
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml2Z3V3cGxyYW93b2VsZXdyb3h3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAxMDAzOTAsImV4cCI6MjEwNTY3NjM5MH0.gk2qncKT0qU20gpnFvyzvLPrXQetOecyjHDXEDSM15w',
 };

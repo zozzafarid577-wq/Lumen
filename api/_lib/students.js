@@ -27,6 +27,7 @@ import { sendPasswordInvite } from './invite.js';
 export async function createStudentAccount({
   teacherId, fullName, email, phone = null, parentPhone = null, parentEmail = null,
   courseIds = [], groupIds = {}, password = null, createdBy = null, req = null,
+  viaGoogle = false,
 }) {
   if (!courseIds.length) throw new HttpError(400, 'Choose at least one course to enrol them on.');
 
@@ -37,21 +38,36 @@ export async function createStudentAccount({
 
   await assertCoursesAndGroups(teacherId, courseIds, groupIds);
 
-  if (await findUserByEmail(admin, email)) {
-    throw new HttpError(409, 'An account already exists for that email address.');
+  // A Google sign-up may find a sign-in already made for that address
+  // with nothing behind it: they pressed Google on the sign-in page
+  // before registering. That one is taken over rather than refused.
+  const existing = await findUserByEmail(admin, email);
+  let adopted = false;
+  if (existing) {
+    const { data: prof } = viaGoogle
+      ? await admin.from('profiles').select('id').eq('id', existing.id).maybeSingle()
+      : { data: true };
+    if (prof) throw new HttpError(409, 'An account already exists for that email address.');
+    adopted = true;
   }
 
   // Theirs if they chose one; otherwise a random string that exists only
   // so the auth user has something in the column. Nobody is ever told
-  // it, and the link they are sent replaces it before it is used.
-  const chosen = Boolean(password);
-  const { data: created, error: uErr } = await admin.auth.admin.createUser({
-    email,
-    password: password || generatePassword(32),
-    email_confirm: true,
-    app_metadata: { role: 'student', teacher_id: teacherId },
-    user_metadata: { full_name: fullName },
-  });
+  // it, and the link they are sent replaces it before it is used. A
+  // Google sign-up signs in with Google and never needs it.
+  const chosen = Boolean(password) || viaGoogle;
+  const { data: created, error: uErr } = adopted
+    ? await admin.auth.admin.updateUserById(existing.id, {
+        app_metadata: { role: 'student', teacher_id: teacherId },
+        user_metadata: { full_name: fullName },
+      })
+    : await admin.auth.admin.createUser({
+        email,
+        password: password || generatePassword(32),
+        email_confirm: true,
+        app_metadata: { role: 'student', teacher_id: teacherId },
+        user_metadata: { full_name: fullName },
+      });
   if (uErr || !created?.user) throw new HttpError(400, uErr?.message || 'Could not create that account.');
   const studentId = created.user.id;
 
@@ -82,7 +98,7 @@ export async function createStudentAccount({
   } catch (err) {
     // A student who can sign in but has no profile cannot be helped by
     // anyone: the portal signs them straight back out. Undo it all.
-    try { await admin.auth.admin.deleteUser(studentId); } catch (_) {}
+    if (!adopted) { try { await admin.auth.admin.deleteUser(studentId); } catch (_) {} }
     throw err;
   }
 
@@ -97,6 +113,10 @@ export async function createStudentAccount({
   // link, which comes back to the caller as well as going by email: mail
   // is the convenience, and a provider having a bad afternoon must not
   // leave a teacher with no way to let their student in.
+  // Google: no password to write down, and Google already told them
+  // which account they used.
+  if (viaGoogle) return { studentId, email, inviteUrl: null, emailSent: false, emailError: null };
+
   if (chosen) {
     // Their own password goes back to them in writing, in both
     // languages, because the one they just typed is the one they will

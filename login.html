@@ -106,6 +106,17 @@ window.addEventListener('DOMContentLoaded', () => {
 
       <div class="form-msg" id="msg" style="display:none" role="alert"></div>
 
+      <!-- Sign in with Google: only when GOOGLE_CLIENT_ID is set in
+           js/config.js, and never inside the phone app, where Google
+           refuses to sign anyone in. Works for any account whose email
+           is the student's Google address. -->
+      <div id="g-block" hidden style="margin:4px 0 18px">
+        <div id="g-btn" style="display:flex;justify-content:center;min-height:44px"></div>
+        <div style="display:flex;align-items:center;gap:12px;margin-top:16px;color:var(--muted);font-size:.85rem">
+          <span style="flex:1;height:1px;background:var(--border)"></span>or with your email<span style="flex:1;height:1px;background:var(--border)"></span>
+        </div>
+      </div>
+
       <form id="login-form" novalidate>
         <div class="field">
           <label for="email">Email</label>
@@ -163,9 +174,17 @@ const REASONS = {
   inactive: 'This account is not active. Please ask your teacher to switch it back on.',
   signed_out: 'You have been signed out.',
   reset: 'Your password has been changed. Please sign in with the new one.',
+  google_registered: 'You are registered. Press Sign in with Google to come in.',
+  no_google: 'No Lumen account uses that Google address. Register first from your teacher\u2019s link, '
+    + 'or sign in with your email and password.',
 };
+// A Google sign-in that found no account lands here as no_profile.
+try {
+  if (params.get('e') === 'no_profile' && sessionStorage.getItem('lumen_g')) params.set('e', 'no_google');
+  sessionStorage.removeItem('lumen_g');
+} catch (_) {}
 mountInstallButton(document.getElementById('install-home'), { style: 'block', label: 'Install the Lumen app' });
-if (REASONS[params.get('e')]) say(params.get('e') === 'reset' ? 'ok' : 'err', REASONS[params.get('e')]);
+if (REASONS[params.get('e')]) say(['reset', 'google_registered'].includes(params.get('e')) ? 'ok' : 'err', REASONS[params.get('e')]);
 
 // Already signed in? Don't make them do it again — send them where they
 // belong. A signed-out visitor falls through with nothing on screen.
@@ -240,6 +259,39 @@ document.getElementById('login-form').addEventListener('submit', async e => {
     stop('You are signed in, but the page could not be opened. Press Sign in again.');
   }
 });
+
+// ── Sign in with Google ───────────────────────────────────────────
+// Google Identity Services gives an ID token; Supabase signs in with it.
+(function () {
+  const id = (window.LUMEN_CONFIG || {}).GOOGLE_CLIENT_ID || '';
+  if (!id || !sb || /LumenApp\//.test(navigator.userAgent || '')) return;
+  const s = document.createElement('script');
+  s.src = 'https://accounts.google.com/gsi/client';
+  s.onload = () => {
+    google.accounts.id.initialize({ client_id: id, ux_mode: 'popup', callback: async (r) => {
+      say('', '');
+      try {
+        const { error } = await withTimeout(
+          sb.auth.signInWithIdToken({ provider: 'google', token: r.credential }), SIGN_IN_TIMEOUT_MS, 'the sign-in');
+        if (error) {
+          return say('err', /signup|sign up|not allowed/i.test(error.message)
+            ? REASONS.no_google : friendlyError(error.message));
+        }
+        try { sessionStorage.setItem('lumen_g', '1'); } catch (_) {}
+        await withTimeout(handlePostLogin(params.get('next')), SIGN_IN_TIMEOUT_MS, 'your dashboard');
+      } catch (err) {
+        say('err', /timed out/i.test(String(err?.message))
+          ? 'That took too long. Check your internet connection and try again.'
+          : friendlyError(String(err?.message || err)));
+      }
+    } });
+    const box = document.getElementById('g-btn');
+    google.accounts.id.renderButton(box, { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill',
+      width: Math.min(380, box.clientWidth || 320) });
+    document.getElementById('g-block').hidden = false;
+  };
+  document.head.appendChild(s);
+})();
 
 // Longer than one profile read, shorter than a person's patience.
 const SIGN_IN_TIMEOUT_MS = 20000;
