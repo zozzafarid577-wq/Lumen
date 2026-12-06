@@ -1041,3 +1041,10 @@ function ensureLumenSketchCss() {
   };
   if (document.body) show(); else addEventListener('DOMContentLoaded', show);
 })();
+
+// An out-of-date Lumen phone app gets a full-screen Update now (js/app-update.js).
+(function () {
+  if (!/LumenApp\//.test(navigator.userAgent || '')) return;
+  const s = document.createElement('script'); s.src = '/js/app-update.js'; s.defer = true;
+  document.head.appendChild(s);
+})();
