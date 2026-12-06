@@ -372,9 +372,62 @@ async function publish() {
   applyLocal();
 }
 
+// Where screen sharing comes from: the browser (computers), or the Lumen
+// Android app, which captures the phone's screen itself because its
+// WebView has no getDisplayMedia. iPhones have neither.
+function appShare() {
+  const C = window.Capacitor;
+  return C?.isPluginAvailable?.('ScreenShare') ? C.Plugins.ScreenShare : null;
+}
+function shareMode() {
+  if (navigator.mediaDevices?.getDisplayMedia) return 'web';
+  if (appShare()) return 'app';
+  return null;
+}
+function noShareWhy() {
+  const android = /Android/i.test(navigator.userAgent || '');
+  if (android && isInstalledApp()) return 'Update the Lumen app to share your screen from this phone.';
+  if (android) return 'To share your screen from this phone, join from the Lumen app.';
+  return 'Screen sharing works on a computer or an Android phone with the Lumen app.';
+}
+// The app sends JPEG frames; they are painted on a canvas, and the
+// canvas is the screen track. requestFrame pushes each one out even
+// while the teacher is in another app.
+async function appScreenStream() {
+  const plug = appShare();
+  const c = document.createElement('canvas'); c.width = 2; c.height = 2;
+  const g = c.getContext('2d');
+  const track = c.captureStream(0).getVideoTracks()[0];
+  const s = new MediaStream([track]);
+  const subs = [];
+  let busy = false;
+  subs.push(await plug.addListener('frame', async ({ data, w, h }) => {
+    if (busy) return;               // still painting the last one: skip
+    busy = true;
+    try {
+      const bmp = await createImageBitmap(await (await fetch('data:image/jpeg;base64,' + data)).blob());
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      g.drawImage(bmp, 0, 0, w, h); bmp.close?.();
+      track.requestFrame?.();
+    } catch (_) {}
+    busy = false;
+  }));
+  subs.push(await plug.addListener('ended', () => { if (screen?.stream === s) toggleScreen(false); }));
+  s.stopApp = () => { subs.forEach(x => x.remove?.()); plug.stop().catch(() => {}); };
+  try { await plug.start({ maxSide: 1280, fps: 8, quality: 60 }); }
+  catch (err) {
+    subs.forEach(x => x.remove?.()); track.stop();
+    const e = new Error(err?.message || 'Could not share your screen.');
+    e.name = err?.code === 'NotAllowedError' ? 'NotAllowedError' : 'Error';
+    throw e;
+  }
+  return s;
+}
+
 async function shareScreen(on) {
   if (on) {
-    const s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 10, max: 15 } }, audio: false });
+    const s = shareMode() === 'app' ? await appScreenStream()
+      : await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 10, max: 15 } }, audio: false });
     if (!pub) pub = await newPc();
     const tr = pub.pc.addTransceiver(s.getVideoTracks()[0], { direction: 'sendonly' });
     const name = 'screen-' + Date.now().toString(36);
@@ -389,6 +442,7 @@ async function shareScreen(on) {
     s.getVideoTracks()[0].onended = () => toggleScreen(false);
   } else if (screen) {
     const tr = screen.transceiver;
+    screen.stream.stopApp?.();
     screen.stream.getTracks().forEach(t => t.stop());
     screen = null;
     try {
@@ -824,12 +878,13 @@ function drawBar() {
   $('b-rec').classList.toggle('rec-on', !!rec);
   $('b-rec').dataset.tip = rec ? 'Stop recording' : 'Record the class';
   $('m-rec').hidden = !recShown;
-  // Phones (and the Android app's WebView) can't share a screen. Keep the
-  // button visible but greyed for the teacher, so it doesn't look missing.
-  const canShare = !!navigator.mediaDevices?.getDisplayMedia;
+  // Where the screen can't be shared (iPhones, Android outside the app),
+  // keep the button visible but greyed for the teacher, so it doesn't
+  // look missing; pressing it says what to do instead.
+  const canShare = !!shareMode();
   $('b-screen').hidden = !lead();
   $('b-screen').classList.toggle('na', !canShare);
-  $('b-screen').dataset.tip = canShare ? 'Share your screen' : 'Screen sharing works on a computer';
+  $('b-screen').dataset.tip = canShare ? (screen ? 'Stop sharing' : 'Share your screen') : noShareWhy();
   $('b-cam').hidden = !lead();
 }
 
@@ -957,7 +1012,7 @@ function toggleMic() { micOn = !micOn; applyLocal(); drawBar(); draw(); send(myS
 function toggleCam() { camOn = !camOn; applyLocal(); drawBar(); draw(); send(myState()); }
 function toggleHand() { hand = !hand; drawBar(); draw(); send(myState()); }
 async function toggleScreen(force) {
-  if (!navigator.mediaDevices?.getDisplayMedia) { callToast('Screen sharing works on a computer. Join from a laptop to share.'); return; }
+  if (!shareMode() && !screen) { callToast(noShareWhy()); return; }
   const on = typeof force === 'boolean' ? force : !screen;
   try { await shareScreen(on); } catch (err) { if (err.name !== 'NotAllowedError') callToast('Could not share your screen.'); }
   drawBar(); draw(); send(myState());
