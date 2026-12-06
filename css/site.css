@@ -310,9 +310,18 @@ svg { stroke-linecap: round; stroke-linejoin: round; }
 }
 .field textarea { resize: vertical; min-height: 110px; line-height: 1.6; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.form-msg { padding: 13px 17px; border-radius: 12px; font-size: .86rem; margin-bottom: 18px; line-height: 1.55; }
-.form-msg.ok  { background: #E7F4EF; color: #0F5E43; border: 1px solid #BFE3D5; }
-.form-msg.err { background: #FCEDEF; color: #971F32; border: 1px solid #F3CBD2; }
+/* Messages on the sign-in, registration and password pages, in Lumen's
+   own colours: the logo purple for something to fix, the sun yellow for
+   good news, ink text on both, and a round badge in front. */
+.form-msg { position: relative; padding: 13px 17px; border-radius: 14px; font-size: .88rem;
+  margin-bottom: 18px; line-height: 1.55; color: var(--ink); font-weight: 500; }
+.form-msg::before { position: absolute; left: 15px; top: 13px; width: 22px; height: 22px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: .78rem; font-weight: 800; line-height: 1; }
+.form-msg.ok, .form-msg.err { padding-left: 48px; }
+.form-msg.ok  { background: #FFF8DB; border: 1px solid #F6E3A0; }
+.form-msg.ok::before  { content: '\2713'; background: var(--sun); color: var(--ink); }
+.form-msg.err { background: var(--blush); border: 1px solid var(--blush-2); }
+.form-msg.err::before { content: '!'; background: var(--primary); color: #fff; }
 
 /* ── AUTH PAGES ──────────────────────────────────────────────── */
 .auth-wrap { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; }
