@@ -323,13 +323,17 @@ function lobby(title, sub, note) { $('l-title').textContent = title; $('l-sub').
   drawLobby();
 })();
 
-// Off means off: with nothing on the sender, nothing is sent, so a class
-// of muted students costs nothing to carry.
+// Off is a switched-off track, not an empty sender: a muted microphone
+// still sends silence (a few bytes a second). A sender left with nothing
+// on it for a minute or so is taken by Cloudflare as dead, and when that
+// person unmuted, nobody could hear them. Cloudflare charges for what it
+// passes on, and nobody receives a muted student, so silence costs nothing.
 function applyLocal() {
   stream?.getAudioTracks().forEach(t => t.enabled = micOn);
   stream?.getVideoTracks().forEach(t => t.enabled = camOn);
-  pub?.audio?.sender.replaceTrack(micOn ? stream.getAudioTracks()[0] : null).catch(() => {});
-  pub?.video?.sender.replaceTrack(camOn ? stream.getVideoTracks()[0] : null).catch(() => {});
+  const a = stream?.getAudioTracks()[0], v = stream?.getVideoTracks()[0];
+  if (a && pub?.audio && pub.audio.sender.track !== a) pub.audio.sender.replaceTrack(a).catch(() => {});
+  if (v && pub?.video && pub.video.sender.track !== v) pub.video.sender.replaceTrack(v).catch(() => {});
 }
 function setBtn(el, on, onIcon, offIcon) { el.innerHTML = on ? onIcon : offIcon; el.classList.toggle('off', !on); }
 function drawLobby() {
@@ -363,12 +367,36 @@ async function newPc() {
 async function getIce() {
   try { const r = await api('/ice', 'GET'); if (r?.iceServers?.length) ICE = r.iceServers; } catch (_) {}
 }
+// The sending connection, made only when there is something to send (a
+// connection left with nothing on it is dropped by Cloudflare, the same
+// as a receiving one). If it breaks during the class it is made again.
+async function sendPc() {
+  if (pub) return pub;
+  const p = await newPc();
+  watchPc(p.pc, () => { if (pub === p && !left) republish(); });
+  return (pub = p);
+}
+let republishing = false;
+async function republish() {
+  if (republishing) return;
+  republishing = true;
+  try {
+    if (screen) { await toggleScreen(false).catch(() => {}); callToast('Your connection dropped, so screen sharing stopped. Press it again to share.'); }
+    try { pub?.pc.close(); } catch (_) {}
+    pub = null;
+    for (let i = 0; i < 5 && !left; i++) {
+      try { await publish(); send(myState()); break; }
+      catch (err) { console.warn('republish', err); pub = null; await new Promise(r => setTimeout(r, 2000 * (i + 1))); }
+    }
+  } finally { republishing = false; }
+}
 async function publish() {
-  pub = await newPc();
+  const hasA = !!stream?.getAudioTracks()[0], hasV = !!stream?.getVideoTracks()[0];
+  if (!hasA && !hasV) return;
+  await sendPc();
   const out = [];
-  if (stream?.getAudioTracks()[0]) { pub.audio = pub.pc.addTransceiver(stream.getAudioTracks()[0], { direction: 'sendonly' }); out.push(['mic', pub.audio]); }
-  if (stream?.getVideoTracks()[0]) { pub.video = pub.pc.addTransceiver(stream.getVideoTracks()[0], { direction: 'sendonly' }); out.push(['cam', pub.video]); }
-  if (!out.length) return;
+  if (hasA) { pub.audio = pub.pc.addTransceiver(stream.getAudioTracks()[0], { direction: 'sendonly' }); out.push(['mic', pub.audio]); }
+  if (hasV) { pub.video = pub.pc.addTransceiver(stream.getVideoTracks()[0], { direction: 'sendonly' }); out.push(['cam', pub.video]); }
   await pub.pc.setLocalDescription(await pub.pc.createOffer());
   await gathered(pub.pc);
   const res = await api(`/${pub.sessionId}/tracks/new`, 'POST', {
@@ -444,7 +472,7 @@ async function shareScreen(on) {
   if (on) {
     const s = shareMode() === 'app' ? await appScreenStream()
       : await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 10, max: 15 } }, audio: false });
-    if (!pub) pub = await newPc();
+    await sendPc();
     const tr = pub.pc.addTransceiver(s.getVideoTracks()[0], { direction: 'sendonly' });
     const name = 'screen-' + Date.now().toString(36);
     await pub.pc.setLocalDescription(await pub.pc.createOffer());
@@ -484,22 +512,52 @@ function wanted() {
   }
   return out;
 }
-let subRetries = 0, subLog = [];
+let subRetries = 0, subLog = [], subFails = 0;
 function slog(x) { subLog.push(x); if (subLog.length > 6) subLog.shift(); }
+// The receiving connection is made only when there is something to
+// receive. Made earlier and left waiting (the teacher alone in the room
+// for a few minutes, a student who came before the teacher), Cloudflare
+// drops it as never connected, and every later ask fails with "Session
+// appears to be disconnected": that person then saw and heard nobody.
+function dropSub(why) {
+  if (!sub) return;
+  slog('drop ' + why);
+  try { sub.pc.close(); } catch (_) {}
+  sub = null; remote.clear(); subFails = 0;
+}
+function watchPc(pc, onDead) {
+  let timer = 0;
+  pc.addEventListener('connectionstatechange', () => {
+    clearTimeout(timer);
+    if (pc.connectionState === 'failed') onDead();
+    // 'disconnected' often mends itself (a Wi-Fi blip); give it a moment.
+    else if (pc.connectionState === 'disconnected') timer = setTimeout(() => { if (pc.connectionState !== 'connected') onDead(); }, 6000);
+  });
+}
 function syncSubs() {
   queue = queue.then(async () => {
     if (left) return;
+    if (!sub && !wanted().length) return;
     if (!sub) {
-      sub = await newPc(); sub.byMid = new Map(); sub.byKey = new Map();
-      sub.pc.ontrack = (e) => {
-        const key = sub.byMid.get(e.transceiver.mid);
+      const s = await newPc(); s.byMid = new Map(); s.byKey = new Map();
+      s.pc.ontrack = (e) => {
+        const key = s.byMid.get(e.transceiver.mid);
         if (key) { remote.set(key, e.track); draw(); }
       };
+      watchPc(s.pc, () => { if (sub === s && !left) { dropSub('failed'); draw(); syncSubs(); } });
+      sub = s;
     }
     const fresh = wanted().filter(t => !sub.byKey.has(`${t.sessionId}/${t.trackName}`));
     if (!fresh.length) return;
     slog('ask' + fresh.length);
-    const res = await api(`/${sub.sessionId}/tracks/new`, 'POST', { tracks: fresh.map(t => ({ location: 'remote', ...t })) });
+    let res;
+    try { res = await api(`/${sub.sessionId}/tracks/new`, 'POST', { tracks: fresh.map(t => ({ location: 'remote', ...t })) }); }
+    catch (err) {
+      // A connection Cloudflare has given up on never comes back: start a new one.
+      if (/disconnected|not found|session/i.test(err.message || '') || ++subFails >= 3) dropSub('dead');
+      throw err;
+    }
+    subFails = 0;
     slog('got' + (res.tracks || []).length + (res.requiresImmediateRenegotiation ? 'R' : '') + (res.tracks || []).map(t => t.error ? ':' + (t.error.errorCode || 'err') : '').join(''));
     let missed = 0;
     for (const t of res.tracks || []) {
@@ -562,13 +620,16 @@ function myState() {
 function send(msg) { if (ws?.readyState === 1) ws.send(JSON.stringify(msg)); }
 
 setInterval(() => send({ type: 'ping' }), 25000);   // keeps the room connection awake
+// Never trust the updates alone: every 10 s, ask again for anything we
+// should be receiving and are not (a voice refused once, a missed message).
+setInterval(() => { if (ws && !left) { subRetries = 0; syncSubs(); } }, 10000);
 // Every 8 s while in a class: what this device sends and receives,
 // to the worker's log, so a failing side can be found.
 async function diag() {
-  if (left || !pub) return;
+  if (left || !ws) return;
   const kb = (n) => Math.round((n || 0) / 1024);
   const out = {}, inn = {};
-  try { (await pub.pc.getStats()).forEach(r => { if (r.type === 'outbound-rtp') out[r.kind + r.mid] = kb(r.bytesSent); }); } catch (_) {}
+  if (pub) try { (await pub.pc.getStats()).forEach(r => { if (r.type === 'outbound-rtp') out[r.kind + r.mid] = kb(r.bytesSent); }); } catch (_) {}
   if (sub) try {
     (await sub.pc.getStats()).forEach(r => {
       if (r.type !== 'inbound-rtp') return;
@@ -583,7 +644,7 @@ async function diag() {
     dev: (/LumenApp\/[\w. /]+/.exec(ua) || [''])[0] + (/Android/.test(ua) ? ' android' : /iPhone|iPad/.test(ua) ? ' ios' : ' desktop') + ' chrome' + ((/Chrome\/(\d+)/.exec(ua) || [])[1] || '?'),
     micOn, camOn, mic: a ? `${a.readyState}${a.muted ? ' muted' : ''}${a.enabled ? '' : ' off'}` : 'none',
     cam: v ? `${v.readyState}${v.muted ? ' muted' : ''}` : 'none',
-    sendMic: !!pub.audio?.sender.track, ice: `${pub.pc.iceConnectionState}/${sub?.pc.iceConnectionState || '-'}`,
+    sendMic: !!pub?.audio?.sender.track, ice: `${pub?.pc.iceConnectionState || '-'}/${sub?.pc.iceConnectionState || '-'}`,
     out, in: inn, ppl: people.length, want: wanted().length, subs: sub ? sub.byKey.size : -1, sigs: sub?.pc.signalingState, subLog, audios: $('audios').children.length,
     playing: [...$('audios').children].filter(x => !x.paused).length, hidden: document.hidden,
   };
@@ -928,7 +989,7 @@ function drawBar() {
   setBtn($('b-cam'), camOn, ICON.camOn, ICON.camOff);
   $('b-mic').disabled = !stream?.getAudioTracks().length || (!micOn && !lead() && !rules.unmute && !canTalk);
   $('b-mic').dataset.tip = $('b-mic').disabled && stream ? 'The teacher turns microphones on' : 'Microphone';
-  $('b-cam').disabled = !stream?.getVideoTracks().length && !pub;
+  $('b-cam').disabled = !stream?.getVideoTracks().length && !navigator.mediaDevices?.getUserMedia;
   $('b-screen').classList.toggle('on', !!screen);
   $('b-muteall').hidden = !lead();
   $('b-board').hidden = !lead();
@@ -1021,12 +1082,13 @@ async function setCohost(on, by) {
   send(myState()); drawBar(); draw();
 }
 async function addCamera() {
-  if (stream?.getVideoTracks().length || !pub) return;
+  if (stream?.getVideoTracks().length) return;
   try {
     const cam = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 20, max: 24 } } });
     const vt = cam.getVideoTracks()[0];
     if (!stream) stream = new MediaStream();
     stream.addTrack(vt);
+    await sendPc();
     pub.video = pub.pc.addTransceiver(vt, { direction: 'sendonly' });
     await pub.pc.setLocalDescription(await pub.pc.createOffer());
     await gathered(pub.pc);
