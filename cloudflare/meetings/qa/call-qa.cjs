@@ -97,7 +97,7 @@ const shot = (x, tag) => x.p.screenshot({ path: `${OUT}/qa-${tag}.png` });
   await B.p.evaluate(() => toggleCam());          // Bob's camera on again after the refresh
   await sleep(4000);
   await A.p.evaluate(() => pub.video.sender.replaceTrack(null));
-  await sleep(4000);
+  await sleep(9000);
   b = await state(B);
   check(b.stale === 1 && b.initials >= 1, `frozen picture shows initials instead (stale ${b.stale})`);
   await shot(B, 'frozen');

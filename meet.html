@@ -134,6 +134,7 @@
   .join-btn { background: #7B3FE4; color: #fff; border: 0; border-radius: 999px; padding: 13px 34px; font: inherit; font-weight: 700; font-size: 1rem; cursor: pointer; }
   .join-btn:disabled { opacity: .6; }
   .lobby-note { font-size: .82rem; color: #A49BC8; margin-top: 12px; }
+  .tile.stale .av { background: var(--call-tile); }
   .tile .av img { width: 76px; height: 76px; border-radius: 50%; background: #fff; padding: 12px; box-sizing: border-box; }
   .net { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 9; background: #FFD23F; color: #1B1240;
     border-radius: 999px; padding: 7px 16px; font-weight: 700; font-size: .84rem; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
@@ -458,11 +459,29 @@ function shareMode() {
   if (appShare()) return 'app';
   return null;
 }
+// Why the screen can't be shared here. Only the downloaded Lumen app
+// (LumenApp in its user agent) can be out of date; Lumen added to the
+// home screen from the browser is the website, and needs the app, not an
+// update. Apps from 1.4 (build 5) on have screen sharing.
+function appBuild() {
+  const m = /LumenApp\/[\d.]+(?:\s+build\/(\d+))?/.exec(navigator.userAgent || '');
+  return !m ? null : m[1] ? Number(m[1]) : 4;
+}
 function noShareWhy() {
   const android = /Android/i.test(navigator.userAgent || '');
-  if (android && isInstalledApp()) return 'Update the Lumen app to share your screen from this phone.';
-  if (android) return 'To share your screen from this phone, join from the Lumen app.';
+  const b = appBuild();
+  if (android && b !== null && b < 5) return 'Update the Lumen app to share your screen from this phone.';
+  if (android && b !== null) return 'Screen sharing did not start in the app. Close the Lumen app completely, open it again and rejoin.';
+  if (android) return 'To share your screen from this phone, use the Lumen app.';
   return 'Screen sharing works on a computer or an Android phone with the Lumen app.';
+}
+// On an Android phone outside the app: offer the app itself.
+function explainNoShare() {
+  const android = /Android/i.test(navigator.userAgent || '');
+  if (android && appBuild() === null && typeof apkUrl === 'function' && apkUrl()) {
+    ask('Share your screen from the Lumen app', 'Phones can only share their screen from the Lumen app, not from the website or a home-screen shortcut. Download it, sign in, and join the class from there.',
+      [['Download the Lumen app', 'd-main', () => { location.href = 'https://github.com/zozzafarid577-wq/Lumen/raw/main/download/lumen.apk'; }], ['Not now', 'd-plain', () => {}]]);
+  } else callToast(noShareWhy());
 }
 // The app sends JPEG frames; they are painted on a canvas, and the
 // canvas is the screen track. requestFrame pushes each one out even
@@ -705,6 +724,7 @@ async function diag() {
     sendMic: !!pub?.audio?.sender.track, ice: `${pub?.pc.iceConnectionState || '-'}/${sub?.pc.iceConnectionState || '-'}`,
     out, in: inn, ppl: people.length, want: wanted().length, subs: sub ? sub.byKey.size : -1, sigs: sub?.pc.signalingState, subLog, audios: $('audios').children.length,
     playing: [...$('audios').children].filter(x => !x.paused).length, hidden: document.hidden,
+    share: shareMode() || 'none', standalone: !!window.matchMedia?.('(display-mode: standalone)').matches, cap: !!window.Capacitor,
   };
   fetch(`${MEETINGS_API}/meetings/${meetingId}/sfu/diag`, { method: 'POST', keepalive: true,
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (guestToken || (await ensureFreshSession())?.access_token) },
@@ -853,10 +873,13 @@ function draw() {
     const v = el.querySelector('video');
     // A camera whose picture has stopped arriving shows the teacher's
     // Lumen logo or the person's initials, never a frozen face.
-    const showVideo = t.screen ? !!t.track : (t.self ? camOn : t.p?.cam && !el._stale) && !!t.track;
+    const showVideo = t.screen ? !!t.track : (t.self ? camOn : t.p?.cam) && !!t.track;
     if (t.track && v.srcObject?.getTracks()[0] !== t.track) { v.srcObject = new MediaStream([t.track]); v.play().catch(() => {}); watchFrames(v); }
     v.style.visibility = showVideo ? 'visible' : 'hidden';
-    el.querySelector('.av').hidden = showVideo || !!t.screen;
+    // A stopped picture is covered, not hidden: the video keeps playing
+    // underneath, so the moment frames come back the cover goes.
+    el.querySelector('.av').hidden = (showVideo && !el._stale) || !!t.screen;
+    el.classList.toggle('stale', showVideo && !!el._stale);
     const logo = !t.screen && isStaffRole(t.p?.role || (t.self ? me.role : ''));
     const av = el.querySelector('.av');
     if (logo && !av.querySelector('img')) av.innerHTML = '<img src="/assets/mark.svg" alt="Lumen">';
@@ -890,12 +913,17 @@ function watchFrames(v) {
     setInterval(() => { if (v.currentTime !== last) { last = v.currentTime; v._frameAt = Date.now(); } }, 500);
   }
 }
+// In a hidden tab no frames are painted: that is not a stopped camera.
+document.addEventListener('visibilitychange', () => { for (const v of document.querySelectorAll('#tiles video')) v._frameAt = Date.now(); });
 setInterval(() => {
+  if (document.hidden) return;
   for (const el of $('tiles').children) {
     if (el.dataset.key === 'me' || el.classList.contains('screen') || el.classList.contains('board')) continue;
     const v = el.querySelector('video');
     if (!v?._watching) continue;
-    const stale = Date.now() - v._frameAt > 2000;
+    // Phones on weak internet often pause for a few seconds: only a long
+    // stop counts, or cameras flicker on and off.
+    const stale = Date.now() - v._frameAt > 6000;
     if (stale !== !!el._stale) { el._stale = stale; drawSoon(); }
   }
 }, 700);
@@ -1334,7 +1362,7 @@ async function toggleCam() {
 }
 function toggleHand() { hand = !hand; drawBar(); draw(); sendState(); }
 async function toggleScreen(force) {
-  if (!shareMode() && !screen) { callToast(noShareWhy()); return; }
+  if (!shareMode() && !screen) { explainNoShare(); return; }
   const on = typeof force === 'boolean' ? force : !screen;
   try { await shareScreen(on); } catch (err) { if (err.name !== 'NotAllowedError') callToast('Could not share your screen.'); }
   drawBar(); draw(); sendState();
