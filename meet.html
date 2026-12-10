@@ -53,7 +53,7 @@
   .pill.rec { background: #fff; color: #E5484D; }
   .cb.rec-on { background: #E5484D; }
   .stage { display: flex; gap: 10px; padding: 0 12px; min-height: 0; }
-  .tiles { flex: 1; display: grid; gap: 10px; align-content: center; min-height: 0; overflow: auto; }
+  .tiles { flex: 1; display: grid; gap: 10px; align-content: center; justify-content: center; min-height: 0; min-width: 0; overflow: hidden; }
   .tile { position: relative; background: var(--call-tile); border-radius: 14px; overflow: hidden; aspect-ratio: 16/9; min-height: 0; }
   .tile video { width: 100%; height: 100%; object-fit: cover; background: #0E0820; }
   .tile.screen video { object-fit: contain; }
@@ -835,7 +835,8 @@ function draw() {
   const focus = !!(tiles[0]?.board || tiles[0]?.screen);
   host.classList.toggle('focus', focus);
   const n = tiles.length;
-  host.style.gridTemplateColumns = focus ? '' : `repeat(${n <= 1 ? 1 : n <= 4 ? 2 : 3}, minmax(0, 1fr))`;
+  host.dataset.n = n;
+  fitTiles();
   if (!tiles.some(t => t.screen)) screenPen = false;
   tiles.forEach((t, i) => {
     let el = t.board ? boardEl() : host.querySelector(`[data-key="${CSS.escape(t.key)}"]`);
@@ -898,6 +899,30 @@ setInterval(() => {
     if (stale !== !!el._stale) { el._stale = stale; drawSoon(); }
   }
 }, 700);
+
+// Cameras side by side, as big as the screen allows and never over each
+// other: try every number of columns and keep the one that gives the
+// biggest 16:9 picture that still fits the height.
+function fitTiles() {
+  const host = $('tiles'), n = +host.dataset.n || 0;
+  const tiles = [...host.children];
+  if (host.classList.contains('focus') || !n) {
+    host.style.gridTemplateColumns = '';
+    tiles.forEach(el => { el.style.width = el.style.height = ''; });
+    return;
+  }
+  const W = host.clientWidth, H = host.clientHeight, GAP = 10;
+  let best = { w: 0, cols: 1 };
+  for (let cols = 1; cols <= n; cols++) {
+    const rows = Math.ceil(n / cols);
+    const w = Math.floor(Math.min((W - GAP * (cols - 1)) / cols, ((H - GAP * (rows - 1)) / rows) * 16 / 9));
+    if (w > best.w) best = { w, cols };
+  }
+  const w = Math.max(80, best.w), h = Math.round(w * 9 / 16);
+  host.style.gridTemplateColumns = `repeat(${best.cols}, ${w}px)`;
+  tiles.forEach(el => { el.style.width = w + 'px'; el.style.height = h + 'px'; });
+}
+new ResizeObserver(() => fitTiles()).observe(document.getElementById('tiles'));
 
 // Many changes can arrive at once (everyone joining at the start):
 // redraw once per frame, not once per message.
