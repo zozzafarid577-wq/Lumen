@@ -170,7 +170,14 @@ async function sfu(env, method, path, body) {
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new HttpError(502, data.errorDescription || `Video service error (${r.status}).`);
+  // Cloudflare's own words ("Session appears to be disconnected…") stay
+  // in the log; people are told what to do, in ours.
+  if (!r.ok) {
+    console.warn('SFU', method, path.replace(/\/sessions\/[^/]+/, '/sessions/…'), r.status, data.errorDescription || '');
+    throw new HttpError(502, /disconnected/i.test(data.errorDescription || '')
+      ? 'The class connection dropped. Reconnecting…'
+      : 'The class video service did not answer. Check your internet and try again.');
+  }
   return data;
 }
 async function iceServers(env) {
@@ -310,7 +317,8 @@ async function route(req, env) {
     if (isStaff(me) && !m.started_at) await env.DB.prepare('UPDATE meetings SET started_at = ? WHERE id = ?').bind(now(), id).run();
     const room = env.ROOM.get(env.ROOM.idFromName(id));
     const headers = new Headers(req.headers);
-    headers.set('X-Lumen-User', JSON.stringify({ id: me.id, name: me.name, role: me.role, meetingId: id }));
+    const device = String(url.searchParams.get('d') || '').replace(/[^\w-]/g, '').slice(0, 40) || null;
+    headers.set('X-Lumen-User', JSON.stringify({ id: me.id, name: me.name, role: me.role, meetingId: id, device }));
     return room.fetch(new Request(req.url, { headers }));
   }
 
@@ -569,12 +577,24 @@ export class Room {
       server.close(refuse.code, refuse.type);
       return new Response(null, { status: 101, webSocket: client, headers: { 'Sec-WebSocket-Protocol': 'lumen' } });
     }
+    // The same person on the same browser coming back (a refresh, or a
+    // phone that lost its connection without saying goodbye): the old
+    // copy goes, so nobody is in the class twice.
+    if (user.device) {
+      for (const old of this.state.getWebSockets()) {
+        const o = old.deserializeAttachment();
+        if (o && o.userId === user.id && o.device === user.device) {
+          try { old.send('{"type":"replaced"}'); old.close(4002, 'replaced'); } catch (_) {}
+          await this.gone(old);
+        }
+      }
+    }
     this.state.acceptWebSocket(server);
     const at = now();
     const row = await this.env.DB.prepare('INSERT INTO attendance (meeting_id, user_id, name, role, joined_at) VALUES (?, ?, ?, ?, ?) RETURNING rowid')
       .bind(user.meetingId, user.id, user.name, user.role, at).first();
     server.serializeAttachment({ cid: crypto.randomUUID(), userId: user.id, name: user.name, role: user.role,
-      meetingId: user.meetingId, rowid: row?.rowid, sessionId: null, tracks: {}, mic: false, cam: false, hand: false });
+      meetingId: user.meetingId, device: user.device || null, rowid: row?.rowid, sessionId: null, tracks: {}, mic: false, cam: false, hand: false });
     server.send(JSON.stringify({ type: 'welcome', you: this.view(server.deserializeAttachment()),
       people: this.people(), wb: await this.board(), rec: !!(await this.state.storage.get('rec')), rules: this.rules }));
     return new Response(null, { status: 101, webSocket: client, headers: { 'Sec-WebSocket-Protocol': 'lumen' } });
@@ -605,6 +625,9 @@ export class Room {
       if (hadScreen && me.tracks.screen !== hadScreen) await this.clearLines('screen');
     } else if (msg.type === 'chat' && typeof msg.text === 'string' && msg.text.trim()) {
       if (!staff && !this.rules.chat) { ws.send('{"type":"chat-off"}'); return; }
+      const t = Date.now();
+      if (me.chatAt && t - me.chatAt < 700) return;          // no flooding the class
+      me.chatAt = t; ws.serializeAttachment(me);
       this.broadcast({ type: 'chat', from: me.name, role: me.role, cohost: this.co.has(me.userId), text: msg.text.trim().slice(0, 500), at: now() });
     } else if (msg.type === 'mute-all' && staff) {
       for (const w of this.state.getWebSockets()) {
@@ -702,6 +725,10 @@ export class Room {
       }
     } else if (msg.type === 'wb-clear' && staff) {
       await this.clearLines(msg.layer === 'screen' ? 'screen' : 'board');
+    } else if (msg.type === 'sync') {
+      // The page checks itself every so often: the whole list again, so a
+      // missed message can't leave anyone stale for the rest of the class.
+      ws.send(JSON.stringify({ type: 'roster', people: this.people(), rules: this.rules, rec: !!(await this.state.storage.get('rec')) }));
     } else if (msg.type === 'ping') {
       ws.send('{"type":"pong"}');
     }

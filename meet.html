@@ -134,6 +134,11 @@
   .join-btn { background: #7B3FE4; color: #fff; border: 0; border-radius: 999px; padding: 13px 34px; font: inherit; font-weight: 700; font-size: 1rem; cursor: pointer; }
   .join-btn:disabled { opacity: .6; }
   .lobby-note { font-size: .82rem; color: #A49BC8; margin-top: 12px; }
+  .tile .av img { width: 76px; height: 76px; border-radius: 50%; background: #fff; padding: 12px; box-sizing: border-box; }
+  .net { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 9; background: #FFD23F; color: #1B1240;
+    border-radius: 999px; padding: 7px 16px; font-weight: 700; font-size: .84rem; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+  .sound-btn { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 9; background: #7B3FE4; color: #fff; border: 0;
+    border-radius: 999px; padding: 13px 24px; font: inherit; font-weight: 700; font-size: .98rem; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.45); }
   @media (max-width: 760px) {
     .side { position: fixed; inset: auto 8px 84px 8px; height: 55vh; width: auto; z-index: 4; }
     .cb { width: 46px; height: 46px; }
@@ -183,6 +188,8 @@
 </div>
 
 <div id="audios" hidden></div>
+<div class="net" id="net" hidden>Reconnecting to the class…</div>
+<button class="sound-btn" id="sound" hidden onclick="soundOn()">🔊 Turn the sound on</button>
 <div class="reacts" id="reacts"></div>
 <div class="dialog" id="dialog" hidden><div class="dialog-card" id="dialog-card"></div></div>
 <div class="lobby" id="lobby">
@@ -253,6 +260,28 @@ const remote = new Map();          // `${sessionId}/${trackName}` -> MediaStream
 let queue = Promise.resolve();     // one change to the receiving connection at a time
 
 const $ = (id) => document.getElementById(id);
+
+// This browser, so a refresh replaces our old place in the class
+// instead of leaving a second copy of us in it.
+const DEVICE = (() => {
+  try { let d = localStorage.getItem('lumen_device'); if (!d) { d = Math.random().toString(36).slice(2, 12); localStorage.setItem('lumen_device', d); } return d; }
+  catch (_) { return Math.random().toString(36).slice(2, 12); }
+})();
+// What to put back after a refresh: in the call or not, mic and camera,
+// and for someone who came by the class link, their guest pass and name.
+const SAVE_KEY = 'lumen-meet:' + meetingId;
+function saved() { try { return JSON.parse(sessionStorage.getItem(SAVE_KEY) || 'null') || {}; } catch (_) { return {}; } }
+function save(extra) {
+  try { sessionStorage.setItem(SAVE_KEY, JSON.stringify({ ...saved(), mic: micOn, cam: camOn, ...(extra || {}) })); } catch (_) {}
+}
+// Our own words, never a library's or Cloudflare's.
+function plain(err, fallback) {
+  const m = String(err?.message || '');
+  if (!m || err?.name === 'TypeError' || /failed to fetch|networkerror|load failed|network/i.test(m))
+    return "Couldn't reach the class. Check your internet and try again.";
+  if (/^[A-Z].*[.…!?]$/.test(m) && !/session|sdp|ice|peer|track|mid\b|rtc/i.test(m)) return m;
+  return fallback || "Couldn't join the class. Check your internet and try again.";
+}
 function lobby(title, sub, note) { $('l-title').textContent = title; $('l-sub').textContent = sub || ''; $('l-note').textContent = note || ''; }
 
 (async () => {
@@ -296,17 +325,26 @@ function lobby(title, sub, note) { $('l-title').textContent = title; $('l-sub').
   // Teachers come in on camera and talking. Students come in quiet, with
   // a microphone only: no camera and no screen sharing in a class.
   micOn = staff; camOn = staff;
+  // Back after a refresh: the same microphone and camera as before.
+  const was = saved();
+  if (was.inCall) { micOn = !!was.mic; camOn = staff && !!was.cam; }
+  if (guestKey && was.guestToken && was.me) { guestToken = was.guestToken; me = was.me; }
   lobby(meeting.title, staff ? 'Check your camera and microphone, then start the class.' : 'Check your microphone, then join. Your teacher will see your name.');
-  const AUDIO = MIC_AUDIO;
-  try {
-    stream = await navigator.mediaDevices.getUserMedia(staff
-      ? { audio: AUDIO, video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 20, max: 24 } } }
-      : { audio: AUDIO });
-  } catch (_) {
-    try { stream = staff ? await navigator.mediaDevices.getUserMedia({ audio: AUDIO }) : null; camOn = false; }
-    catch (__) { stream = null; }
-    if (!stream) { micOn = camOn = false; $('l-note').textContent = 'Lumen could not use your microphone, so you will join to watch and listen. To talk, allow it in your browser and reload.'; }
+  // The microphone and the camera are asked for one at a time, so a
+  // blocked (or missing, or busy) camera still leaves the voice.
+  stream = new MediaStream();
+  let noMic = false, noCam = false;
+  try { stream.addTrack((await navigator.mediaDevices.getUserMedia({ audio: MIC_AUDIO })).getAudioTracks()[0]); }
+  catch (_) { noMic = true; micOn = false; }
+  if (staff) {
+    try { stream.addTrack((await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 20, max: 24 } } })).getVideoTracks()[0]); }
+    catch (_) { noCam = true; camOn = false; }
   }
+  if (!stream.getTracks().length) stream = null;
+  if (noMic) $('l-note').textContent = staff
+    ? 'Lumen could not use your microphone, so students will not hear you. Allow it for this site (the lock icon next to the address), then reload.'
+    : 'Lumen could not use your microphone, so you will join to watch and listen. To talk, allow it in your browser and reload.';
+  else if (noCam) $('l-note').textContent = 'Lumen could not use your camera, so students will hear you but not see you. You can still start the class.';
   if (!staff) $('l-cam').hidden = true;
   callAudio('loud');
   applyLocal();
@@ -319,7 +357,8 @@ function lobby(title, sub, note) { $('l-title').textContent = title; $('l-sub').
     $('l-name').onkeydown = (e) => { if (e.key === 'Enter') join(); };
     if (!me.name) $('l-name').focus();
   }
-  $('l-join').textContent = staff ? (meeting.live ? 'Rejoin class' : 'Start class') : 'Join class';
+  if (guestToken) $('l-name').hidden = true;
+  $('l-join').textContent = was.inCall ? 'Rejoin class' : staff ? (meeting.live ? 'Rejoin class' : 'Start class') : 'Join class';
   drawLobby();
 })();
 
@@ -385,7 +424,7 @@ async function republish() {
     try { pub?.pc.close(); } catch (_) {}
     pub = null;
     for (let i = 0; i < 5 && !left; i++) {
-      try { await publish(); send(myState()); break; }
+      try { await publish(); sendState(); break; }
       catch (err) { console.warn('republish', err); pub = null; await new Promise(r => setTimeout(r, 2000 * (i + 1))); }
     }
   } finally { republishing = false; }
@@ -601,10 +640,19 @@ async function join() {
     await publish();
     await openRoom();
   } catch (err) {
+    console.warn('join', err);
+    // A saved guest pass that no longer works (the link was turned off):
+    // forget it and ask for the name again.
+    if (guestKey && guestToken && /expired|sign in/i.test(err.message || '')) {
+      guestToken = null; save({ guestToken: null, me: null }); $('l-name').hidden = false;
+    }
+    try { pub?.pc.close(); } catch (_) {}
+    pub = null;
     $('l-join').disabled = false; $('l-join').textContent = 'Try again';
-    $('l-note').textContent = err.message || 'Could not join. Check your connection and try again.';
+    $('l-note').textContent = plain(err);
     return;
   }
+  save({ inCall: true, ...(guestToken ? { guestToken, me } : {}) });
   $('lobby').hidden = true; $('call').hidden = false;
   $('m-title').textContent = meeting.title;
   $('b-rec').hidden = !staff || !window.MediaRecorder;
@@ -618,6 +666,16 @@ function myState() {
     mic: micOn, cam: camOn, hand };
 }
 function send(msg) { if (ws?.readyState === 1) ws.send(JSON.stringify(msg)); }
+// What I share (mic, camera, hand…) goes to everyone in the class, so it
+// goes at most once a second; quick clicks send only the last state.
+let stateAt = 0, stateTimer = 0;
+function sendState() {
+  save();
+  if (stateTimer) return;
+  const wait = 1000 - (Date.now() - stateAt);
+  const go = () => { stateTimer = 0; stateAt = Date.now(); send(myState()); };
+  if (wait <= 0) go(); else stateTimer = setTimeout(go, wait);
+}
 
 setInterval(() => send({ type: 'ping' }), 25000);   // keeps the room connection awake
 // Never trust the updates alone: every 10 s, ask again for anything we
@@ -656,22 +714,45 @@ setInterval(diag, 8000);
 
 async function openRoom() {
   const token = guestToken || (await ensureFreshSession())?.access_token;
-  const url = MEETINGS_API.replace(/^http/, 'ws') + `/meetings/${encodeURIComponent(meetingId)}/room`;
+  const url = MEETINGS_API.replace(/^http/, 'ws') + `/meetings/${encodeURIComponent(meetingId)}/room?d=${DEVICE}`;
   return new Promise((resolve, reject) => {
-    ws = new WebSocket(url, ['lumen', token]);
+    const sock = new WebSocket(url, ['lumen', token]);
+    ws = sock;
     let opened = false;
-    ws.onopen = () => { opened = true; send(myState()); resolve(); };
-    ws.onmessage = (e) => onRoom(JSON.parse(e.data));
-    ws.onclose = (e) => {
-      if (!opened) { reject(new Error('Could not reach the class. It may not be open yet.')); return; }
-      if (left || e.code === 4000 || e.code === 4001 || e.code === 4003) return;
-      setTimeout(() => openRoom().catch(() => {}), 2000);     // came back from a dropped connection
+    sock.onopen = () => { opened = true; netTries = 0; stateAt = Date.now(); send(myState()); resolve(); };
+    sock.onmessage = (e) => { if (ws === sock) onRoom(JSON.parse(e.data)); };
+    sock.onclose = (e) => {
+      if (!opened) { reject(new Error("Couldn't reach the class. Check your internet and try again.")); return; }
+      if (ws !== sock || left || e.code === 4000 || e.code === 4001 || e.code === 4002 || e.code === 4003) return;
+      reconnect();
     };
   });
 }
+// The room connection dropped: say so, and keep trying (sooner at first,
+// then every 10 s) until it is back. The video connections mend
+// themselves on their own (see watchPc).
+let netTries = 0, netTimer = 0;
+function reconnect() {
+  if (left || netTimer) return;
+  $('net').hidden = false;
+  netTimer = setTimeout(async () => {
+    netTimer = 0;
+    try { await openRoom(); }
+    catch (_) { netTries++; reconnect(); }
+  }, Math.min(10000, 1500 * (1 + netTries)));
+}
+window.addEventListener('online', () => {
+  if (left || !you) return;
+  if (ws?.readyState !== 1) { clearTimeout(netTimer); netTimer = 0; netTries = 0; reconnect(); }
+  if (pub && pub.pc.connectionState !== 'connected') republish();
+  if (sub && sub.pc.connectionState !== 'connected') { dropSub('online'); syncSubs(); }
+});
+// Every 30 s: the whole class list again, in case a message was missed.
+setInterval(() => { if (!left && you) send({ type: 'sync' }); }, 30000);
 
 function onRoom(msg) {
   if (msg.type === 'welcome') {
+    $('net').hidden = true;
     you = msg.you; people = msg.people; if (msg.wb) wbLoad(msg.wb); recShown = !!msg.rec || !!rec;
     if (msg.rules) rules = msg.rules;
     if (!!msg.you.cohost !== cohost) setCohost(!!msg.you.cohost, null);
@@ -684,13 +765,19 @@ function onRoom(msg) {
     ask(`${msg.by} is asking you to speak`, 'Turn on your microphone so everyone can hear you.',
       [['Turn on my microphone', 'd-main', () => { if (!micOn) toggleMic(); }], ['Not now', 'd-plain', () => {}]]);
   }
-  else if (msg.type === 'lower-all') { people.forEach(p => { p.hand = false; }); drawSoon(); if (hand) { hand = false; drawBar(); send(myState()); } }
+  else if (msg.type === 'lower-all') { people.forEach(p => { p.hand = false; }); drawSoon(); if (hand) { hand = false; drawBar(); sendState(); } }
   else if (msg.type === 'removed') { left = true; endScreen('The teacher removed you from this class.'); }
   else if (msg.type === 'locked') { left = true; endScreen('The teacher has locked this class, so nobody new can come in. Ask your teacher to unlock it.'); }
   else if (msg.type === 'chat-off') callToast('The teacher has turned the chat off.');
   else if (msg.type === 'react') showReaction(msg);
   else if (msg.type === 'rec') { recShown = !!msg.on || !!rec; drawBar(); }
-  else if (msg.type === 'roster') { people = msg.people; syncSubs(); drawSoon(); }
+  else if (msg.type === 'roster') {
+    people = msg.people;
+    if (msg.rules) rules = msg.rules;
+    if ('rec' in msg) recShown = !!msg.rec || !!rec;
+    syncSubs(); drawSoon(); drawBar(); drawChatBox();
+  }
+  else if (msg.type === 'replaced') { left = true; endScreen('You opened this class again in another tab or window, so it closed here.', false, true); }
   else if (msg.type === 'person') {
     // One person joined or changed.
     const i = people.findIndex(p => p.cid === msg.p.cid);
@@ -702,11 +789,11 @@ function onRoom(msg) {
   else if (msg.type === 'mute' && !lead()) {
     canTalk = false;
     if (micOn) {
-      micOn = false; applyLocal(); drawBar(); draw(); send(myState());
+      micOn = false; applyLocal(); drawBar(); draw(); sendState();
       callToast(msg.why === 'rule' ? 'Only the teacher can turn your microphone on right now.' : msg.one ? `${msg.by} muted you.` : `${msg.by} muted everyone.`);
     }
   }
-  else if (msg.type === 'lower-hand' && msg.cid === you?.cid) { hand = false; drawBar(); send(myState()); }
+  else if (msg.type === 'lower-hand' && msg.cid === you?.cid) { hand = false; drawBar(); sendState(); }
   else if (msg.type === 'ended') endScreen('The teacher has ended the class.');
   else if (msg.type === 'wb-on') { wb.on = !!msg.on; if (!wb.on) drawing = null; draw(); drawBar(); }
   else if (msg.type === 'wb-allow') { wb.allow = !!msg.allow; if (!canDraw()) drawing = null; wbToolsDraw(); }
@@ -763,11 +850,17 @@ function draw() {
     el.classList.toggle('screen', !!t.screen);
     if (t.screen) screenInk(el);
     const v = el.querySelector('video');
-    const showVideo = t.screen ? !!t.track : (t.self ? camOn : t.p?.cam) && !!t.track;
-    if (t.track && v.srcObject?.getTracks()[0] !== t.track) { v.srcObject = new MediaStream([t.track]); v.play().catch(() => {}); }
+    // A camera whose picture has stopped arriving shows the teacher's
+    // Lumen logo or the person's initials, never a frozen face.
+    const showVideo = t.screen ? !!t.track : (t.self ? camOn : t.p?.cam && !el._stale) && !!t.track;
+    if (t.track && v.srcObject?.getTracks()[0] !== t.track) { v.srcObject = new MediaStream([t.track]); v.play().catch(() => {}); watchFrames(v); }
     v.style.visibility = showVideo ? 'visible' : 'hidden';
     el.querySelector('.av').hidden = showVideo || !!t.screen;
-    el.querySelector('.av b').textContent = initials(t.p?.name || me.name);
+    const logo = !t.screen && isStaffRole(t.p?.role || (t.self ? me.role : ''));
+    const av = el.querySelector('.av');
+    if (logo && !av.querySelector('img')) av.innerHTML = '<img src="/assets/mark.svg" alt="Lumen">';
+    if (!logo && !av.querySelector('b')) av.innerHTML = '<b></b>';
+    if (!logo) av.querySelector('b').textContent = initials(t.p?.name || me.name);
     const muted = t.screen ? false : t.self ? !micOn : !t.p?.mic;
     el.querySelector('.nm').innerHTML = `${muted ? ICON.mutedSmall : ''}<span>${escHtml(t.name)}${t.screen ? '' : tagOf(t.p)}</span>`;
     let h = el.querySelector('.hand');
@@ -783,6 +876,28 @@ function draw() {
   $('m-live').hidden = false;
   drawPeople();
 }
+
+// When each video last showed a new picture.
+function watchFrames(v) {
+  if (v._watching) return;
+  v._watching = true; v._frameAt = Date.now();
+  if (v.requestVideoFrameCallback) {
+    const tick = () => { v._frameAt = Date.now(); v.requestVideoFrameCallback(tick); };
+    v.requestVideoFrameCallback(tick);
+  } else {
+    let last = -1;
+    setInterval(() => { if (v.currentTime !== last) { last = v.currentTime; v._frameAt = Date.now(); } }, 500);
+  }
+}
+setInterval(() => {
+  for (const el of $('tiles').children) {
+    if (el.dataset.key === 'me' || el.classList.contains('screen') || el.classList.contains('board')) continue;
+    const v = el.querySelector('video');
+    if (!v?._watching) continue;
+    const stale = Date.now() - v._frameAt > 2000;
+    if (stale !== !!el._stale) { el._stale = stale; drawSoon(); }
+  }
+}, 700);
 
 // Many changes can arrive at once (everyone joining at the start):
 // redraw once per frame, not once per message.
@@ -802,9 +917,22 @@ function drawAudio() {
   for (const [sid, t] of want) {
     let a = [...box.children].find(x => x.dataset.sid === sid);
     if (!a) { a = document.createElement('audio'); a.autoplay = true; a.dataset.sid = sid; box.appendChild(a); callAudio('loud'); }
-    if (a.srcObject?.getTracks()[0] !== t) { a.srcObject = new MediaStream([t]); a.play().catch(() => {}); }
+    if (a.srcObject?.getTracks()[0] !== t) { a.srcObject = new MediaStream([t]); playOr(a); }
     if (rec) recHear(rec, t);
   }
+}
+
+// The browser may refuse to play sound the page did not start from a
+// click (after a refresh, or on some phones). Then a big button asks for
+// the one click that lets it.
+function playOr(el) {
+  el.play().catch(err => { if (err?.name === 'NotAllowedError' && !left) $('sound').hidden = false; });
+}
+function soundOn() {
+  $('sound').hidden = true;
+  for (const a of $('audios').children) playOr(a);
+  for (const v of document.querySelectorAll('#tiles video')) v.play().catch(() => {});
+  callAudio('loud');
 }
 
 // ── Drawing: the whiteboard, and pens on a shared screen ─────────
@@ -1079,7 +1207,7 @@ async function setCohost(on, by) {
     if (screen) await toggleScreen(false);
     setScreenPen(false);
   }
-  send(myState()); drawBar(); draw();
+  sendState(); drawBar(); draw();
 }
 async function addCamera() {
   if (stream?.getVideoTracks().length) return;
@@ -1131,7 +1259,7 @@ function showReaction(m) {
 
 // ── Buttons ───────────────────────────────────────────────────────
 function toggleMic() {
-  micOn = !micOn; applyLocal(); drawBar(); draw(); send(myState());
+  micOn = !micOn; applyLocal(); drawBar(); draw(); sendState();
   if (micOn) checkMicFlow();
 }
 // A microphone can be on in the page and still send nothing: the phone
@@ -1177,14 +1305,14 @@ async function toggleCam() {
     $('b-cam').disabled = false;
     if (!stream?.getVideoTracks().length) { drawBar(); return; }
   }
-  camOn = !camOn; applyLocal(); drawBar(); draw(); send(myState());
+  camOn = !camOn; applyLocal(); drawBar(); draw(); sendState();
 }
-function toggleHand() { hand = !hand; drawBar(); draw(); send(myState()); }
+function toggleHand() { hand = !hand; drawBar(); draw(); sendState(); }
 async function toggleScreen(force) {
   if (!shareMode() && !screen) { callToast(noShareWhy()); return; }
   const on = typeof force === 'boolean' ? force : !screen;
   try { await shareScreen(on); } catch (err) { if (err.name !== 'NotAllowedError') callToast('Could not share your screen.'); }
-  drawBar(); draw(); send(myState());
+  drawBar(); draw(); sendState();
 }
 function muteAll() {
   ask('Mute everyone?', rules.unmute ? 'Every student’s microphone turns off. They can turn it back on.' : 'Every student’s microphone turns off.',
@@ -1368,8 +1496,10 @@ async function leave() {
       ['Cancel', 'd-plain', () => {}]]);
   }
 }
-async function endScreen(text, endForAll) {
+async function endScreen(text, endForAll, keepSaved) {
   left = true;
+  $('net').hidden = true; $('sound').hidden = true;
+  if (!keepSaved) save({ inCall: false });
   callAudio('quiet');
   $('call').hidden = true; $('lobby').hidden = false; $('dialog').hidden = true;
   $('l-tile').hidden = true; $('l-bar').hidden = true; $('l-name').hidden = true;
