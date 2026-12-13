@@ -1364,6 +1364,15 @@ function toggleHand() { hand = !hand; drawBar(); draw(); sendState(); }
 async function toggleScreen(force) {
   if (!shareMode() && !screen) { explainNoShare(); return; }
   const on = typeof force === 'boolean' ? force : !screen;
+  // The Lumen app before 1.7 loses the camera and sound while the screen
+  // is shared from another app. Offer the new one; sharing still works.
+  if (on && shareMode() === 'app' && (appBuild() || 0) < 8 && !toggleScreen.told) {
+    toggleScreen.told = true;
+    const go = await new Promise(res => ask('Update the Lumen app first?',
+      'With the new Lumen app (1.7) your camera and sound keep going while you share, and you can choose one app or the whole screen. Update, then rejoin the class.',
+      [['Update the app', 'd-main', () => res('update')], ['Share anyway', 'd-plain', () => res('share')]]));
+    if (go === 'update') { location.href = 'https://github.com/zozzafarid577-wq/Lumen/raw/main/download/lumen.apk'; return; }
+  }
   try { await shareScreen(on); } catch (err) { if (err.name !== 'NotAllowedError') callToast('Could not share your screen.'); }
   drawBar(); draw(); sendState();
 }
