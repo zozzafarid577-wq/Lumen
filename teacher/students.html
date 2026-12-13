@@ -178,7 +178,7 @@
         <div id="rt-team" class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"></div>
         <div class="row" style="margin-top:10px;gap:10px;align-items:center;flex-wrap:wrap">
           <button class="btn btn-primary btn-sm" id="rt-save" onclick="saveReportTeacher()">Save</button>
-          <span class="form-hint" style="margin:0">For every group: the morning marks email, the hardest-questions email and “Send marks to teacher” go to the teacher and everyone here. Leave the teacher’s email empty to use this account’s own.</span>
+          <span class="form-hint" style="margin:0">For every group: the 9 pm marks email (the night before class), the hardest-questions email and “Send marks to teacher” go to the teacher and everyone here. Leave the teacher’s email empty to use this account’s own.</span>
         </div>
       </div>
       <div class="form-group">
@@ -791,7 +791,7 @@ function renderGroupList() {
   }).join('');
 }
 
-// The morning group report, sent now: the Excel sheet of this group's
+// The 9 pm group report, sent now: the Excel sheet of this group's
 // marks since its last session, to the teacher's email.
 async function sendGroupMarks(id, btn) {
   const g = groups.find(x => x.id === id);

@@ -3,20 +3,19 @@ import { admin } from './supabase.js';
 import { sendEmail, teacherReport, reportBits } from './email.js';
 import { logActivity } from './auth.js';
 
-// On the morning a group meets, its teacher gets the group's marks.
+// The evening before a group meets, its teacher gets the group's marks.
 //
-// Run once a day by the Vercel cron (GET /api/health?task=morning),
-// early in the Egyptian morning. For every group with a session today it
+// Run once a day by the Vercel cron (GET /api/health?task=group-report),
+// at 21:00 Cairo time. For every group with a session tomorrow it
 // gathers what each of its students has done since the group last met —
 // tests on Lumen and marks typed in for papers done in class — and emails
 // the teacher an Excel sheet: one row per student, one column per test.
 // A student who did nothing is still a row; that is often the line the
-// teacher most needs to see. It used to go the morning before, which
-// missed everything done that evening — homework is due at 23:59 the day
-// before class.
+// teacher most needs to see. The teachers asked for it at 9 pm so they
+// have it the night before class (it used to go the morning of class).
 //
-// notify_log holds one key per group and date, so a second run on the
-// same morning sends nothing.
+// notify_log holds one key per group and class date, so a second run
+// for the same class sends nothing.
 
 const TZ = 'Africa/Cairo';
 const DAY_MS = 86400000;
@@ -55,23 +54,24 @@ const mark = (a) => `${a.score ?? 0}/${a.max_score ?? 0}`;
 
 export async function runGroupReports(now = new Date()) {
   const today = cairoDay(now);
+  const tomorrow = { iso: addDays(today.iso, 1), dow: (today.dow + 1) % 7 };
 
   const { data: groups } = await admin.from('groups')
     .select('*, courses(title)');
-  const due = (groups || []).filter(g => (g.days || []).includes(today.dow));
+  const due = (groups || []).filter(g => (g.days || []).includes(tomorrow.dow));
   let sent = 0;
 
   for (const g of due) {
-    // Own prefix: the old day-before run already used group-report:<id>:<date>
-    // for today's date, and would otherwise block today's email.
-    const key = `group-report-day:${g.id}:${today.iso}`;
+    // Keyed by the class date. Same prefix as the old morning run, so a
+    // class whose email already went that morning is not sent twice.
+    const key = `group-report-day:${g.id}:${tomorrow.iso}`;
     const { error: dupe } = await admin.from('notify_log').insert({ key });
-    if (dupe) continue;                                   // already sent this morning
+    if (dupe) continue;                                   // already sent for this class
 
     try {
       const to = await recipients(g);
       if (!to.length) { await admin.from('notify_log').delete().eq('key', key); continue; }
-      const mail = await groupEmail(g, now);
+      const mail = await groupEmail(g, now, tomorrow);
       const ok = [];
       for (const r of to) {
         const out = await sendEmail({ to: r.email, toName: r.name, ...mail.email });
@@ -101,9 +101,12 @@ export function nextClass(days, today) {
   return null;
 }
 
-export async function groupEmail(g, now = new Date()) {
+// `after` is the first day the class may fall on: the evening run passes
+// tomorrow, since today's class (if any) is already over.
+export async function groupEmail(g, now = new Date(), after = null) {
   const today = cairoDay(now);
-  const cls = nextClass(g.days, today);
+  const found = nextClass(g.days, after || today);
+  const cls = found && after ? { ...found, ahead: found.ahead + 1 } : found;
   const from = cls
     ? cairoMidnight(addDays(cls.iso, -daysSinceLastSession(g.days, cls.dow)))
     : cairoMidnight(addDays(today.iso, -7));
@@ -382,7 +385,7 @@ export function reportEmail({ group, when, from, report }) {
     ],
     sections,
     button: { label: 'Open Progress in Lumen', url: SITE() + '/teacher/progress' },
-    footer: 'The full sheet is attached — one row per student, one column per test, and a Homework tab.<br>Sent by Lumen on the morning of each group session.',
+    footer: 'The full sheet is attached — one row per student, one column per test, and a Homework tab.<br>Sent by Lumen at 9 pm the evening before each group session.',
   });
 }
 
