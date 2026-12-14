@@ -66,8 +66,13 @@
   /* Something to look at (a shared screen or the whiteboard): it fills the
      stage and everyone's camera sits in a strip underneath. */
   .tiles.focus { display: flex; flex-wrap: wrap; align-content: flex-start; }
-  .tiles.focus .tile { flex: 0 0 auto; width: 176px; height: 99px; aspect-ratio: auto; }
-  .tiles.focus .tile.big { flex: 0 0 100%; width: 100%; height: calc(100% - 109px); min-height: 200px; }
+  .tiles.focus .tile { flex: 0 0 auto; width: 144px; height: 81px; aspect-ratio: auto; }
+  .tiles.focus .tile.big { flex: 0 0 100%; width: 100%; height: calc(100% - 91px); min-height: 200px; }
+  /* Full screen: the board or shared screen covers the whole window. */
+  .tiles.focus .tile.big.max { position: fixed; inset: 0; width: auto; height: auto; z-index: 7; border-radius: 0; }
+  .wb-max { position: absolute; right: 8px; top: 8px; border: 0; border-radius: 999px; background: rgba(21,14,46,.88); color: #fff;
+    font: inherit; font-size: .78rem; font-weight: 700; padding: 6px 12px; cursor: pointer; z-index: 1; }
+  .tiles.focus .tile:not(.big) .wb-max { display: none; }
   .board { background: #E9E6F3; }
   .ink { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
   .ink.pass { pointer-events: none; cursor: default; }
@@ -96,7 +101,7 @@
   .tray button { background: none; border: 0; font-size: 1.5rem; cursor: pointer; padding: 4px 6px; border-radius: 10px; }
   .tray button:hover { background: var(--call-tile); }
   .wb-tools { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); display: flex; gap: 6px; align-items: center;
-    background: rgba(21,14,46,.88); padding: 6px 8px; border-radius: 999px; max-width: calc(100% - 16px); overflow-x: auto; }
+    background: rgba(21,14,46,.88); padding: 6px 8px; border-radius: 999px; max-width: calc(100% - 300px); overflow-x: auto; }
   .wb-sw { width: 22px; height: 22px; flex: 0 0 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); cursor: pointer; padding: 0; }
   .wb-sw.on { border-color: #fff; box-shadow: 0 0 0 2px #7B3FE4; }
   .wb-b { background: none; border: 0; color: #fff; font: inherit; font-size: .76rem; font-weight: 600; cursor: pointer; padding: 4px 9px; border-radius: 999px; white-space: nowrap; }
@@ -143,8 +148,9 @@
   @media (max-width: 760px) {
     .side { position: fixed; inset: auto 8px 84px 8px; height: 55vh; width: auto; z-index: 4; }
     .cb { width: 46px; height: 46px; }
-    .tiles.focus .tile { width: 120px; height: 68px; }
-    .tiles.focus .tile.big { height: calc(100% - 78px); }
+    .tiles.focus .tile { width: 112px; height: 63px; }
+    .tiles.focus .tile.big { height: calc(100% - 73px); }
+    .wb-tools { max-width: calc(100% - 16px); top: auto; bottom: 8px; }
   }
 </style>
 </head>
@@ -892,6 +898,7 @@ function draw() {
     if (up && !h) { h = document.createElement('div'); h.className = 'hand'; h.textContent = '✋ Hand up'; el.appendChild(h); }
     if (!up && h) h.remove();
   });
+  if (maxEl && (!maxEl.isConnected || !maxEl.classList.contains('big'))) toggleMax(null);
   drawAudio();
   wbToolsDraw(); wbSoon();
   const all = people.filter(p => p.sessionId);
@@ -1019,16 +1026,32 @@ function attachInk(host, layer) {
   host._ink = c; c._layer = layer;
   return c;
 }
+// Full screen for the board or a shared screen, so it can be as big as
+// the computer allows. Esc, or the same button, brings it back.
+const MAX_BTN = '<button class="wb-max" onclick="toggleMax(this.parentElement)">⛶ Full screen</button>';
+let maxEl = null;
+function toggleMax(el) {
+  const on = !!el && maxEl !== el;
+  maxEl?.classList.remove('max');
+  maxEl = on ? el : null;
+  maxEl?.classList.add('max');
+  if (on && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+  if (!on && document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  document.querySelectorAll('.wb-max').forEach(b => { b.textContent = b.parentElement === maxEl ? '✕ Exit full screen' : '⛶ Full screen'; });
+  wbSoon();
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && maxEl) toggleMax(null); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && maxEl) toggleMax(null); });
 function boardEl() {
   if (wbEl) return wbEl;
   wbEl = document.createElement('div'); wbEl.className = 'tile board'; wbEl.dataset.key = 'board';
-  wbEl.innerHTML = '<div class="wb-tools"></div>';
+  wbEl.innerHTML = '<div class="wb-tools"></div>' + MAX_BTN;
   attachInk(wbEl, 'board');
   return wbEl;
 }
 function screenInk(el) {
   if (el._ink) return;
-  el.insertAdjacentHTML('beforeend', '<button class="ink-pen" onclick="setScreenPen(true)">✏️ Draw on screen</button><div class="wb-tools" hidden></div>');
+  el.insertAdjacentHTML('beforeend', '<button class="ink-pen" onclick="setScreenPen(true)">✏️ Draw on screen</button><div class="wb-tools" hidden></div>' + MAX_BTN);
   attachInk(el, 'screen');
   const v = el.querySelector('video');
   v.addEventListener('resize', wbSoon); v.addEventListener('loadedmetadata', wbSoon);
