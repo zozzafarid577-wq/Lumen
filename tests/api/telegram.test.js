@@ -1,34 +1,10 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('@supabase/supabase-js', () => import('../helpers/supabase-mock.js'));
-import { linkCode, readCode, resultText, weeklyText } from '../../api/_lib/telegram.js';
+import { resultText, weeklyText, dailyText, telegramSend, linkedStudents } from '../../api/_lib/telegram.js';
 import { cleanCard } from '../../api/_lib/summary.js';
 
-const ID = '3f2b8c1e-9a4d-4e6f-8b2a-1c3d5e7f9a0b';
-
-beforeEach(() => { process.env.TELEGRAM_BOT_TOKEN = '123:abc'; });
-
-describe('a parent’s Telegram link', () => {
-  it('fits Telegram’s start code and reads back as the student', () => {
-    const code = linkCode(ID);
-    expect(code).toMatch(/^[A-Za-z0-9_-]{1,64}$/);
-    expect(readCode(code)).toBe(ID);
-  });
-  it('refuses a code for another child or a changed signature', () => {
-    const code = linkCode(ID);
-    const other = 'aaaaaaaa' + code.slice(8);
-    expect(readCode(other)).toBeNull();
-    expect(readCode(code.slice(0, -1) + (code.endsWith('A') ? 'B' : 'A'))).toBeNull();
-    expect(readCode('nonsense')).toBeNull();
-  });
-  it('changes when the bot token changes', () => {
-    const code = linkCode(ID);
-    process.env.TELEGRAM_BOT_TOKEN = '999:other';
-    expect(readCode(code)).toBeNull();
-  });
-});
-
-describe('the messages', () => {
+describe('the Telegram messages', () => {
   it('escapes names so they cannot break the message', () => {
     expect(resultText({ student: 'A <b>', test: 'Q&A', shown: '9/10', passed: true, space: 'S' })).toContain('A &lt;b&gt;');
   });
@@ -36,6 +12,13 @@ describe('the messages', () => {
     const t = weeklyText({ studentName: 'Sara', weekLabel: 'x', week: { tests: 2, average: 70 }, units: [
       { title: 'Cells', pct: 90, level: 'strong' }, { title: 'Genetics', pct: 55, level: 'weak' }] });
     expect(t).toContain('Focus next week: <b>Genetics</b>');
+  });
+  it('lists the missed homework on the daily one', () => {
+    expect(dailyText({ studentName: 'S', dayLabel: 'Monday', tests: [], lessons: 0, homeworkDue: 1, homeworkDone: 0, missed: ['Sheet 3'] })).toContain('Not handed in: Sheet 3');
+  });
+  it('sends nothing and fails nothing when the bot cannot be reached', async () => {
+    expect(await telegramSend([{ student_id: 'x', html: 'hi', key: 'k' }])).toBe(0);
+    expect((await linkedStudents('t')).size).toBe(0);
   });
 });
 

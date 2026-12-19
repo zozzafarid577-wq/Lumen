@@ -3,6 +3,8 @@
 // module with tests/helpers/supabase-mock.js.
 process.env.SUPABASE_URL = 'https://test.supabase.co';
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
+// The Telegram bot is a real Cloudflare worker: tests never call it.
+process.env.LUMEN_NO_TELEGRAM = '1';
 process.env.SUPABASE_ANON_KEY = 'test-anon-key';
 
 // No headless browser in the tests: emails go without their PDF copy.

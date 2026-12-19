@@ -37,18 +37,6 @@ function senderWarning() {
 }
 
 export default async function handler(req, res) {
-  // Telegram: POST is the bot's webhook (each message parents send it);
-  // GET points Telegram at this address, and is safe to open any time.
-  if (req.query?.task === 'telegram') {
-    const tgm = await import('./_lib/telegram.js');
-    try {
-      if (req.method === 'POST') return res.status(200).json(await tgm.handleUpdate(req));
-      return res.status(200).json(await tgm.setupWebhook());
-    } catch (err) {
-      console.error('telegram:', err);
-      return res.status(200).json({ ok: false, error: err.message });
-    }
-  }
   // The daily reminder run (vercel.json "crons"). Loaded only when asked
   // for, so the plain health check still imports nothing.
   if (['reminders', 'group-report', 'hard-questions', 'morning'].includes(req.query?.task)) {

@@ -1,7 +1,7 @@
 import { admin } from './_lib/supabase.js';
 import { handler, HttpError, authenticate, requireRoles } from './_lib/auth.js';
 import { sendEmail } from './_lib/email.js';
-import { telegramReady, telegramParents, resultText, parentLink } from './_lib/telegram.js';
+import { telegramSend, resultText, ownLink } from './_lib/telegram.js';
 
 // Telling a parent how their child did, on the day.
 //
@@ -54,23 +54,17 @@ export default handler(async (req, res) => {
     ? `${attempt.score}/${attempt.max_score}`
     : `${Math.round(parseFloat(attempt.percentage) || 0)}%`;
 
-  // Parents linked on Telegram hear too, email or not. notify_log claims
-  // the attempt first, so a refreshed results page never sends it twice.
-  let telegram = 0;
-  const tgOut = () => (telegramReady() ? { telegram } : {});
-  if (telegramReady()) {
-    const { error: claimed } = await admin.from('notify_log').insert({ key: `tg-result:${attempt.id}` });
-    if (!claimed) {
-      telegram = await telegramParents(profile.id, resultText({
-        student: student.full_name, test: test?.title || 'a test', shown,
-        passed: attempt.passed, passMark: test?.passing_score_pct, space: teacher?.display_name || 'Lumen',
-      })).catch(err => { console.warn('telegram result failed:', err.message); return 0; });
-    }
-  }
+  // Parents linked on Telegram hear too, email or not (the bot is on
+  // Cloudflare: api/_lib/telegram.js). The key makes it go once only.
+  const telegram = await telegramSend([{ student_id: profile.id, key: `tg-result:${attempt.id}`, html: resultText({
+    student: student.full_name, test: test?.title || 'a test', shown,
+    passed: attempt.passed, passMark: test?.passing_score_pct, space: teacher?.display_name || 'Lumen',
+  }) }]);
+  const tgOut = () => (telegram ? { telegram } : {});
 
   const to = (student?.parent_email || '').trim();
   if (!to) return res.status(200).json({ sent: false, ...tgOut(), why: 'no-parent-email' });
-  const telegramLink = await parentLink(profile.id).catch(() => null);
+  const telegramLink = await ownLink((req.headers?.authorization || '').replace(/^Bearer\s+/i, ''));
   const mail = await sendEmail({
     to,
     subject: `${student.full_name} — ${test?.title || 'test'} — ${shown}`,

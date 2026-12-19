@@ -359,7 +359,7 @@ async function refreshStudyTabs(which, profile) {
     count(sb.from('practice_tests').select('id', { count: 'exact', head: true }).eq('kind', 'mock').eq('is_active', true)),
     count(sb.from('practice_tests').select('id', { count: 'exact', head: true }).eq('kind', 'frq').eq('is_active', true)),
     count(sb.from('flashcard_decks').select('id', { count: 'exact', head: true }).eq('is_active', true)),
-    count(sb.from('summary_notes').select('id', { count: 'exact', head: true }).eq('is_active', true)),
+    meetingsApi('/notes').then(r => (r.notes || []).length > 0).catch(() => false),
   ]);
   const has = [mock && 'mock', frq && 'frq', cards && 'cards', notes && 'notes'].filter(Boolean);
   if (has.join() === studyHas().join()) return;

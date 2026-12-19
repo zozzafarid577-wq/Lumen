@@ -75,12 +75,11 @@ let notes = [], course = '';
   if (!me) return;
   renderShell('student', me, { title: 'Summary notes' });
 
-  const { data, error } = await sb.from('summary_notes')
-    .select('id, title, card, created_at, course_id, courses(title)')
-    .eq('is_active', true).order('created_at', { ascending: false }).limit(100);
+  // Kept on Cloudflare (cloudflare/meetings/src/extras.js): only this
+  // student's own group's cards come back.
   const host = document.getElementById('list');
-  if (error) { host.innerHTML = emptyState('No summaries yet', 'When your teacher posts a summary of a class, it appears here.'); return; }
-  notes = data || [];
+  try { notes = (await meetingsApi('/notes')).notes || []; }
+  catch (e) { host.innerHTML = `<div class="alert alert-error">${escHtml(e.message)}</div>`; return; }
   if (!notes.length) { host.innerHTML = emptyState('No summaries yet', 'When your teacher posts a summary of a class, it appears here.'); return; }
   const titles = [...new Map(notes.map(n => [n.course_id, n.courses?.title || 'Course'])).entries()];
   if (titles.length > 1) {

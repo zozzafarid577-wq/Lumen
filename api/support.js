@@ -62,22 +62,6 @@ export default handler(async (req, res) => {
   if (body.flow === 'import-file') return res.status(200).json(await (await import('./_lib/import.js')).importFile(profile, body));
   if (body.flow === 'import-picture') return res.status(200).json(await (await import('./_lib/import.js')).importPicture(profile, body));
   // Free-response questions: marking by Claude, and the teacher's changes.
-  // A parent's Telegram link (api/_lib/telegram.js): staff for one of
-  // their students, a student for their own.
-  if (body.flow === 'telegram-link') {
-    const { parentLink, telegramReady } = await import('./_lib/telegram.js');
-    if (!telegramReady()) return res.status(200).json({ ready: false });
-    let studentId = profile.id;
-    if (profile.role !== 'student') {
-      requirePerm(profile, 'students');
-      const { data: s } = await admin.from('profiles').select('id').eq('id', String(body.student_id || ''))
-        .eq('teacher_id', profile.teacher_id).eq('role', 'student').maybeSingle();
-      if (!s) throw new HttpError(404, 'That student is not in your space.');
-      studentId = s.id;
-    }
-    const { count } = await admin.from('parent_telegram').select('chat_id', { count: 'exact', head: true }).eq('student_id', studentId);
-    return res.status(200).json({ ready: true, link: await parentLink(studentId), linked: count || 0 });
-  }
   if (body.flow === 'summary-make') return res.status(200).json(await (await import('./_lib/summary.js')).makeSummary(profile, body));
   if (body.flow === 'frq-grade') return res.status(200).json(await (await import('./_lib/frq.js')).gradeAttempt(profile, body));
   if (body.flow === 'frq-override') return res.status(200).json(await (await import('./_lib/frq.js')).overridePoint(profile, body));

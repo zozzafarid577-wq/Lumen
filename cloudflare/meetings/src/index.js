@@ -12,6 +12,8 @@
 // browser sends its access token and we ask Supabase whose it is. That is
 // one small request per sign-in, cached, and goes away when logins move.
 
+import { extras } from './extras.js';
+
 const SFU = 'https://rtc.live.cloudflare.com/v1/apps';
 const EARLY_MIN = 15;     // students can come in this long before the start
 const LATE_MIN = 60;      // and the room stays open this long after the end
@@ -299,10 +301,16 @@ async function recordingsRoute(req, env, url, parts) {
 }
 
 // ── Routes ────────────────────────────────────────────────────────
+// Summary notes and parents on Telegram (extras.js).
+let extrasMade = null;
+const more = () => (extrasMade ||= extras({ HttpError, json, whoIs, supa, isStaff, bearer, checkPlace }));
+
 async function route(req, env) {
   const url = new URL(req.url);
   const parts = url.pathname.replace(/^\/+|\/+$/g, '').split('/');   // meetings/:id/...
   if (parts[0] === 'recordings') return recordingsRoute(req, env, url, parts);
+  if (parts[0] === 'notes') return more().notesRoute(req, env, parts);
+  if (parts[0] === 'telegram') return more().telegramRoute(req, env, parts);
   if (parts[0] !== 'meetings') throw new HttpError(404, 'Not found.');
   const id = parts[1];
 

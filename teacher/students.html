@@ -1399,13 +1399,13 @@ function render() {
 // Opening a student is meant to answer every question about them at
 // once — who they are, how to reach their parent, what they are on, how
 // they are doing — and let the answers be corrected on the spot.
-// The parent's Telegram link (api/_lib/telegram.js). Hidden until the
-// Lumen bot is set up on the server.
+// The parent's Telegram link, from the Lumen bot on Cloudflare
+// (cloudflare/meetings/src/extras.js). Hidden until the bot is set up.
 async function loadTelegram(s) {
   const box = document.getElementById('sd-tg');
   box.hidden = true;
   let out;
-  try { out = await apiPost('/api/support', { flow: 'telegram-link', student_id: s.id }); } catch (_) { return; }
+  try { out = await meetingsApi('/telegram/link', { method: 'POST', body: { student_id: s.id } }); } catch (_) { return; }
   if (!out.ready || !out.link || editingStudent?.id !== s.id) return;
   box.hidden = false;
   document.getElementById('sd-tg-state').textContent = out.linked

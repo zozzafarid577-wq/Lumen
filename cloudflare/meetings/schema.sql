@@ -74,3 +74,48 @@ CREATE TABLE IF NOT EXISTS cohosts (
   user_id    TEXT NOT NULL,
   PRIMARY KEY (meeting_id, user_id)
 );
+
+-- Summary notes (src/extras.js): a card a teacher posts to a group after a
+-- session. group_id empty means everyone on the course. The course and
+-- group names are kept with it, as they were when it was posted.
+CREATE TABLE IF NOT EXISTS summary_notes (
+  id           TEXT PRIMARY KEY,
+  teacher_id   TEXT NOT NULL,
+  course_id    TEXT NOT NULL,
+  group_id     TEXT,
+  course_title TEXT,
+  group_name   TEXT,
+  title        TEXT NOT NULL,
+  card         TEXT NOT NULL,          -- JSON: summary, key_points, key_terms, examples, homework, remember
+  is_active    INTEGER NOT NULL DEFAULT 1,
+  created_by   TEXT NOT NULL,
+  created_at   TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_summary_notes_teacher ON summary_notes (teacher_id, created_at);
+
+-- Parents on Telegram (src/extras.js). A chat linked to one student.
+CREATE TABLE IF NOT EXISTS parent_telegram (
+  chat_id    INTEGER NOT NULL,
+  student_id TEXT NOT NULL,
+  teacher_id TEXT NOT NULL,
+  name       TEXT,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (chat_id, student_id)
+);
+CREATE INDEX IF NOT EXISTS idx_parent_telegram_student ON parent_telegram (student_id);
+CREATE INDEX IF NOT EXISTS idx_parent_telegram_teacher ON parent_telegram (teacher_id);
+
+-- Whose link a code is: written when the link is made, read when a parent
+-- presses Start (the bot has no sign-in to ask Supabase with).
+CREATE TABLE IF NOT EXISTS telegram_students (
+  student_id   TEXT PRIMARY KEY,
+  teacher_id   TEXT NOT NULL,
+  student_name TEXT NOT NULL,
+  space_name   TEXT
+);
+
+-- Messages already sent, by key, so nothing goes twice.
+CREATE TABLE IF NOT EXISTS telegram_sent (
+  key TEXT PRIMARY KEY,
+  at  TEXT NOT NULL
+);

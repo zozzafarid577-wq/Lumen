@@ -254,10 +254,14 @@ async function postSummary() {
   const to = chosen();
   if (!to.length) { backToPick(); return showAlert('Choose at least one group.'); }
   const btn = $('post'); btn.disabled = true;
-  const rows = to.map(t => ({ teacher_id: me.teacher_id, created_by: me.id, course_id: t.course_id, group_id: t.group_id, title: draft.title, card: draft.card }));
-  const { error } = await sb.from('summary_notes').insert(rows);
+  // Kept on Cloudflare (cloudflare/meetings/src/extras.js), with the
+  // course and group names as they are now.
+  const targets = to.map(t => ({ ...t,
+    course_title: courses.find(c => c.id === t.course_id)?.title || '',
+    group_name: t.group_id ? groups.find(g => g.id === t.group_id)?.name || '' : '' }));
+  try { await meetingsApi('/notes', { method: 'POST', body: { title: draft.title, card: draft.card, targets } }); }
+  catch (e) { btn.disabled = false; return showAlert(e.message); }
   btn.disabled = false;
-  if (error) return showAlert(friendlyError(error.message));
   showToast(to.length > 1 ? `Posted to ${to.length} groups` : 'Posted to the group', 'success');
   files = []; draft = null; drawThumbs(); $('sn-note').value = '';
   document.querySelectorAll('#groups input').forEach(i => i.checked = false);
@@ -267,17 +271,9 @@ async function postSummary() {
 
 // ── What is posted ────────────────────────────────────────────────
 async function loadNotes() {
-  const { data, error } = await sb.from('summary_notes')
-    .select('id, title, card, is_active, created_at, courses(title), groups(name)')
-    .eq('teacher_id', me.teacher_id).order('created_at', { ascending: false }).limit(60);
   const host = $('list');
-  if (error) {
-    host.innerHTML = /summary_notes|schema cache|does not exist/i.test(error.message)
-      ? '<div class="alert alert-error">Summary notes are not switched on yet (database update v27 is needed).</div>'
-      : `<div class="alert alert-error">${escHtml(friendlyError(error.message))}</div>`;
-    return;
-  }
-  notes = data || [];
+  try { notes = (await meetingsApi('/notes')).notes || []; }
+  catch (e) { host.innerHTML = `<div class="alert alert-error">${escHtml(e.message)}</div>`; return; }
   $('count').textContent = notes.length ? `${notes.length}` : '';
   if (!notes.length) { host.innerHTML = emptyState('Nothing posted yet', 'Summaries you post appear here, and on your students’ Summary notes page.'); return; }
   host.innerHTML = notes.map(n => summaryCardHtml(n, {
@@ -287,14 +283,14 @@ async function loadNotes() {
 }
 async function toggleNote(id) {
   const n = notes.find(x => x.id === id); if (!n) return;
-  const { error } = await sb.from('summary_notes').update({ is_active: !n.is_active }).eq('id', id);
-  if (error) return showToast(friendlyError(error.message), 'error');
+  try { await meetingsApi('/notes/' + id, { method: 'PATCH', body: { is_active: !n.is_active } }); }
+  catch (e) { return showToast(e.message, 'error'); }
   loadNotes();
 }
 async function deleteNote(id) {
   if (!confirm('Delete this summary for its students?')) return;
-  const { error } = await sb.from('summary_notes').delete().eq('id', id);
-  if (error) return showToast(friendlyError(error.message), 'error');
+  try { await meetingsApi('/notes/' + id, { method: 'DELETE' }); }
+  catch (e) { return showToast(e.message, 'error'); }
   loadNotes();
 }
 

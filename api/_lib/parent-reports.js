@@ -2,7 +2,7 @@ import { admin } from './supabase.js';
 import { sendEmail, dailyEvaluation, weeklyReport } from './email.js';
 import { logActivity } from './auth.js';
 import { cairoDay, cairoMidnight, addDays } from './group-report.js';
-import { chatsOf, telegramParents, dailyText, weeklyText } from './telegram.js';
+import { linkedStudents, telegramSend, dailyText, weeklyText } from './telegram.js';
 
 // Reports that go to parents on their own, without the teacher pressing
 // anything. Each teacher turns them on in Settings (teachers.parent_reports,
@@ -104,7 +104,7 @@ async function loadSpace(teacherId, since) {
     admin.from('teachers').select('display_name, contact_email').eq('id', teacherId).maybeSingle(),
   ]);
   // A parent is reached by email, by Telegram (telegram.js), or both.
-  const chats = await chatsOf(teacherId);
+  const chats = await linkedStudents(teacherId);
   const ids = homework.map(h => h.id);
   const handedIn = ids.length
     ? await everyRow(() => admin.from('assignment_submissions').select('assignment_id, student_id')
@@ -244,13 +244,13 @@ async function sendDaily(space, student, { yesterday, dayFrom, dayUntil, to }) {
     studentName: student.full_name, spaceName: space.spaceName, teacherEmail: space.teacherEmail,
     dayLabel: dayLabel(yesterday), ...day,
   });
-  const chats = space.chats.get(student.id) || [];
-  if (chats.length && !to) {
-    await once(`tg-daily:${student.id}:${yesterday}`, null, async () => ({ sent: await telegramParents(student.id, dailyText({
+  const onTelegram = space.chats.has(student.id);
+  if (onTelegram && !to) {
+    await telegramSend([{ student_id: student.id, key: `tg-daily:${student.id}:${yesterday}`, html: dailyText({
       studentName: student.full_name, spaceName: space.spaceName, dayLabel: dayLabel(yesterday), ...day,
-    }), chats) > 0 }));
+    }) }]);
   }
-  if (!to && !student.parent_email) return { kind: 'daily', student: student.full_name, sent: chats.length > 0, telegramOnly: true };
+  if (!to && !student.parent_email) return { kind: 'daily', student: student.full_name, sent: onTelegram, telegramOnly: true };
   const res = await once(`parent-daily:${student.id}:${yesterday}`, to, () => sendEmail({
     to: to || student.parent_email, subject: `${to ? '[TEST] ' : ''}${mail.subject}`, html: mail.html, pdf: false, replyTo: space.teacherEmail || undefined,
   }));
@@ -274,11 +274,11 @@ async function sendWeekly(space, student, { weekIso, weekDays, weekFrom, weekUnt
     },
     units,
   };
-  const chats = space.chats.get(student.id) || [];
-  if (chats.length && !to) {
-    await once(`tg-weekly:${student.id}:${weekIso}`, null, async () => ({ sent: await telegramParents(student.id, weeklyText(report), chats) > 0 }));
+  const onTelegram = space.chats.has(student.id);
+  if (onTelegram && !to) {
+    await telegramSend([{ student_id: student.id, key: `tg-weekly:${student.id}:${weekIso}`, html: weeklyText(report) }]);
   }
-  if (!to && !student.parent_email) return { kind: 'weekly', student: student.full_name, sent: chats.length > 0, telegramOnly: true };
+  if (!to && !student.parent_email) return { kind: 'weekly', student: student.full_name, sent: onTelegram, telegramOnly: true };
   const mail = weeklyReport(report);
   const res = await once(`parent-weekly:${student.id}:${weekIso}`, to, () => sendEmail({
     to: to || student.parent_email, subject: `${to ? '[TEST] ' : ''}${mail.subject}`, html: mail.html, pdf: false, replyTo: space.teacherEmail || undefined,
