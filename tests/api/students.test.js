@@ -515,9 +515,9 @@ describe('acting on an existing student', () => {
       // Two tests sat, best attempts 18/20 and 21/30, so the total is
       // 39/50 — not 47/70, which is what counting the abandoned 8/20
       // would give. Marks, never percentages.
-      expect(body.htmlContent).toMatch(/Tests taken[\s\S]*?2/);
-      expect(body.htmlContent).toMatch(/Total marks[\s\S]*?39\/50/);
-      expect(body.htmlContent).toMatch(/Best mark[\s\S]*?18\/20/);
+      expect(body.htmlContent).toMatch(/عدد الاختبارات[\s\S]*?2/);
+      expect(body.htmlContent).toMatch(/مجموع الدرجات[\s\S]*?39\/50/);
+      expect(body.htmlContent).toMatch(/أفضل درجة[\s\S]*?18\/20/);
       expect(body.htmlContent).not.toMatch(/>[^<]*\d+%[^<]*</);
       // And it is readable by a parent who does not read English.
       expect(body.htmlContent).toMatch(/dir="rtl"/);

@@ -332,7 +332,9 @@ const MUTED = '#8B8089';
 const LINE = '#EDDDE6';
 const FONT = '-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif';
 
-function layout({ heading, intro, rows = [], highlight, bullets = [], note, loginUrl, cta = 'Sign in to Lumen', arabic = null }) {
+// rtl: the whole message in Arabic, right to left (the parent emails).
+function layout({ heading, intro, rows = [], highlight, bullets = [], note, loginUrl, cta = 'Sign in to Lumen', arabic = null, rtl: allArabic = false }) {
+  const start = allArabic ? 'right' : 'left', end = allArabic ? 'left' : 'right';
   // The same message again, in Arabic, under a rule. Two rules it has to
   // follow to arrive readable: dir="rtl" on the block, because Arabic
   // punctuation lands on the wrong side of a sentence without it, and
@@ -356,8 +358,8 @@ function layout({ heading, intro, rows = [], highlight, bullets = [], note, logi
     const rule = i ? `border-top:1px solid ${LINE};` : '';
     return `
     <tr>
-      <td style="${rule}padding:11px 0;color:${MUTED};font-size:13px">${esc(label)}</td>
-      <td style="${rule}padding:11px 0;text-align:right;font-weight:700;color:${INK};font-size:14px;font-family:ui-monospace,Menlo,monospace">${esc(value)}</td>
+      <td style="${rule}padding:11px 0;color:${MUTED};font-size:13px;text-align:${start}">${esc(label)}</td>
+      <td style="${rule}padding:11px 0;text-align:${end};font-weight:700;color:${INK};font-size:14px;font-family:ui-monospace,Menlo,monospace" dir="ltr">${esc(value)}</td>
     </tr>`;
   };
 
@@ -379,7 +381,7 @@ function layout({ heading, intro, rows = [], highlight, bullets = [], note, logi
             ${bullets.map(b => `
             <tr>
               <td width="22" valign="top" style="padding:5px 0;color:${BRAND};font-size:15px;font-weight:700">&bull;</td>
-              <td style="padding:5px 0;font-size:14px;line-height:1.55;color:${INK_2}">${b}</td>
+              <td style="padding:5px 0;font-size:14px;line-height:1.7;color:${INK_2};text-align:${start}">${b}</td>
             </tr>`).join('')}
           </table>` : '';
 
@@ -393,7 +395,8 @@ function layout({ heading, intro, rows = [], highlight, bullets = [], note, logi
             </td></tr>
           </table>` : '';
 
-  const footNote = loginUrl
+  const footNote = allArabic ? 'أُرسلت من Lumen نيابةً عن المدرّس.'
+    : loginUrl
     ? `Sent by Lumen. If the button does not work, open <span style="color:${INK_2}">${esc(loginUrl)}</span>`
     : 'Sent by Lumen on behalf of your teacher.';
 
@@ -401,7 +404,7 @@ function layout({ heading, intro, rows = [], highlight, bullets = [], note, logi
   // like "Dr. Hany — Biology", and without it that dash arrives as
   // mojibake in half the mail clients there are.
   return `<!DOCTYPE html>
-<html>
+<html${allArabic ? ' lang="ar" dir="rtl"' : ''}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -416,9 +419,9 @@ function layout({ heading, intro, rows = [], highlight, bullets = [], note, logi
           <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#F0D3EF;margin-top:6px">Educate with Excellence</div>
         </td></tr>
 
-        <tr><td style="padding:32px 34px 34px">
-          <h1 style="margin:0 0 12px;font-size:21px;line-height:1.3;color:${INK}">${esc(heading)}</h1>
-          <p style="margin:0 0 22px;font-size:15px;line-height:1.65;color:${INK_2}">${intro}</p>
+        <tr><td style="padding:32px 34px 34px;text-align:${start}"${allArabic ? ' dir="rtl"' : ''}>
+          <h1 style="margin:0 0 12px;font-size:21px;line-height:1.4;color:${INK}">${esc(heading)}</h1>
+          <p style="margin:0 0 22px;font-size:15px;line-height:1.8;color:${INK_2}">${intro}</p>
 ${detail}${chip}${list}
 ${button}
 
@@ -535,77 +538,55 @@ export function accountReady({ name, email, password, spaceName, loginUrl }) {
 // what they got. The teacher's name is on it because the reply belongs
 // to them, not to us.
 export function progressReport({ studentName, spaceName, stats, recent = [], teacherEmail }) {
-  const when = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const when = new Date().toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
   // Marks, as the teacher sees them: 18/20, never a percentage.
   const marks = (score, max) => (score == null || max == null ? '—' : `${score}/${max}`);
-
   const rows = [
-    ['Tests taken · عدد الاختبارات', String(stats.testsTaken)],
-    ['Total marks · مجموع الدرجات', marks(stats.totalScore, stats.totalMax)],
-    ['Best mark · أفضل درجة', marks(stats.bestScore, stats.bestMax)],
+    ['عدد الاختبارات', String(stats.testsTaken)],
+    ['مجموع الدرجات', marks(stats.totalScore, stats.totalMax)],
+    ['أفضل درجة', marks(stats.bestScore, stats.bestMax)],
   ];
-  if (stats.lessonsTotal) {
-    rows.push(['Lessons watched · الدروس المشاهَدة',
-      `${stats.lessonsDone} / ${stats.lessonsTotal}`]);
-  }
-
+  if (stats.lessonsTotal) rows.push(['الدروس المشاهَدة', `${stats.lessonsDone} / ${stats.lessonsTotal}`]);
   return {
-    subject: `${studentName} — progress report · تقرير المستوى`,
+    subject: `${studentName} — تقرير المستوى`,
     html: layout({
-      heading: `${studentName} — how it is going`,
-      intro: `A short progress report from <strong>${esc(spaceName || 'Lumen')}</strong>, as of ${esc(when)}.`,
+      rtl: true,
+      heading: `${studentName} — تقرير المستوى`,
+      intro: `تقرير مختصر عن مستوى ابنك / ابنتك في <strong>${esc(spaceName || 'Lumen')}</strong> حتى ${esc(when)}.`,
       rows,
       bullets: recent.length ? [
-        '<strong>The last few tests</strong>',
-        ...recent.map(r =>
-          `${esc(r.title)} — <strong>${esc(marks(r.score, r.maxScore))}</strong>`
-          + `${r.passed ? '' : ' (below the pass mark)'}`),
+        '<strong>آخر الاختبارات</strong>',
+        ...recent.map(r => `${esc(r.title)} — <strong dir="ltr">${esc(marks(r.score, r.maxScore))}</strong>${r.passed ? '' : ' (أقل من درجة النجاح)'}`),
       ] : [],
-      note: 'This was sent by your child’s teacher. Reply to them directly if you would like to talk it through '
-        + (teacherEmail ? `— ${esc(teacherEmail)}.` : '.'),
-      // No sign-in link: the account belongs to the student, and a
-      // parent following one would only meet a password they do not
-      // have. The footer line under the button uses this too, so it
-      // points at the site rather than at a page they cannot open.
-      loginUrl: '',
-      cta: '',
-      arabic: {
-        heading: `${esc(studentName)} — تقرير المستوى`,
-        intro: 'هذا تقرير مختصر عن مستوى ابنك / ابنتك '
-          + `في <strong>${esc(spaceName || 'Lumen')}</strong>. `
-          + 'الأرقام بالأعلى توضّح عدد الاختبارات والمتوسط وأفضل درجة والدروس التي تمت مشاهدتها.',
-        note: 'أرسل هذا التقرير مدرّس ابنك / ابنتك. '
-          + 'للتواصل بشأن التقرير، يرجى الرد عليه مباشرة.',
-      },
+      note: 'أرسل هذا التقرير مدرّس ابنك / ابنتك. للتواصل بشأنه يرجى الرد على هذا البريد'
+        + (teacherEmail ? ` — <span dir="ltr">${esc(teacherEmail)}</span>.` : '.'),
+      // No sign-in link: the account belongs to the student.
+      loginUrl: '', cta: '',
     }),
   };
 }
 
 // The morning after a day with something in it (api/_lib/parent-reports.js):
-// what the child finished, watched and missed — nothing more. Sent on its
-// own, so it says plainly who it is from and that it comes every such day.
+// what the child finished, watched and missed — nothing more. In Arabic,
+// for the parents. Test and unit names stay as the teacher wrote them.
 export function dailyEvaluation({ studentName, spaceName, teacherEmail, dayLabel, tests = [], lessons = 0, homeworkDue = 0, homeworkDone = 0, missed = [] }) {
   const marks = (score, max) => (score == null || max == null ? '—' : `${score}/${max}`);
-  const rows = [['Tests finished · الاختبارات', String(tests.length)], ['Lessons watched · الدروس', String(lessons)]];
-  if (homeworkDue) rows.push(['Homework handed in · الواجبات', `${homeworkDone} / ${homeworkDue}`]);
+  const rows = [['الاختبارات', String(tests.length)], ['الدروس المشاهَدة', String(lessons)]];
+  if (homeworkDue) rows.push(['الواجبات المسلّمة', `${homeworkDone} / ${homeworkDue}`]);
   const bullets = [
-    ...tests.map(t => `${esc(t.title)} — <strong>${esc(marks(t.score, t.maxScore))}</strong>${t.passed ? '' : ' (below the pass mark)'}`),
-    ...missed.map(m => `<strong style="color:#B42318">Homework not handed in:</strong> ${esc(m)}`),
+    ...tests.map(t => `${esc(t.title)} — <strong dir="ltr">${esc(marks(t.score, t.maxScore))}</strong>${t.passed ? ' ✅' : ' (أقل من درجة النجاح)'}`),
+    ...missed.map(m => `<strong style="color:#B42318">لم يتم تسليم الواجب:</strong> ${esc(m)}`),
   ];
   return {
-    subject: `${studentName} — ${dayLabel} · التقييم اليومي`,
+    subject: `${studentName} — التقييم اليومي — ${dayLabel}`,
     html: layout({
+      rtl: true,
       heading: `${studentName} — ${dayLabel}`,
-      intro: `Yesterday at <strong>${esc(spaceName || 'Lumen')}</strong>, at a glance.`,
+      intro: `ملخص يوم أمس في <strong>${esc(spaceName || 'Lumen')}</strong>.`,
       rows, bullets,
-      note: 'You get this the morning after any day your child sat a test, watched a lesson or had homework due. '
-        + 'Reply to talk it through with their teacher' + (teacherEmail ? ` — ${esc(teacherEmail)}.` : '.'),
+      note: 'يصلك هذا التقييم صباح اليوم التالي لأي يوم فيه اختبار أو درس أو واجب. للتواصل مع المدرّس يرجى الرد على هذا البريد'
+        + (teacherEmail ? ` — <span dir="ltr">${esc(teacherEmail)}</span>.` : '.'),
       loginUrl: '', cta: '',
-      arabic: {
-        heading: `${esc(studentName)} — التقييم اليومي`,
-        intro: `ملخص يوم أمس في <strong>${esc(spaceName || 'Lumen')}</strong>: الاختبارات اللي اتحلت ودرجاتها، والدروس اللي اتشافت، والواجبات اللي ماتسلّمتش.`,
-        note: 'بيوصلك التقييم ده الصبح بعد أي يوم فيه امتحان أو درس أو واجب. للتواصل، رد على الإيميل ده.',
-      },
     }),
   };
 }
@@ -616,42 +597,32 @@ export function dailyEvaluation({ studentName, spaceName, teacherEmail, dayLabel
 // shown as percentages — the one place a parent gets one.
 export function weeklyReport({ studentName, spaceName, teacherEmail, weekLabel, week, units = [] }) {
   const rows = [
-    ['Tests this week · اختبارات الأسبوع', String(week.tests)],
-    ['Average this week · متوسط الأسبوع', week.average == null ? '—' : `${week.average}%`],
-    ['Lessons watched · الدروس', String(week.lessons)],
+    ['اختبارات الأسبوع', String(week.tests)],
+    ['متوسط الأسبوع', week.average == null ? '—' : `${week.average}%`],
+    ['الدروس المشاهَدة', String(week.lessons)],
   ];
-  if (week.homeworkDue) rows.push(['Homework handed in · الواجبات', `${week.homeworkDone} / ${week.homeworkDue}`]);
-  const LEVEL = {
-    strong: ['Strong', 'قوي', '#067647'],
-    getting: ['Getting there', 'في الطريق', '#B54708'],
-    weak: ['Needs work', 'محتاج تركيز', '#B42318'],
-  };
-  const unitLine = (u) => `<strong style="color:${LEVEL[u.level][2]}">${LEVEL[u.level][0]}</strong> — ${esc(u.title)} <span style="color:#8A8089">(${u.pct}%)</span>`;
+  if (week.homeworkDue) rows.push(['الواجبات المسلّمة', `${week.homeworkDone} / ${week.homeworkDue}`]);
+  const LEVEL = { strong: ['ممتاز', '#067647'], getting: ['يتحسّن', '#B54708'], weak: ['يحتاج مراجعة', '#B42318'] };
+  const unitLine = (u) => `<strong style="color:${LEVEL[u.level][1]}">${LEVEL[u.level][0]}</strong> — ${esc(u.title)} <span style="color:#8A8089" dir="ltr">(${u.pct}%)</span>`;
   const order = { weak: 0, getting: 1, strong: 2 };
   const sorted = units.slice().sort((a, b) => order[a.level] - order[b.level] || a.pct - b.pct);
   const focus = sorted.filter(u => u.level !== 'strong').slice(0, 2);
   const bullets = [
-    ...(units.length ? ['<strong>Unit by unit</strong>', ...sorted.map(unitLine)] : []),
-    ...(focus.length ? [`<strong>Focus for next week:</strong> ${focus.map(u => esc(u.title)).join(' and ')}`] : []),
-    ...week.missed.map(m => `<strong style="color:#B42318">Homework not handed in:</strong> ${esc(m)}`),
+    ...(units.length ? ['<strong>المستوى في كل وحدة</strong>', ...sorted.map(unitLine)] : []),
+    ...(focus.length ? [`<strong>يحتاج تركيز الأسبوع القادم:</strong> ${focus.map(u => esc(u.title)).join(' و ')}`] : []),
+    ...week.missed.map(m => `<strong style="color:#B42318">لم يتم تسليم الواجب:</strong> ${esc(m)}`),
   ];
   return {
-    subject: `${studentName} — weekly report · التقرير الأسبوعي`,
+    subject: `${studentName} — التقرير الأسبوعي`,
     html: layout({
-      heading: `${studentName} — the week of ${weekLabel}`,
-      intro: `This week at <strong>${esc(spaceName || 'Lumen')}</strong>, and where your child stands in each unit so far. `
-        + 'A unit counts each test once, at your child’s best attempt.',
+      rtl: true,
+      heading: `${studentName} — أسبوع ${weekLabel}`,
+      intro: `هذا الأسبوع في <strong>${esc(spaceName || 'Lumen')}</strong>، ومستوى ابنك / ابنتك في كل وحدة حتى الآن. `
+        + 'كل اختبار يُحسب مرة واحدة بأفضل محاولة.',
       rows, bullets,
-      note: 'Sent every week by your child’s teacher through Lumen. Reply to talk it through'
-        + (teacherEmail ? ` — ${esc(teacherEmail)}.` : '.'),
+      note: 'يُرسل هذا التقرير كل أسبوع من مدرّس ابنك / ابنتك عبر Lumen. للتواصل يرجى الرد على هذا البريد'
+        + (teacherEmail ? ` — <span dir="ltr">${esc(teacherEmail)}</span>.` : '.'),
       loginUrl: '', cta: '',
-      arabic: {
-        heading: `${esc(studentName)} — التقرير الأسبوعي`,
-        intro: 'ده تقرير الأسبوع: عدد الاختبارات والمتوسط والدروس والواجبات، وكمان مستوى ابنك / بنتك في كل unit: '
-          + (units.length ? sorted.map(u => `${esc(u.title)} — <strong>${LEVEL[u.level][1]}</strong> (${u.pct}%)`).join('، ') : 'لسه مافيش اختبارات')
-          + (focus.length ? `. التركيز الأسبوع الجاي: <strong>${focus.map(u => esc(u.title)).join(' و ')}</strong>.` : '.'),
-        note: 'التقرير ده بيتبعت كل أسبوع من مدرّس ابنك / بنتك. للتواصل، رد على الإيميل ده.',
-      },
     }),
   };
 }
