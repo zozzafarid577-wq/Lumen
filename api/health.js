@@ -7,7 +7,7 @@
 // It reports only whether each variable is SET, never what it contains —
 // a public endpoint must not become a way to read the service-role key.
 const REQUIRED = ['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY'];
-const OPTIONAL = ['BREVO_API_KEY', 'BREVO_SENDER_EMAIL', 'BREVO_REPLY_TO', 'PUBLIC_URL'];
+const OPTIONAL = ['BREVO_API_KEY', 'BREVO_SENDER_EMAIL', 'BREVO_REPLY_TO', 'PUBLIC_URL', 'ANTHROPIC_API_KEY'];
 
 const isSet = (name) => Boolean((process.env[name] || '').trim());
 
