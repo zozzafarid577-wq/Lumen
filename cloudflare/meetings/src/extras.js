@@ -156,6 +156,140 @@ export function extras({ HttpError, json, whoIs, supa, isStaff, bearer, checkPla
     return sent;
   }
 
+
+  // ── The bot's conversation ──────────────────────────────────────
+  // A parent proves who they are with Telegram's "share my phone number"
+  // button: Telegram vouches the number is the sender's own. Lumen links
+  // every student whose parent phone is that number. After that the parent
+  // can ask for marks any time, by a child's name or just "marks". A
+  // number typed by hand is never trusted, and a stranger who types a
+  // child's name gets nothing.
+  const arabic = (t) => /[\u0600-\u06FF]/.test(t || '');
+  const T = {
+    hello: ['Hello! I am Lumen’s results bot. Tap “📱 Share my phone number” below, and I will find your child using the parent phone number your teacher has. Then ask me for their marks any time.',
+      'أهلاً! أنا بوت نتائج Lumen. اضغط على «📱 مشاركة رقم هاتفي» بالأسفل، وسأجد ابنك/ابنتك من رقم ولي الأمر المسجّل عند المدرس. بعدها اسألني عن الدرجات في أي وقت.'],
+    share: ['📱 Share my phone number', '📱 مشاركة رقم هاتفي'],
+    marks: ['📊 Marks', '📊 الدرجات'],
+    notOwn: ['Please share your own number with the button below.', 'من فضلك شارك رقمك أنت باستخدام الزر بالأسفل.'],
+    noMatch: ['I could not find a student with this number as the parent phone. Ask the teacher to put this number on your child’s Lumen account, then tap the button again.',
+      'لم أجد طالبًا مسجلاً برقم ولي الأمر هذا. اطلب من المدرس إضافة هذا الرقم في حساب ابنك/ابنتك على Lumen، ثم اضغط الزر مرة أخرى.'],
+    found: ['✅ Found: ', '✅ تم الربط: '],
+    after: ['You will get results and reports here. Send a name or tap “📊 Marks” any time. Send /stop to stop.',
+      'ستصلك النتائج والتقارير هنا. أرسل الاسم أو اضغط «📊 الدرجات» في أي وقت. أرسل /stop للإيقاف.'],
+    typedNumber: ['For your child’s privacy I can only use the number Telegram confirms is yours. Tap “📱 Share my phone number”.',
+      'حفاظًا على خصوصية الطالب، أستخدم فقط الرقم الذي يؤكد تيليجرام أنه رقمك. اضغط «📱 مشاركة رقم هاتفي».'],
+    notYou: ['I can only show marks for your own children. Tap “📱 Share my phone number” first.',
+      'يمكنني عرض درجات أبنائك فقط. اضغط «📱 مشاركة رقم هاتفي» أولاً.'],
+    noMarks: ['No marks yet.', 'لا توجد درجات بعد.'],
+    stopped: ['You will not get messages from Lumen here any more. Tap /start to begin again.', 'لن تصلك رسائل من Lumen هنا بعد الآن. اضغط /start للبدء من جديد.'],
+    off: ['Looking children up by phone number is not switched on yet. Use the link from the teacher for now.', 'البحث برقم الهاتف غير مفعّل بعد. استخدم الرابط من المدرس الآن.'],
+    last: ['Latest marks', 'آخر الدرجات'], avg: ['Average', 'المتوسط'],
+  };
+  const tr = (key, ar) => T[key][ar ? 1 : 0];
+  const keyboard = (ar) => ({ keyboard: [[{ text: tr('share', ar), request_contact: true }], [{ text: tr('marks', ar) }]], resize_keyboard: true, is_persistent: true });
+  const reply = (env, chatId, html, ar) => tg(env, 'sendMessage', { chat_id: chatId, text: html, parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: keyboard(ar) });
+
+  // Lumen's own database, as the server: only with the service key the
+  // worker holds as a secret (wrangler secret put SUPABASE_SERVICE_ROLE_KEY).
+  async function db(env, path) {
+    const key = String(env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+    if (!key) return null;
+    // New-style keys (sb_secret_…) go in apikey only; old ones are JWTs.
+    const headers = key.startsWith('sb_') ? { apikey: key } : { apikey: key, Authorization: `Bearer ${key}` };
+    const r = await fetch(`${env.SUPABASE_URL}/rest/v1/${path}`, { headers });
+    if (!r.ok) { console.warn('supabase', r.status, path.split('?')[0]); return null; }
+    return r.json();
+  }
+  // Egyptian numbers are kept every which way (010…, +2010…, 2010…):
+  // compare the last ten digits.
+  const core = (p) => String(p || '').replace(/\D/g, '').replace(/^0+/, '').slice(-10);
+  const norm = (s) => String(s || '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
+
+  async function linkChild(env, chatId, s, who) {
+    await env.DB.prepare(`INSERT INTO telegram_students (student_id, teacher_id, student_name, space_name) VALUES (?, ?, ?, ?)
+      ON CONFLICT (student_id) DO UPDATE SET teacher_id = excluded.teacher_id, student_name = excluded.student_name, space_name = COALESCE(excluded.space_name, space_name)`)
+      .bind(s.student_id, s.teacher_id, s.student_name, s.space_name || null).run();
+    await env.DB.prepare(`INSERT INTO parent_telegram (chat_id, student_id, teacher_id, name, created_at) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT (chat_id, student_id) DO UPDATE SET name = excluded.name`).bind(chatId, s.student_id, s.teacher_id, who, now()).run();
+  }
+  async function childrenOf(env, chatId) {
+    const { results } = await env.DB.prepare(`SELECT s.student_id, s.student_name, s.space_name FROM parent_telegram p
+      JOIN telegram_students s ON s.student_id = p.student_id WHERE p.chat_id = ?`).bind(chatId).all();
+    return results;
+  }
+  async function marksText(env, child, ar) {
+    const rows = await db(env, `test_attempts?student_id=eq.${child.student_id}&completed_at=not.is.null`
+      + `&select=score,max_score,percentage,passed,completed_at,practice_tests(title)&order=completed_at.desc&limit=8`);
+    const head = `📊 <b>${escTg(child.student_name)}</b>${child.space_name ? ` · ${escTg(child.space_name)}` : ''}`;
+    if (!rows) return `${head}\n${tr('off', ar)}`;
+    if (!rows.length) return `${head}\n${tr('noMarks', ar)}`;
+    const pctOf = (r) => r.max_score ? Math.round(100 * r.score / r.max_score) : Math.round(parseFloat(r.percentage) || 0);
+    const lines = rows.map(r => {
+      const mark = r.score != null && r.max_score != null ? `${r.score}/${r.max_score}` : `${pctOf(r)}%`;
+      const day = new Date(r.completed_at).toLocaleDateString(ar ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'Africa/Cairo' });
+      return `${r.passed ? '✅' : '❌'} ${escTg(r.practice_tests?.title || 'Test')} — <b>${mark}</b> <i>(${day})</i>`;
+    });
+    const avg = Math.round(rows.reduce((t, r) => t + pctOf(r), 0) / rows.length);
+    return `${head}\n\n<b>${tr('last', ar)}</b>\n${lines.join('\n')}\n\n${tr('avg', ar)}: <b>${avg}%</b>`;
+  }
+
+  async function onMessage(env, msg) {
+    const chatId = msg.chat.id;
+    const text = String(msg.text || '').trim();
+    const who = [msg.from?.first_name, msg.from?.last_name].filter(Boolean).join(' ').slice(0, 120) || null;
+    // Arabic always, unless the parent writes to it in English.
+    const ar = !(/[a-z]{3}/i.test(text) && !arabic(text) && !text.startsWith('/'));
+
+    if (/^\/stop\b/i.test(text)) {
+      await env.DB.prepare('DELETE FROM parent_telegram WHERE chat_id = ?').bind(chatId).run();
+      await tg(env, 'sendMessage', { chat_id: chatId, text: tr('stopped', ar), reply_markup: { remove_keyboard: true } });
+      return { stopped: true };
+    }
+
+    // The link from the teacher: /start <code>.
+    const start = /^\/start(?:\s+(\S+))?/i.exec(text);
+    if (start?.[1]) {
+      const studentId = await readCode(env, start[1]);
+      const s = studentId && await env.DB.prepare('SELECT * FROM telegram_students WHERE student_id = ?').bind(studentId).first();
+      if (!s) { await reply(env, chatId, ar ? 'هذا الرابط لم يعد يعمل. اطلب رابطًا جديدًا من المدرس.' : 'That link is not working any more. Ask the teacher for a new one.', ar); return { bad: true }; }
+      await linkChild(env, chatId, s, who);
+      await reply(env, chatId, `${tr('found', ar)}<b>${escTg(s.student_name)}</b>${s.space_name ? ` · ${escTg(s.space_name)}` : ''}\n\n${tr('after', ar)}`, ar);
+      return { linked: true };
+    }
+    if (start) { await reply(env, chatId, tr('hello', ar), ar); return { help: true }; }
+
+    // "Share my phone number": Telegram's own word that it is theirs.
+    if (msg.contact) {
+      if (msg.contact.user_id !== msg.from?.id) { await reply(env, chatId, tr('notOwn', ar), ar); return { notOwn: true }; }
+      const mine = core(msg.contact.phone_number);
+      if (mine.length < 9) { await reply(env, chatId, tr('noMatch', ar), ar); return { none: true }; }
+      const found = await db(env, `profiles?role=eq.student&is_active=eq.true&parent_phone=like.*${mine}&select=id,full_name,teacher_id,parent_phone,teachers(display_name)`);
+      if (!found) { await reply(env, chatId, tr('off', ar), ar); return { off: true }; }
+      const kids = found.filter(p => core(p.parent_phone) === mine);
+      if (!kids.length) { await reply(env, chatId, tr('noMatch', ar), ar); return { none: true }; }
+      for (const k of kids) await linkChild(env, chatId, { student_id: k.id, teacher_id: k.teacher_id, student_name: k.full_name || 'Student', space_name: k.teachers?.display_name || null }, who);
+      await reply(env, chatId, `${tr('found', ar)}${kids.map(k => `<b>${escTg(k.full_name)}</b>`).join('، ')}\n\n${tr('after', ar)}`, ar);
+      for (const k of kids) await reply(env, chatId, await marksText(env, { student_id: k.id, student_name: k.full_name, space_name: k.teachers?.display_name }, ar), ar);
+      return { linked: kids.length };
+    }
+
+    // Anything else is a question about marks — answered only for the
+    // children this chat is linked to.
+    const kids = await childrenOf(env, chatId);
+    if (!kids.length) {
+      await reply(env, chatId, /\d{7,}/.test(text.replace(/\D/g, '')) ? tr('typedNumber', ar) : tr('notYou', ar), ar);
+      return { unknown: true };
+    }
+    const q = norm(text);
+    const named = kids.filter(k => {
+      const n = norm(k.student_name);
+      return q && (n.includes(q) || q.includes(n.split(' ')[0]));
+    });
+    const which = named.length ? named : kids;
+    for (const k of which) await reply(env, chatId, await marksText(env, k, ar), ar);
+    return { answered: which.length };
+  }
+
   async function telegramRoute(req, env, parts) {
     const ready = !!tgToken(env);
     const what = parts[1];
@@ -173,33 +307,10 @@ export function extras({ HttpError, json, whoIs, supa, isStaff, bearer, checkPla
       const msg = (await req.json().catch(() => ({}))).message;
       const chatId = msg?.chat?.id;
       if (!chatId || msg.chat.type !== 'private') return json({ ignored: true });
-      const text = String(msg.text || '').trim();
-      try {
-        if (/^\/stop\b/i.test(text)) {
-          await env.DB.prepare('DELETE FROM parent_telegram WHERE chat_id = ?').bind(chatId).run();
-          await say(env, chatId, 'You will not get messages from Lumen here any more. Open your child’s link again to start again.');
-          return json({ stopped: true });
-        }
-        const m = /^\/start(?:\s+(\S+))?/i.exec(text);
-        const studentId = m?.[1] ? await readCode(env, m[1]) : null;
-        if (!studentId) {
-          await say(env, chatId, 'Hello! To get your child’s results here, open the Telegram link from Lumen (in their results email, or from their teacher).');
-          return json({ help: true });
-        }
-        // The bot has no sign-in to ask Supabase with: the name was kept
-        // when the link was made (telegram_students).
-        const s = await env.DB.prepare('SELECT * FROM telegram_students WHERE student_id = ?').bind(studentId).first();
-        if (!s) {
-          await say(env, chatId, 'That link is not working any more. Ask the teacher for a new one.');
-          return json({ bad: true });
-        }
-        const name = [msg.from?.first_name, msg.from?.last_name].filter(Boolean).join(' ').slice(0, 120) || null;
-        await env.DB.prepare(`INSERT INTO parent_telegram (chat_id, student_id, teacher_id, name, created_at) VALUES (?, ?, ?, ?, ?)
-          ON CONFLICT (chat_id, student_id) DO UPDATE SET name = excluded.name`).bind(chatId, s.student_id, s.teacher_id, name, now()).run();
-        await say(env, chatId, `✅ Connected. You will get <b>${escTg(s.student_name)}</b>’s results and reports from ${escTg(s.space_name || 'Lumen')} here.\n\nSend /stop at any time to stop.`);
-        return json({ linked: true });
-      } catch (err) {
+      try { return json(await onMessage(env, msg)); }
+      catch (err) {
         console.error('telegram webhook:', err);
+        try { await say(env, chatId, 'حدث خطأ، حاول مرة أخرى بعد دقيقة.'); } catch (_) {}
         return json({ error: true });
       }
     }

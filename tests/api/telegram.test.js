@@ -11,10 +11,10 @@ describe('the Telegram messages', () => {
   it('names the weakest unit as the focus', () => {
     const t = weeklyText({ studentName: 'Sara', weekLabel: 'x', week: { tests: 2, average: 70 }, units: [
       { title: 'Cells', pct: 90, level: 'strong' }, { title: 'Genetics', pct: 55, level: 'weak' }] });
-    expect(t).toContain('Focus next week: <b>Genetics</b>');
+    expect(t).toContain('يحتاج تركيز الأسبوع القادم: <b>Genetics</b>');
   });
   it('lists the missed homework on the daily one', () => {
-    expect(dailyText({ studentName: 'S', dayLabel: 'Monday', tests: [], lessons: 0, homeworkDue: 1, homeworkDone: 0, missed: ['Sheet 3'] })).toContain('Not handed in: Sheet 3');
+    expect(dailyText({ studentName: 'S', dayLabel: 'Monday', tests: [], lessons: 0, homeworkDue: 1, homeworkDone: 0, missed: ['Sheet 3'] })).toContain('لم يتم تسليم: Sheet 3');
   });
   it('sends nothing and fails nothing when the bot cannot be reached', async () => {
     expect(await telegramSend([{ student_id: 'x', html: 'hi', key: 'k' }])).toBe(0);

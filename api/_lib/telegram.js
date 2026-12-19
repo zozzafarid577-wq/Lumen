@@ -41,38 +41,40 @@ export async function telegramSend(messages) {
 
 export const escTg = (s) => String(s ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
+// Parents read these in Arabic (Egyptian families). Test and unit titles
+// stay as the teacher wrote them.
 export function resultText({ student, test, shown, passed, passMark, space }) {
-  return `${passed ? '✅' : '📝'} <b>${escTg(student)}</b> finished <b>${escTg(test)}</b>\n`
-    + `Mark: <b>${escTg(shown)}</b> — ${passed ? 'passed' : 'did not pass'}${passMark != null ? ` (pass mark ${escTg(passMark)}%)` : ''}\n\n`
+  return `${passed ? '✅' : '📝'} <b>${escTg(student)}</b> أنهى/أنهت اختبار <b>${escTg(test)}</b>\n`
+    + `الدرجة: <b>${escTg(shown)}</b> — ${passed ? 'ناجح ✔️' : 'لم يصل لدرجة النجاح'}${passMark != null ? ` (درجة النجاح ${escTg(passMark)}%)` : ''}\n\n`
     + `<i>${escTg(space)} · Lumen</i>`;
 }
 
 const markOf = (t) => t.score != null && t.maxScore != null ? `${t.score}/${t.maxScore}` : t.pct != null ? `${t.pct}%` : '—';
 
 export function dailyText({ studentName, spaceName, dayLabel, tests, lessons, homeworkDue, homeworkDone, missed }) {
-  const lines = [`📅 <b>${escTg(studentName)}</b> — ${escTg(dayLabel)}`, ''];
-  if (tests.length) { lines.push('<b>Tests</b>'); tests.forEach(t => lines.push(`${t.passed ? '✅' : '❌'} ${escTg(t.title)}: ${escTg(markOf(t))}`)); lines.push(''); }
-  if (lessons) lines.push(`📖 Lessons finished: ${lessons}`);
-  if (homeworkDue) lines.push(`📝 Homework handed in: ${homeworkDone} of ${homeworkDue}`);
-  if (missed?.length) lines.push(`⚠️ Not handed in: ${missed.map(escTg).join(', ')}`);
+  const lines = [`📅 تقرير يوم ${escTg(dayLabel)}`, `الطالب: <b>${escTg(studentName)}</b>`, ''];
+  if (tests.length) { lines.push('<b>الاختبارات</b>'); tests.forEach(t => lines.push(`${t.passed ? '✅' : '❌'} ${escTg(t.title)}: <b>${escTg(markOf(t))}</b>`)); lines.push(''); }
+  if (lessons) lines.push(`📖 دروس تمت مذاكرتها: ${lessons}`);
+  if (homeworkDue) lines.push(`📝 الواجبات المسلّمة: ${homeworkDone} من ${homeworkDue}`);
+  if (missed?.length) lines.push(`⚠️ لم يتم تسليم: ${missed.map(escTg).join('، ')}`);
   lines.push('', `<i>${escTg(spaceName || 'Lumen')}</i>`);
   return lines.join('\n');
 }
 
 export function weeklyText({ studentName, spaceName, weekLabel, week, units }) {
-  const lines = [`📊 <b>${escTg(studentName)}</b> — week of ${escTg(weekLabel)}`, ''];
-  lines.push(`Tests: ${week.tests}${week.average != null ? ` · average ${week.average}%` : ''}`);
-  if (week.lessons) lines.push(`Lessons finished: ${week.lessons}`);
-  if (week.homeworkDue) lines.push(`Homework handed in: ${week.homeworkDone} of ${week.homeworkDue}`);
-  if (week.missed?.length) lines.push(`⚠️ Not handed in: ${week.missed.map(escTg).join(', ')}`);
+  const lines = [`📊 التقرير الأسبوعي (${escTg(weekLabel)})`, `الطالب: <b>${escTg(studentName)}</b>`, ''];
+  lines.push(`الاختبارات: ${week.tests}${week.average != null ? ` · المتوسط <b>${week.average}%</b>` : ''}`);
+  if (week.lessons) lines.push(`دروس تمت مذاكرتها: ${week.lessons}`);
+  if (week.homeworkDue) lines.push(`الواجبات المسلّمة: ${week.homeworkDone} من ${week.homeworkDue}`);
+  if (week.missed?.length) lines.push(`⚠️ لم يتم تسليم: ${week.missed.map(escTg).join('، ')}`);
   if (units?.length) {
     const icon = { strong: '🟢', getting: '🟡', weak: '🔴' };
-    lines.push('', '<b>By unit</b>');
+    lines.push('', '<b>المستوى في كل وحدة</b>');
     units.forEach(u => lines.push(`${icon[u.level] || '•'} ${escTg(u.title)}: ${u.pct}%`));
     const weakest = [...units].sort((a, b) => a.pct - b.pct)[0];
-    if (weakest && weakest.pct < 75) lines.push('', `Focus next week: <b>${escTg(weakest.title)}</b>`);
+    if (weakest && weakest.pct < 75) lines.push('', `يحتاج تركيز الأسبوع القادم: <b>${escTg(weakest.title)}</b>`);
   }
-  lines.push('', `<i>${escTg(spaceName || 'Lumen')}</i>`);
+  lines.push('', `🟢 ممتاز · 🟡 يتحسن · 🔴 يحتاج مراجعة`, `<i>${escTg(spaceName || 'Lumen')}</i>`);
   return lines.join('\n');
 }
 

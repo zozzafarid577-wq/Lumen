@@ -159,6 +159,8 @@ export function periodFor(space, student, from, until) {
 }
 
 const dayLabel = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+// The same day in Arabic, for the Telegram messages: «الخميس ١٨ ديسمبر».
+const arDay = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
 
 // Runs `jobs` a few at a time, stopping new ones once the budget is spent.
 async function inBatches(jobs, startedAt) {
@@ -247,7 +249,7 @@ async function sendDaily(space, student, { yesterday, dayFrom, dayUntil, to }) {
   const onTelegram = space.chats.has(student.id);
   if (onTelegram && !to) {
     await telegramSend([{ student_id: student.id, key: `tg-daily:${student.id}:${yesterday}`, html: dailyText({
-      studentName: student.full_name, spaceName: space.spaceName, dayLabel: dayLabel(yesterday), ...day,
+      studentName: student.full_name, spaceName: space.spaceName, dayLabel: arDay(yesterday), ...day,
     }) }]);
   }
   if (!to && !student.parent_email) return { kind: 'daily', student: student.full_name, sent: onTelegram, telegramOnly: true };
@@ -276,7 +278,7 @@ async function sendWeekly(space, student, { weekIso, weekDays, weekFrom, weekUnt
   };
   const onTelegram = space.chats.has(student.id);
   if (onTelegram && !to) {
-    await telegramSend([{ student_id: student.id, key: `tg-weekly:${student.id}:${weekIso}`, html: weeklyText(report) }]);
+    await telegramSend([{ student_id: student.id, key: `tg-weekly:${student.id}:${weekIso}`, html: weeklyText({ ...report, weekLabel: `${arDay(weekDays[0])} – ${arDay(weekDays[1])}` }) }]);
   }
   if (!to && !student.parent_email) return { kind: 'weekly', student: student.full_name, sent: onTelegram, telegramOnly: true };
   const mail = weeklyReport(report);
