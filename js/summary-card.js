@@ -18,6 +18,8 @@
     hw:    '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 11h6"/><path d="M9 15h4"/>',
     bulb:  '<path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>',
     tick:  '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    print: '<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
   };
 
   const css = `
@@ -30,6 +32,11 @@
   .sn-titles { flex: 1; min-width: 0; }
   .sn-title { font-family: 'Fredoka', 'Manrope', system-ui, sans-serif; font-weight: 600; font-size: 1.18rem; line-height: 1.3; color: var(--text); }
   .sn-meta { font-size: .8rem; color: var(--muted); margin-top: 3px; }
+  .sn-when { display: inline-flex; align-items: center; gap: 5px; font-size: .78rem; font-weight: 600; color: var(--primary); background: var(--primary-soft); border-radius: 999px; padding: 3px 10px 3px 8px; margin-top: 7px; }
+  .sn-when svg { width: 13px; height: 13px; stroke-width: 2.2; }
+  .sn-print { flex: none; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--card); color: var(--text); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; }
+  .sn-print:hover { border-color: var(--primary-line); color: var(--primary); }
+  .sn-print svg { width: 15px; height: 15px; }
   .sn-body { padding: 16px 18px 18px; }
   .sn-body > :first-child { margin-top: 0; }
   .sn-lead { margin: 0; font-size: 1rem; line-height: 1.65; color: var(--text-2); }
@@ -53,6 +60,7 @@
   .sn-rem div { font-weight: 600; line-height: 1.5; color: var(--text); }
   @media (max-width: 520px) {
     .sn-top { padding: 14px; gap: 10px; flex-wrap: wrap; }
+    .sn-print span { display: none; }
     .sn-badge { width: 34px; height: 34px; border-radius: 10px; }
     .sn-body { padding: 14px 14px 16px; }
     .sn-term { grid-template-columns: 1fr; gap: 2px; padding: 9px 12px; }
@@ -62,13 +70,49 @@
   [data-theme="dark"] .sn-hw svg { color: #F5D36B; }`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
+  // When the card was written, in full, so a printed copy still says it:
+  // «Sunday 20 December 2026 · 3:45 pm».
+  const whenOf = (iso) => {
+    const d = iso ? new Date(iso) : new Date();
+    return `${d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+  };
+
+  // Print / Save as PDF: the card alone on a clean A4 page, in a hidden
+  // frame, so the browser's print window (which also offers "Save as
+  // PDF") shows nothing else of the site.
+  const cards = new Map();
+  const VARS = ':root{--card:#fff;--bg:#F8F7FC;--border:#E6E3F0;--text:#1B1240;--text-2:#4A4466;--muted:#7E7896;--primary:#7B3FE4;--primary-soft:#F2ECFC;--primary-line:#DAC9F7;--sun-soft:#FFF6D6}';
+  window.printSummaryCard = function (key) {
+    const n = cards.get(key); if (!n) return;
+    const html = window.summaryCardHtml(n, { meta: n.__meta || '', print: false });
+    const doc = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escHtml(n.title || 'Summary')}</title>
+      <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+      <style>${VARS}${css}
+      body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;color:var(--text);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      .sn-card{border:none;margin:0}.sn-print{display:none}
+      .sn-brand{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;color:var(--muted);padding:0 20px 10px;border-bottom:2px solid var(--primary)}
+      .sn-brand b{font-family:Fredoka,sans-serif;font-size:1.3rem;color:var(--primary)}
+      @page{size:A4;margin:14mm}
+      .sn-h,.sn-term,.sn-pts li,.sn-ex,.sn-hw,.sn-rem{break-inside:avoid}</style></head>
+      <body><div class="sn-brand"><b>lumen</b><span>Summary notes</span></div>${html}</body></html>`;
+    const f = document.createElement('iframe');
+    f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+    document.body.appendChild(f);
+    f.contentDocument.open(); f.contentDocument.write(doc); f.contentDocument.close();
+    const go = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (_) {} setTimeout(() => f.remove(), 60_000); };
+    // Fonts first, so the printed title is not in a stand-in font.
+    (f.contentDocument.fonts?.ready || Promise.resolve()).then(() => setTimeout(go, 150));
+  };
+
   // Points from older cards may start with an emoji; the icons do that job now.
   const plain = (s) => String(s || '').replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, '');
 
   // `n` is a posted note (title, card, created_at…) or the draft being
   // edited. `extra` is HTML for the top-right corner (Hide / Delete).
-  window.summaryCardHtml = function (n, { meta = '', extra = '' } = {}) {
+  window.summaryCardHtml = function (n, { meta = '', extra = '', print = true } = {}) {
     const c = n.card || {};
+    const key = n.id || 'draft';
+    cards.set(key, { ...n, __meta: meta });
     const dir = 'dir="auto"';
     const head = (icon, label) => `<div class="sn-h">${svg(ICON[icon])}${label}</div>`;
     return `<div class="sn-card">
@@ -77,7 +121,9 @@
         <div class="sn-titles">
           <div class="sn-title" ${dir}>${escHtml(n.title || 'Lesson summary')}</div>
           ${meta ? `<div class="sn-meta">${meta}</div>` : ''}
+          <div class="sn-when">${svg(ICON.clock)}${escHtml(whenOf(n.created_at))}</div>
         </div>
+        ${print ? `<button type="button" class="sn-print" onclick="printSummaryCard('${escHtml(key)}')" title="Print, or save as PDF">${svg(ICON.print)}<span>Print / PDF</span></button>` : ''}
         ${extra}
       </div>
       <div class="sn-body">

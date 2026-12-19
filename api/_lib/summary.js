@@ -33,8 +33,9 @@ Rules:
 - Write for the students, simply and clearly, in the language the material is written in. Keep subject terms, formulas and names exactly as written.
 - Write the way a good teacher writes a revision sheet: clear, warm and exact. Plain words, complete sentences, no filler, no emojis, no exclamation marks.
 - The title is the lesson's topic in two to six words, in title case (e.g. "Cell Membrane Transport").
-- summary: two or three sentences that tell a student what the lesson was about and why it matters (about 40–60 words in all).
-- key_points: the main ideas in the order they were taught (usually 4–7). Each is one complete sentence of 8–20 words that makes sense on its own. Start with the idea itself ("Osmosis is…", "Active transport needs…"), not with "The teacher said" or "We learned".
+- Write only the content itself: the facts, rules and ideas a student needs to know. Never describe the lesson, the class or the teacher. No "This lesson covered", "In this lesson", "The teacher explained", "We learned", "Students will", "Today we" — state the knowledge directly.
+- summary: the core of the topic in two or three sentences of plain fact (about 40–60 words in all), e.g. "Substances cross the cell membrane by diffusion, osmosis or active transport. Only active transport uses energy from ATP."
+- key_points: the main facts in the order they were taught (usually 4–7). Each is one complete sentence of 8–20 words that makes sense on its own, starting with the idea itself ("Osmosis is…", "Active transport needs…").
 - key_terms: terms the lesson defined, each with a meaning of one short sentence (empty if none).
 - examples: worked examples or formulas worth remembering, written out (empty if none).
 - homework: what the teacher set, only if it is written in the material or the note (empty otherwise).
