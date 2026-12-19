@@ -72,6 +72,25 @@
   .unit-tests { padding: 9px 18px 3px; font-size: .7rem; font-weight: 700; text-transform: uppercase;
                 letter-spacing: .08em; color: var(--muted); border-top: 1px solid var(--border); }
   @media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
+  /* Courses as a gallery: tap one to open its units and lessons. */
+  .split.gallery, .split.course { grid-template-columns: 1fr; }
+  .split.gallery #course-side { display: none; }
+  .split.course #course-list { display: none; }
+  .course-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+  .course-tile { position: relative; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 18px; background: var(--card); overflow: hidden; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+  .course-tile.course-pick { padding: 0; gap: 0; align-items: stretch; border-radius: 18px; border-color: var(--border); }
+  .course-tile:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(60, 30, 120, .12); }
+  .course-tile .ct-art { height: 92px; display: grid; place-items: center; background: linear-gradient(135deg, var(--primary), #A57BF0); color: #fff; font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 2rem; letter-spacing: .02em; }
+  .course-tile:nth-child(3n+2) .ct-art { background: linear-gradient(135deg, #6B3FA0, #E07BB0); }
+  .course-tile:nth-child(3n+3) .ct-art { background: linear-gradient(135deg, #4B5BD6, #7BC4F0); }
+  .course-tile .ct-body { display: flex; align-items: center; gap: 8px; padding: 12px 14px; }
+  .course-tile .ct-title { font-weight: 700; font-size: .98rem; line-height: 1.25; }
+  .course-tile .ct-sub { font-size: .76rem; color: var(--muted); margin-top: 2px; }
+  .course-tile .drag-handle { position: absolute; top: 8px; left: 8px; color: #fff; opacity: .8; }
+  .course-tile.closed .ct-art { filter: grayscale(.7); opacity: .75; }
+  .course-new { display: grid; place-items: center; min-height: 150px; border: 2px dashed var(--border); border-radius: 18px; color: var(--primary); font-weight: 700; cursor: pointer; background: transparent; font: inherit; font-weight: 700; }
+  .course-new:hover { border-color: var(--primary-line); background: var(--primary-soft); }
+  @media (max-width: 520px) { .course-gallery { grid-template-columns: 1fr 1fr; gap: 10px; } .course-tile .ct-art { height: 72px; font-size: 1.6rem; } .course-tile .ct-body { padding: 10px; } .course-tile .ct-title { font-size: .88rem; } }
 </style>
 </head>
 <body>
@@ -95,15 +114,13 @@
   </header>
 
   <main class="content">
-    <div class="split">
+    <div class="split gallery" id="split">
 
-      <div class="card">
-        <div class="card-header"><span class="card-title">Courses</span></div>
-        <div class="card-body" style="padding:10px" id="course-list"></div>
-      </div>
+      <div id="course-list" class="course-gallery"><div class="skel" style="height:140px"></div></div>
 
-      <div id="course-pane">
-        <div class="card"><div class="card-body"><div class="skel" style="height:120px"></div></div></div>
+      <div id="course-side">
+        <button class="btn btn-ghost btn-sm" id="course-back" onclick="showGallery()" style="margin-bottom:12px">← All courses</button>
+        <div id="course-pane"></div>
       </div>
 
     </div>
@@ -257,6 +274,13 @@ let editing = { course: null, unit: null, lesson: null };
 })();
 
 // ── Courses ───────────────────────────────────────────────────────
+// The gallery of courses, or one course open (?course= in the address,
+// so a reload keeps it open).
+let view = 'gallery';
+function showGallery() {
+  history.replaceState(null, '', location.pathname);
+  loadCourses();
+}
 async function loadCourses(selectId) {
   const { data, error } = await sb.from('courses')
     // Newest-first is the tie-break, so a space that has never been
@@ -267,35 +291,44 @@ async function loadCourses(selectId) {
   courses = data || [];
 
   const list = document.getElementById('course-list');
-  if (!courses.length) {
-    list.innerHTML = '<p class="small muted" style="padding:14px">No courses yet.</p>';
-    document.getElementById('course-pane').innerHTML =
-      `<div class="card"><div class="card-body">${emptyState(
+  const split = document.getElementById('split');
+  const wanted = selectId || new URLSearchParams(location.search).get('course');
+  if (!courses.length || !wanted || !courses.some(c => c.id === wanted)) {
+    view = 'gallery'; split.className = 'split gallery';
+    if (!courses.length) {
+      list.style.display = 'block';
+      list.innerHTML = `<div class="card"><div class="card-body">${emptyState(
         'Start with a course',
         'A course holds units, units hold lessons, and lessons hold the recordings and sheets your students open.',
         '<button class="btn btn-primary btn-sm" onclick="editCourse()">Create a course</button>')}</div></div>`;
+      return;
+    }
+    list.style.display = '';
+    list.innerHTML = courses.map(c => `
+      <div class="course-tile course-pick${c.is_active ? '' : ' closed'}" data-id="${c.id}" onclick="selectCourse('${c.id}')">
+        ${gripHtml('course')}
+        <div class="ct-art">${escHtml(initials(c.title))}</div>
+        <div class="ct-body">
+          <div style="flex:1;min-width:0">
+            <div class="ct-title">${escHtml(c.title)}</div>
+            <div class="ct-sub">${c.is_active ? escHtml(c.subject || 'Open to students') : 'Closed to students'}</div>
+          </div>
+          <label class="switch" title="${c.is_active ? 'Open to students — tap to close' : 'Closed to students — tap to open'}" onclick="event.stopPropagation()"><input type="checkbox" ${c.is_active ? 'checked' : ''} onchange="toggleCourseActive('${c.id}', this)"><i></i></label>
+        </div>
+      </div>`).join('') + '<button type="button" class="course-new" onclick="editCourse()">+ New course</button>';
+    makeSortable(list, {
+      itemSelector: '.course-pick',
+      handleSelector: '.drag-handle[data-kind="course"]',
+      onReorder: (ids) => saveOrder('courses', ids, 'Courses reordered.'),
+    });
     return;
   }
 
-  currentCourseId = selectId || (courses.some(c => c.id === currentCourseId) ? currentCourseId : courses[0].id);
-
-  list.innerHTML = courses.map(c => `
-    <div class="course-pick${c.id === currentCourseId ? ' on' : ''}" data-id="${c.id}" onclick="selectCourse('${c.id}')">
-      ${gripHtml('course')}
-      <div class="ci">${escHtml(initials(c.title))}</div>
-      <div style="flex:1;min-width:0">
-        <div style="font-size:.83rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(c.title)}</div>
-        <div class="small muted">${escHtml(c.subject || '—')}</div>
-      </div>
-      <label class="switch" title="${c.is_active ? 'Open to students — tap to close' : 'Closed to students — tap to open'}" onclick="event.stopPropagation()"><input type="checkbox" ${c.is_active ? 'checked' : ''} onchange="toggleCourseActive('${c.id}', this)"><i></i></label>
-    </div>`).join('');
-
-  makeSortable(list, {
-    itemSelector: '.course-pick',
-    handleSelector: '.drag-handle[data-kind="course"]',
-    onReorder: (ids) => saveOrder('courses', ids, 'Courses reordered.'),
-  });
-
+  view = 'course'; split.className = 'split course';
+  currentCourseId = wanted;
+  if (new URLSearchParams(location.search).get('course') !== wanted) history.replaceState(null, '', '?course=' + encodeURIComponent(wanted));
+  document.getElementById('course-pane').innerHTML = '<div class="card"><div class="card-body"><div class="skel" style="height:120px"></div></div></div>';
+  window.scrollTo(0, 0);
   await loadUnits();
 }
 
@@ -326,7 +359,7 @@ async function saveOrder(table, ids, message) {
   if (failed) {
     showToast(friendlyError(failed.error.message), 'error');
     // Put the list back the way the database still has it.
-    await loadCourses(currentCourseId);
+    await loadCourses(view === 'course' ? currentCourseId : undefined);
     return;
   }
 

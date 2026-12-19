@@ -312,11 +312,18 @@ function closeSidebar() {
 
 // Mark the nav link for the page we are on, so every page does not have
 // to hard-code `class="active"` on a different item.
+// A link with ?mode= is the page in that mode (summaries: attendance
+// sheet or summary); data-also lists other pages that count as it.
 function markActiveNav() {
-  const here = location.pathname.replace(/\/index\.html$/, '/').replace(/\.html$/, '');
+  const strip = (p) => p.replace(/\/index\.html$/, '/').replace(/\.html$/, '');
+  const here = strip(location.pathname);
+  const mode = new URLSearchParams(location.search).get('mode') || 'report';
   document.querySelectorAll('.sidebar a.nav-item').forEach(a => {
-    const href = (a.getAttribute('href') || '').replace(/\/index\.html$/, '/').replace(/\.html$/, '');
-    if (href === here) a.classList.add('active');
+    const u = new URL(a.getAttribute('href') || '/', location.origin);
+    const want = u.searchParams.get('mode');
+    const on = !a.dataset.group && ((strip(u.pathname) === here && (!want || want === mode))
+      || (a.dataset.also || '').split(' ').includes(here));
+    a.classList.toggle('active', on);
   });
 }
 

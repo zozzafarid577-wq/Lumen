@@ -71,6 +71,19 @@
      are the first thing on the page and the rest follows whichever is
      pressed. */
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .pick-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .pick-row label { display: flex; flex-direction: column; gap: 4px; font-size: .78rem; font-weight: 700; color: var(--muted); }
+  .pick-row select { font-size: .95rem; font-weight: 600; color: var(--text); }
+  @media (max-width: 640px) {
+    .pick-row { grid-template-columns: 1fr; }
+    /* On a phone: the student, their marks, and the arrow. */
+    #rows > tr > td:nth-child(2), #rows > tr > td:nth-child(4), #rows > tr > td:nth-child(5), #rows > tr > td:nth-child(6),
+    table:has(> #rows) > thead th:nth-child(2), table:has(> #rows) > thead th:nth-child(4), table:has(> #rows) > thead th:nth-child(5), table:has(> #rows) > thead th:nth-child(6) { display: none; }
+    #week-rows > tr > td:nth-child(2), table:has(> #week-rows) > thead th:nth-child(2) { display: none; }
+    #rows > tr > td:first-child .small.muted { display: none; }
+    .card-header .row { width: 100%; }
+    .card-header .row .form-input, .card-header .row .form-select { max-width: none !important; flex: 1; }
+  }
   .chip {
     display: inline-flex; align-items: baseline; gap: 7px; cursor: pointer;
     padding: 8px 14px; border-radius: 9999px; font-size: .82rem; font-weight: 600;
@@ -137,38 +150,14 @@
 
   <main class="content">
 
-    <div class="course-tabs no-print" id="course-tabs"></div>
-
-    <div class="stats-grid no-print">
-      <div class="stat-card">
-        <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
-        <div class="stat-n" id="s-avg">—</div>
-        <div class="stat-l">Class marks</div>
-        <div class="stat-hint">Everyone's best attempts, added up</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
-        <div class="stat-n" id="s-pass">—</div>
-        <div class="stat-l">Passing</div>
-        <div class="stat-hint">Students at or above the pass mark</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg></div>
-        <div class="stat-n" id="s-risk">—</div>
-        <div class="stat-l">Need attention</div>
-        <div class="stat-hint">Under 50%, or nothing done</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
-        <div class="stat-n" id="s-lessons">—</div>
-        <div class="stat-l">Lessons watched</div>
-        <div class="stat-hint">Marked done by students</div>
-      </div>
+    <!-- Two dropdowns: easier on a phone than rows of tabs and chips. -->
+    <div class="pick-row no-print">
+      <label><span>Course</span><select class="form-select" id="course-pick" onchange="pickCourse(this.value)"></select></label>
+      <label><span>Group</span><select class="form-select" id="group-pick" onchange="pickGroup(this.value || null)"></select></label>
     </div>
 
     <!-- One chip per class. A teacher thinks in groups — "how did
          Sunday do?" — not in a single list of everybody they teach. -->
-    <div class="chips no-print" id="group-chips"></div>
 
     <!-- ── THIS WEEK ─────────────────────────────────────────────
          A sheet for one week and one group, made to be printed and
@@ -418,20 +407,13 @@ function summarise() {
     };
   });
 
-  const withMarks = summary.filter(s => s.avg != null);
-  // The class's best attempts added up as marks, like each student's.
-  const classTotal = bestTotals(summary.flatMap(s => s.attempts.map(a => ({ ...a, test_id: s.id + ':' + a.test_id }))));
-  setStat('s-avg', classTotal ? marks(classTotal.score, classTotal.max) : null);
-  setStat('s-pass', summary.filter(s => s.avg != null && s.avg >= 60).length);
-  setStat('s-risk', summary.filter(s => s.avg == null || s.avg < 50).length);
-  setStat('s-lessons', summary.reduce((t, s) => t + s.lessons, 0));
 
   render();
 }
 
 function drawCourses() {
-  document.getElementById('course-tabs').innerHTML = courses.map(c =>
-    `<button class="course-tab${c.id === pickedCourse ? ' on' : ''}" onclick="pickCourse('${c.id}')">${escHtml(c.title)}</button>`).join('');
+  document.getElementById('course-pick').innerHTML = courses.map(c =>
+    `<option value="${c.id}"${c.id === pickedCourse ? ' selected' : ''}>${escHtml(c.title)}</option>`).join('');
 }
 
 function pickCourse(id) {
@@ -495,20 +477,12 @@ function toggleStudent(id) {
 
 // ── The classes, as chips ─────────────────────────────────────────
 function drawChips() {
-  const host = document.getElementById('group-chips');
   const count = (id) => summary.filter(s =>
     (enrolmentsBy.get(s.id) || []).some(e => e.group_id === id)).length;
-
-  const chip = (id, name, when, n) => `
-    <button class="chip${pickedGroup === id ? ' on' : ''}" onclick="pickGroup(${id ? `'${id}'` : 'null'})">
-      <span>${escHtml(name)}</span>
-      ${when ? `<span class="when">${escHtml(when)}</span>` : ''}
-      <span class="n">${n}</span>
-    </button>`;
-
-  host.innerHTML = chip(null, 'All students', '', summary.length)
+  const opt = (id, name, n) => `<option value="${id || ''}"${pickedGroup === id ? ' selected' : ''}>${escHtml(name)} (${n})</option>`;
+  document.getElementById('group-pick').innerHTML = opt(null, 'All students', summary.length)
     + groups.filter(g => g.course_id === pickedCourse && count(g.id))
-      .map(g => chip(g.id, g.name, groupWhen(g), count(g.id))).join('');
+      .map(g => opt(g.id, g.name + (groupWhen(g) ? ' · ' + groupWhen(g) : ''), count(g.id))).join('');
 }
 
 function pickGroup(id) {

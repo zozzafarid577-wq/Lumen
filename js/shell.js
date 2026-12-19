@@ -41,18 +41,17 @@ const NAVS = {
     { href: '/teacher/students.html',       icon: 'students',  label: 'Students' },
     { href: '/teacher/messages.html',       icon: 'chat',      label: 'Messages' },
     { href: '/teacher/meetings.html',       icon: 'video',     label: 'Live classes' },
-    { href: '/teacher/progress.html',       icon: 'chart',     label: 'Progress' },
-    { href: '/teacher/results.html',        icon: 'award',     label: 'Test results' },
-    { href: '/teacher/marks.html',          icon: 'tests',     label: 'In-class marks' },
+    // Class management: the attendance sheet, the summary and progress
+    // (with test results and in-class marks as tabs inside it).
+    { href: '/teacher/summaries.html?mode=report', icon: 'notes', label: 'Class management' },
+    { href: '/teacher/summaries.html?mode=report', icon: 'tasks', label: 'Attendance sheet', sub: true },
+    { href: '/teacher/summaries.html?mode=summary', icon: 'notes', label: 'Summary', sub: true },
+    { href: '/teacher/progress.html',       icon: 'chart',     label: 'Progress', sub: true, also: ['/teacher/results', '/teacher/marks'] },
     { section: 'Content' },
     { href: '/teacher/courses.html',        icon: 'courses',   label: 'Courses & lessons' },
     { href: '/teacher/question-bank.html',  icon: 'bank',      label: 'Question bank' },
     { href: '/teacher/tests.html',          icon: 'tests',     label: 'Tests' },
-    { href: '/teacher/flashcards.html',     icon: 'cards',     label: 'Flashcards' },
     { href: '/teacher/assignments.html',    icon: 'tasks',     label: 'Assignments' },
-    { href: '/teacher/announcements.html',  icon: 'bell',      label: 'Announcements' },
-    { href: '/teacher/summaries.html',      icon: 'notes',     label: 'Summary notes' },
-    { href: '/portal/courses.html?preview=1', icon: 'students', label: 'View as student' },
     { section: 'Your space' },
     { href: '/teacher/team.html',           icon: 'team',      label: 'Assistants', teacherOnly: true },
     { href: '/teacher/settings.html',       icon: 'cog',       label: 'Settings' },
@@ -114,6 +113,7 @@ function renderShell(which, profile, { title } = {}) {
   // page that will not load is exactly the page they are stuck on.
   if (which === 'student' && !profile.preview) mountHelper(profile);
   if (profile.preview) mountPreviewBanner();
+  if (which === 'teacher' && !profile.preview) { mountStudentView(); mountPageTabs(); }
   // The bell, the unread count on Messages, and phone pop-ups.
   if (which !== 'admin' && !profile.preview) mountBell(which, profile);
   if (which === 'teacher' && profile.role === 'teacher' && !profile.preview) mountSpaceSwitcher(profile);
@@ -386,7 +386,7 @@ function sidebarHtml(which, profile) {
 
   const nav = items.map(i => i.section
     ? `<div class="nav-section">${escHtml(i.section)}</div>`
-    : `<a href="${i.href}" class="nav-item">
+    : `<a href="${i.href}" class="nav-item${i.sub ? ' nav-sub' : ''}"${i.also ? ` data-also="${i.also.join(' ')}"` : ''}${i.label === 'Class management' ? ' data-group="class"' : ''}>
          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${ICON[i.icon] || ''}</svg>${escHtml(i.label)}
        </a>`).join('');
 
@@ -496,6 +496,73 @@ function setStat(id, value, suffix = '') {
 // run migration v17 has no messages table and no lesson dates, and the
 // rest of the bell still works without them.
 // ─────────────────────────────────────────────────────────────────
+
+// ── Tabs across the top of pages that belong together ─────────────
+// Class management (attendance sheet, summary, progress), and inside
+// Progress its test results and in-class marks. A page may listen for
+// 'lumen:tab' to switch without reloading (teacher/summaries.html).
+const PAGE_TABS = [
+  [['Attendance sheet', '/teacher/summaries.html?mode=report'], ['Summary', '/teacher/summaries.html?mode=summary'], ['Progress', '/teacher/progress.html', ['/teacher/results', '/teacher/marks']]],
+  [['Progress', '/teacher/progress.html'], ['Test results', '/teacher/results.html'], ['In-class marks', '/teacher/marks.html']],
+];
+function tabIsHere(href, also = []) {
+  const u = new URL(href, location.origin);
+  const strip = (p) => p.replace(/\/index\.html$/, '/').replace(/\.html$/, '');
+  const here = strip(location.pathname);
+  if (also.includes(here)) return true;
+  if (strip(u.pathname) !== here) return false;
+  const want = u.searchParams.get('mode');
+  return !want || want === (new URLSearchParams(location.search).get('mode') || 'report');
+}
+function mountPageTabs() {
+  const host = document.querySelector('.content');
+  if (!host || document.getElementById('page-tabs')) return;
+  const strips = PAGE_TABS.filter(g => g.some(([, h, a]) => tabIsHere(h, a)));
+  if (!strips.length) return;
+  if (!document.getElementById('page-tabs-css')) {
+    const st = document.createElement('style'); st.id = 'page-tabs-css';
+    st.textContent = `.page-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 0 16px; padding-bottom: 2px; }
+    .page-tabs::-webkit-scrollbar { display: none; }
+    .page-tabs a { flex: none; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--text-2); font-weight: 600; font-size: .88rem; text-decoration: none; white-space: nowrap; }
+    .page-tabs a.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .page-tabs.sub a { padding: 6px 13px; font-size: .82rem; background: transparent; }
+    .page-tabs.sub a.on { background: var(--primary-soft); border-color: var(--primary-line); color: var(--primary); }`;
+    document.head.appendChild(st);
+  }
+  const wrap = document.createElement('div'); wrap.id = 'page-tabs';
+  wrap.innerHTML = strips.map((g, n) => `<nav class="page-tabs${n ? ' sub' : ''}">${g.map(([label, h, a]) =>
+    `<a href="${h}" class="${tabIsHere(h, n ? [] : a) ? 'on' : ''}">${escHtml(label)}</a>`).join('')}</nav>`).join('');
+  wrap.addEventListener('click', (e) => {
+    const a = e.target.closest('a'); if (!a) return;
+    const u = new URL(a.href);
+    if (u.pathname !== location.pathname) return;
+    e.preventDefault();
+    history.replaceState(null, '', u.pathname + u.search);
+    wrap.querySelectorAll('a').forEach(x => x.classList.toggle('on', x === a || (x.href === a.href)));
+    markActiveNav();
+    document.dispatchEvent(new CustomEvent('lumen:tab', { detail: u.searchParams.get('mode') }));
+  });
+  host.insertBefore(wrap, host.firstChild);
+}
+
+// "View as student" beside the bell.
+function mountStudentView() {
+  const bar = document.querySelector('.topbar');
+  if (!bar || document.getElementById('student-view')) return;
+  let right = bar.querySelector('.topbar-right');
+  if (!right) { right = document.createElement('div'); right.className = 'topbar-right'; bar.appendChild(right); }
+  const a = document.createElement('a');
+  a.id = 'student-view'; a.href = '/portal/courses.html?preview=1'; a.className = 'btn btn-ghost btn-sm';
+  a.style.cssText = 'display:inline-flex;align-items:center;gap:6px;white-space:nowrap';
+  a.title = 'View as student';
+  a.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="sv-label">View as student</span>`;
+  right.appendChild(a);
+  if (!document.getElementById('sv-css')) {
+    const st = document.createElement('style'); st.id = 'sv-css';
+    st.textContent = '@media (max-width: 640px) { #student-view .sv-label { display: none; } } .nav-item.nav-sub { padding-left: 42px; font-size: .86rem; } .nav-item.nav-sub svg { width: 15px; height: 15px; }';
+    document.head.appendChild(st);
+  }
+}
 
 const BELL = { which: null, me: null, items: [], unread: 0, open: false, timer: null };
 const DAY_MS = 864e5;

@@ -13,7 +13,7 @@
 
   gtag('config', 'G-EXZJJ6E73E');
 </script>
-<title>Summary notes | Lumen</title>
+<title>Class management | Lumen</title>
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -50,21 +50,17 @@
       <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Menu">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
       </button>
-      <span class="page-title">Summary notes</span>
+      <span class="page-title">Class management</span>
     </div>
   </header>
 
   <main class="content" style="max-width:880px">
     <div class="card" id="new-card" style="margin-bottom:20px">
       <div class="card-header">
-        <span class="card-title">New card</span>
+        <span class="card-title" id="new-title">New attendance sheet</span>
         <span class="small muted" id="mode-note">Classwork, homework, exam and absent, from a picture</span>
       </div>
       <div class="card-body">
-        <div class="sn-tabs" style="margin-bottom:16px">
-          <button class="btn btn-sm btn-primary" id="m-report" onclick="setMode('report')">Attendance sheet</button>
-          <button class="btn btn-sm btn-ghost" id="m-summary" onclick="setMode('summary')">Summary</button>
-        </div>
         <div class="alert alert-error" id="sn-alert" style="display:none;margin-bottom:16px"></div>
         <div class="form-group" id="group-pick">
           <label class="form-label">1. Which group?</label>
@@ -168,7 +164,9 @@ let draft = null;      // { title, card }
 (async () => {
   me = await requireAuth(['teacher', 'assistant'], { perm: 'announcements' });
   if (!me) return;
-  renderShell('teacher', me, { title: 'Summary notes' });
+  renderShell('teacher', me, { title: 'Class management' });
+  setMode(new URLSearchParams(location.search).get('mode') === 'summary' ? 'summary' : 'report');
+  document.addEventListener('lumen:tab', (e) => setMode(e.detail === 'summary' ? 'summary' : 'report'));
   await Promise.all([loadGroups(), loadNotes()]);
 })();
 
@@ -276,8 +274,7 @@ function setMode(m) {
   mode = m; hideAlert();
   $('step-report').hidden = m !== 'report';
   $('step-pick').hidden = m !== 'summary'; $('step-edit').hidden = true; $('group-pick').hidden = false;
-  $('m-report').className = 'btn btn-sm ' + (m === 'report' ? 'btn-primary' : 'btn-ghost');
-  $('m-summary').className = 'btn btn-sm ' + (m === 'summary' ? 'btn-primary' : 'btn-ghost');
+  $('new-title').textContent = m === 'report' ? 'New attendance sheet' : 'New summary';
   $('mode-note').textContent = m === 'report' ? 'Classwork, homework, exam and absent, from a picture' : 'The lesson content, from a picture';
 }
 function heading() {
