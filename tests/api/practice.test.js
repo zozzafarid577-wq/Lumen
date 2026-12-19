@@ -140,9 +140,9 @@ describe('handing out practice questions', () => {
   });
 
   it('caps how many come back at once', async () => {
-    world({ bank: Array.from({ length: 80 }, (_, i) => ({ ...BANK[0], id: 'q-' + i })) });
+    world({ bank: Array.from({ length: 400 }, (_, i) => ({ ...BANK[0], id: 'q-' + i })) });
     const res = await call({ module_id: UNIT, count: 500 });
-    expect(res.body.questions).toHaveLength(30);
+    expect(res.body.questions).toHaveLength(300);
   });
 });
 

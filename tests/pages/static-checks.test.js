@@ -235,6 +235,7 @@ describe('vercel.json', () => {
         join(ROOT, dest),                                   // exactly as written
         join(ROOT, `${dest}.html`),                         // what cleanUrls resolves
         join(ROOT, dest, 'index.html'),                     // a directory
+        join(ROOT, `${dest}.js`),                           // a function (/api/…)
       ];
       expect(candidates.some(existsSync), `${r.source} → ${r.destination}`).toBe(true);
     }

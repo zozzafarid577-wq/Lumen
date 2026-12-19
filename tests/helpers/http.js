@@ -17,6 +17,7 @@ export function makeRes() {
     setHeader(k, v) { this.headers[k] = v; return this; },
     status(code) { this.statusCode = code; return this; },
     json(payload) { this.body = payload; this.ended = true; return this; },
+    send(payload) { this.body = payload; this.ended = true; return this; },
     end() { this.ended = true; return this; },
   };
 }

@@ -97,7 +97,9 @@ describe('homework', () => {
   });
 });
 
-describe('the morning run', () => {
+describe('the evening run (9 pm Cairo, the night before class)', () => {
+  // Friday 9 pm in Cairo; a Saturday group's class is tomorrow.
+  const FRIDAY_9PM = new Date('2026-10-09T19:00:00Z');
   it('uses a key of its own for the day of the class', async () => {
     configureSupabaseMock({
       results: {
@@ -105,32 +107,31 @@ describe('the morning run', () => {
         'notify_log.insert': { data: null, error: { message: 'duplicate key' } },
       },
     });
-    await runGroupReports(new Date('2026-10-10T05:00:00Z'));
+    await runGroupReports(FRIDAY_9PM);
     expect(getSupabaseCalls('notify_log.insert')[0]).toMatchObject({ payload: { key: `group-report-day:${GROUP.id}:2026-10-10` } });
   });
 
-  it('sends nothing twice for the same group and day', async () => {
+  it('sends nothing twice for the same group and class', async () => {
     configureSupabaseMock({
       results: {
         'groups.select': { data: [{ ...GROUP, days: [6] }], error: null },
-        // The key is already there: this morning's report went out.
+        // The key is already there: this class's report went out.
         'notify_log.insert': { data: null, error: { message: 'duplicate key' } },
       },
     });
-    // Saturday in Cairo, and the group meets on Saturdays: today.
-    const out = await runGroupReports(new Date('2026-10-10T05:00:00Z'));
+    const out = await runGroupReports(FRIDAY_9PM);
     expect(out).toEqual({ groups: 1, sent: 0 });
     expect(getSupabaseCalls('enrollments.select')).toHaveLength(0);
   });
 
-  it('only looks at groups that meet today', async () => {
+  it('only looks at groups that meet tomorrow', async () => {
     configureSupabaseMock({
       results: {
-        // Sunday: tomorrow, which is the next morning's email, not this one.
-        'groups.select': { data: [{ ...GROUP, days: [0] }], error: null },
+        // Friday's own class has been and gone; Sunday's is two days off.
+        'groups.select': { data: [{ ...GROUP, days: [5, 0] }], error: null },
       },
     });
-    const out = await runGroupReports(new Date('2026-10-10T05:00:00Z'));
+    const out = await runGroupReports(FRIDAY_9PM);
     expect(out).toEqual({ groups: 0, sent: 0 });
   });
 });
@@ -167,13 +168,18 @@ describe('who gets a group’s report', () => {
     process.env.BREVO_API_KEY = ''; // no mail provider in tests: the attempt is reported, not made
     configureSupabaseMock({
       results: {
-        'groups.select': { data: { ...GROUP, teacher_name: 'Ms. Abeer', teacher_email: 'abeer@example.com' }, error: null },
+        // The group itself (by id), then every group row for the address list.
+        'groups.select': (call) => {
+          const row = { ...GROUP, teacher_name: 'Ms. Abeer', teacher_email: 'abeer@example.com' };
+          return { data: call.filters?.id ? row : [row], error: null };
+        },
         'enrollments.select': { data: [], error: null },
       },
     });
     const out = await sendGroupReportNow('g-1', 'teacher-1');
     expect(out.sent.map(x => x.to)).toEqual(['abeer@example.com']);
-    expect(getSupabaseCalls('profiles.select')).toHaveLength(0);
+    // Assistants ticked for emails are looked up; the login account is not.
+    expect(getSupabaseCalls('profiles.select').every(c => c.filters.role === 'assistant')).toBe(true);
   });
 });
 
@@ -183,7 +189,11 @@ describe('teacher and assistants', () => {
     process.env.BREVO_API_KEY = '';
     configureSupabaseMock({
       results: {
-        'groups.select': { data: { ...GROUP, teacher_name: 'Ms. Abeer', teacher_email: 'abeer@example.com, helper@example.com' }, error: null },
+        // The group itself (by id), then every group row for the address list.
+        'groups.select': (call) => {
+          const row = { ...GROUP, teacher_name: 'Ms. Abeer', teacher_email: 'abeer@example.com, helper@example.com' };
+          return { data: call.filters?.id ? row : [row], error: null };
+        },
         'enrollments.select': { data: [], error: null },
       },
     });

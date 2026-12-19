@@ -95,6 +95,8 @@ class QueryBuilder {
   neq(col, val) { this.call.filters['neq:' + col] = val; return this; }
   in(col, vals) { this.call.filters['in:' + col] = vals; return this; }
   is(col, val)  { this.call.filters['is:' + col] = val; return this; }
+  contains(col, val) { this.call.filters['contains:' + col] = val; return this; }
+  overlaps(col, val) { this.call.filters['overlaps:' + col] = val; return this; }
   not(col, op, val) { this.call.filters[`not:${col}:${op}`] = val; return this; }
   gt(col, val)  { this.call.filters['gt:' + col] = val; return this; }
   gte(col, val) { this.call.filters['gte:' + col] = val; return this; }

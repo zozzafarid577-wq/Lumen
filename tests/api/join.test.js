@@ -106,7 +106,7 @@ describe('what the link shows before anything is typed', () => {
     // stranger until they register.
     // The teacher's name and brand are what the page is dressed in.
     expect(Object.keys(res.body).sort()).toEqual(['brand', 'course_title', 'group', 'space_name', 'teacher_name']);
-    expect(Object.keys(res.body.brand).sort()).toEqual(['logo_url', 'primary', 'theme']);
+    expect(Object.keys(res.body.brand).sort()).toEqual(['cover_url', 'favicon_url', 'logo_url', 'primary', 'share_image_url', 'theme']);
     expect(JSON.stringify(res.body)).not.toContain(TEACHER_ID);
   });
 
@@ -558,9 +558,10 @@ describe('what a stranger can put in a query', () => {
 });
 
 describe('the method', () => {
-  it('is POST only', async () => {
+  // GET is the invite page itself (/join/… is rewritten to it).
+  it('takes GET and POST only', async () => {
     const res = makeRes();
-    await handler(makeReq({ method: 'GET', token: null }), res);
+    await handler(makeReq({ method: 'PUT', token: null }), res);
     expect(res.statusCode).toBe(405);
   });
 });
