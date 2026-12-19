@@ -244,7 +244,7 @@ async function sendDaily(space, student, { yesterday, dayFrom, dayUntil, to }) {
   if (!day.tests.length && !day.lessons && !day.missed.length) return { kind: 'daily', quiet: true };
   const mail = dailyEvaluation({
     studentName: student.full_name, spaceName: space.spaceName, teacherEmail: space.teacherEmail,
-    dayLabel: arDay(yesterday), ...day,
+    dayLabel: dayLabel(yesterday), ...day,
   });
   const onTelegram = space.chats.has(student.id);
   if (onTelegram && !to) {
@@ -268,7 +268,7 @@ async function sendWeekly(space, student, { weekIso, weekDays, weekFrom, weekUnt
   const marks = week.tests.filter(t => t.pct != null);
   const report = {
     studentName: student.full_name, spaceName: space.spaceName, teacherEmail: space.teacherEmail,
-    weekLabel: `${arDay(weekDays[0])} – ${arDay(weekDays[1])}`,
+    weekLabel: `${dayLabel(weekDays[0])} – ${dayLabel(weekDays[1])}`,
     week: {
       tests: week.tests.length,
       average: marks.length ? Math.round(marks.reduce((t, x) => t + x.pct, 0) / marks.length) : null,
@@ -278,7 +278,7 @@ async function sendWeekly(space, student, { weekIso, weekDays, weekFrom, weekUnt
   };
   const onTelegram = space.chats.has(student.id);
   if (onTelegram && !to) {
-    await telegramSend([{ student_id: student.id, key: `tg-weekly:${student.id}:${weekIso}`, html: weeklyText(report) }]);
+    await telegramSend([{ student_id: student.id, key: `tg-weekly:${student.id}:${weekIso}`, html: weeklyText({ ...report, weekLabel: `${arDay(weekDays[0])} – ${arDay(weekDays[1])}` }) }]);
   }
   if (!to && !student.parent_email) return { kind: 'weekly', student: student.full_name, sent: onTelegram, telegramOnly: true };
   const mail = weeklyReport(report);

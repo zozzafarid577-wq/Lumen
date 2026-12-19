@@ -67,7 +67,7 @@ export default handler(async (req, res) => {
   const telegramLink = await ownLink((req.headers?.authorization || '').replace(/^Bearer\s+/i, ''));
   const mail = await sendEmail({
     to,
-    subject: `نتيجة ${student.full_name} — ${test?.title || 'اختبار'} — ${shown}`,
+    subject: `${student.full_name} — ${test?.title || 'test'} — ${shown}`,
     html: resultEmail({
       student: student.full_name,
       test: test?.title || 'a test',
@@ -98,31 +98,31 @@ export default handler(async (req, res) => {
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 export function resultEmail({ student, test, shown, score, maxScore, passed, passMark, space, when, telegramLink = null }) {
-  // In Arabic, right to left: it goes to the parent.
   const colour = passed ? '#147A57' : '#C62F45';
-  const date = when ? new Date(when).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Cairo' }) : '';
+  const date = when ? new Date(when).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   return `<!DOCTYPE html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"></head><body style="margin:0;padding:0;background:#FDF6F7">
+<html><body style="margin:0;padding:0;background:#FDF6F7">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FDF6F7;padding:32px 16px">
     <tr><td align="center">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" dir="rtl" style="max-width:520px;background:#ffffff;border:1px solid #EDDDE6;border-radius:18px;padding:34px;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
-        <tr><td style="text-align:right;direction:rtl">
-          <div style="font-size:12px;font-weight:700;color:#A2509F">${esc(space)}</div>
-          <h1 style="margin:10px 0 6px;font-size:21px;line-height:1.4;color:#1B1519">نتيجة ${esc(student)}</h1>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid #EDDDE6;border-radius:18px;padding:34px;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
+        <tr><td>
+          <div style="font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#A2509F">${esc(space)}</div>
+          <h1 style="margin:10px 0 6px;font-size:21px;color:#1B1519">${esc(student)}'s result</h1>
           <p style="margin:0 0 22px;color:#8B8089;font-size:14px">${esc(test)}${date ? ` · ${esc(date)}` : ''}</p>
 
           <div style="text-align:center;background:#FAF8FA;border:1px solid #EDDDE6;border-radius:14px;padding:22px">
-            <div style="font-size:42px;font-weight:800;line-height:1;color:${colour}" dir="ltr">${esc(shown)}</div>
+            <div style="font-size:42px;font-weight:800;line-height:1;color:${colour}">${esc(shown)}</div>
             <div style="margin-top:8px;font-size:14px;color:#554C53">
-              ${passed ? 'ناجح ✅' : 'لم يصل لدرجة النجاح'}${passMark != null ? ` (درجة النجاح ${esc(passMark)}%)` : ''}
+              ${passed ? 'Passed' : 'Did not pass'}${passMark != null ? ` (pass mark ${esc(passMark)}%)` : ''}
             </div>
           </div>
 
-          <p style="margin:22px 0 0;color:#554C53;font-size:14px;line-height:1.8">
-            هذه رسالة تلقائية تُرسل عند انتهاء الطالب من الاختبار. للتواصل بشأن النتيجة يرجى الرد على المدرّس مباشرة.
+          <p style="margin:22px 0 0;color:#554C53;font-size:14px;line-height:1.6">
+            This is an automatic message sent when a test is finished. Please reply to your
+            teacher directly if you would like to talk about it.
           </p>${telegramLink ? `
-          <p style="margin:14px 0 0;font-size:14px;line-height:1.8">
-            <a href="${esc(telegramLink)}" style="color:#229ED9;font-weight:700">تابع نتائج ${esc(student)} على تيليجرام</a> — مجانًا، اضغط «Start» مرة واحدة.
+          <p style="margin:14px 0 0;font-size:14px;line-height:1.6">
+            <a href="${esc(telegramLink)}" style="color:#229ED9;font-weight:700">Get ${esc(student)}'s results on Telegram</a> — free, press Start once.
           </p>` : ''}
         </td></tr>
       </table>

@@ -88,7 +88,7 @@ describe('the emails', () => {
       week: { tests: 3, average: 72, lessons: 4, homeworkDue: 0, homeworkDone: 0, missed: [] },
       units: [{ title: 'Ecology', pct: 88, level: 'strong' }, { title: 'Genetics', pct: 48, level: 'weak' }] });
     expect(mail.html.indexOf('Genetics')).toBeLessThan(mail.html.indexOf('Ecology'));
-    expect(mail.html).toMatch(/يحتاج تركيز الأسبوع القادم:<\/strong> Genetics/);
-    expect(mail.html).toContain('يحتاج مراجعة');
+    expect(mail.html).toMatch(/Focus for next week:<\/strong> Genetics/);
+    expect(mail.html).toContain('محتاج تركيز');
   });
 });

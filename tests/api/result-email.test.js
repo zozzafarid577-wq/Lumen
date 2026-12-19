@@ -60,7 +60,7 @@ describe('emailing a result to a parent', () => {
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({ sent: true });
     expect(sent[0].to).toBe('parent@example.com');
-    expect(sent[0].subject).toBe('نتيجة Sara Farid — Unit 1 quiz — 41/50');
+    expect(sent[0].subject).toBe('Sara Farid — Unit 1 quiz — 41/50');
     expect(sent[0].html).toMatch(/41\/50/);
   });
 
