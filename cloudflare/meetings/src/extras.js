@@ -387,5 +387,44 @@ export function extras({ HttpError, json, whoIs, supa, isStaff, bearer, checkPla
     throw new HttpError(404, 'Not found.');
   }
 
-  return { notesRoute, telegramRoute, linkCode, readCode };
+  // ── Signing in with a phone number ──────────────────────────────
+  // POST /login/phone { phone, password } → { email } when both are right
+  // for an active student (the database checks the password:
+  // supabase-migration-v28.sql), so the page can sign in by email as it
+  // always has. Wrong number and wrong password get the same answer, and
+  // each number and each address may try only so often.
+  const TRIES = { phone: 8, ip: 30, minutes: 15 };
+  async function loginRoute(req, env, parts) {
+    if (parts[1] !== 'phone' || req.method !== 'POST') throw new HttpError(404, 'Not found.');
+    const body = await req.json().catch(() => ({}));
+    const k = String(body.phone || '').replace(/\D/g, '').slice(-10);
+    const password = String(body.password || '');
+    if (k.length < 9 || !password || password.length > 200) throw new HttpError(400, 'Type your phone number and password.');
+    const ip = req.headers.get('CF-Connecting-IP') || 'unknown';
+    const since = Date.now() - TRIES.minutes * 60_000;
+    await env.DB.prepare('DELETE FROM login_tries WHERE at < ?').bind(since).run();
+    const count = async (key) => (await env.DB.prepare('SELECT COUNT(*) AS n FROM login_tries WHERE key = ? AND at >= ?').bind(key, since).first())?.n || 0;
+    if (await count('phone:' + k) >= TRIES.phone || await count('ip:' + ip) >= TRIES.ip) {
+      throw new HttpError(429, 'Too many tries. Wait 15 minutes, or sign in with your email.');
+    }
+    const key = String(env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+    if (!key) throw new HttpError(503, 'Signing in with a phone number is not switched on yet. Use your email.');
+    const headers = { 'Content-Type': 'application/json', apikey: key, ...(key.startsWith('sb_') ? {} : { Authorization: `Bearer ${key}` }) };
+    const r = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/login_email_for_phone`, {
+      method: 'POST', headers, body: JSON.stringify({ p_phone: k, p_password: password }),
+    });
+    if (!r.ok) {
+      console.warn('phone login', r.status);
+      throw new HttpError(503, 'Signing in with a phone number is not switched on yet. Use your email.');
+    }
+    const email = await r.json();
+    if (typeof email === 'string' && email) return json({ email });
+    await env.DB.batch([
+      env.DB.prepare('INSERT INTO login_tries (key, at) VALUES (?, ?)').bind('phone:' + k, Date.now()),
+      env.DB.prepare('INSERT INTO login_tries (key, at) VALUES (?, ?)').bind('ip:' + ip, Date.now()),
+    ]);
+    throw new HttpError(401, 'That phone number and password do not match. Check them, or use your email.');
+  }
+
+  return { notesRoute, telegramRoute, loginRoute, linkCode, readCode };
 }

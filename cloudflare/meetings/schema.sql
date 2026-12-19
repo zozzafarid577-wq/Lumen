@@ -119,3 +119,11 @@ CREATE TABLE IF NOT EXISTS telegram_sent (
   key TEXT PRIMARY KEY,
   at  TEXT NOT NULL
 );
+
+-- Phone sign-in attempts (extras.js /login/phone): wrong tries per number
+-- and per address in the last 15 minutes. Old rows are cleared as it goes.
+CREATE TABLE IF NOT EXISTS login_tries (
+  key TEXT NOT NULL,
+  at  INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS login_tries_key_at ON login_tries (key, at);

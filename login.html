@@ -102,7 +102,7 @@ window.addEventListener('DOMContentLoaded', () => {
     <div class="auth-card">
       <a href="/" aria-label="Lumen home" style="display:inline-block;margin-bottom:28px"><span class="logo-img logo-auth-card" data-lumen-sketch style="color:var(--ink)"><img src="/assets/lumen-logo.png" alt="Lumen" class="logo-img logo-auth-card"></span></a>
       <h1>Welcome back</h1>
-      <p class="lead">Sign in with the email and password you were given.</p>
+      <p class="lead">Sign in with your email or phone number and your password.</p>
 
       <div class="form-msg" id="msg" style="display:none" role="alert"></div>
 
@@ -113,14 +113,14 @@ window.addEventListener('DOMContentLoaded', () => {
       <div id="g-block" hidden style="margin:4px 0 18px">
         <div id="g-btn" style="display:flex;justify-content:center;min-height:44px"></div>
         <div style="display:flex;align-items:center;gap:12px;margin-top:16px;color:var(--muted);font-size:.85rem">
-          <span style="flex:1;height:1px;background:var(--border)"></span>or with your email<span style="flex:1;height:1px;background:var(--border)"></span>
+          <span style="flex:1;height:1px;background:var(--border)"></span>or with your email or phone<span style="flex:1;height:1px;background:var(--border)"></span>
         </div>
       </div>
 
       <form id="login-form" novalidate>
         <div class="field">
-          <label for="email">Email</label>
-          <input type="email" id="email" name="email" required autocomplete="username" autofocus placeholder="you@example.com">
+          <label for="email">Email or phone number</label>
+          <input type="text" id="email" name="email" required autocomplete="username" autocapitalize="none" spellcheck="false" autofocus placeholder="you@example.com or 01X XXXX XXXX">
         </div>
         <div class="field">
           <label for="password">Password</label>
@@ -204,10 +204,13 @@ document.getElementById('pw-toggle').addEventListener('click', e => {
 document.getElementById('login-form').addEventListener('submit', async e => {
   e.preventDefault();
   const btn = document.getElementById('submit');
-  const email = document.getElementById('email').value.trim().toLowerCase();
+  let email = document.getElementById('email').value.trim().toLowerCase();
   const password = pwField.value;
+  // No @ and mostly digits: a student's phone number (students only).
+  const byPhone = !email.includes('@') && /^[+\d][\d\s().-]{7,}$/.test(email);
 
-  if (!email || !password) { say('err', 'Enter your email and password.'); return; }
+  if (!email || !password) { say('err', 'Enter your email or phone number, and your password.'); return; }
+  if (!email.includes('@') && !byPhone) { say('err', 'Type your full email address, or your phone number.'); return; }
 
   btn.disabled = true;
   btn.textContent = 'Signing in…';
@@ -226,6 +229,26 @@ document.getElementById('login-form').addEventListener('submit', async e => {
     if (text) say('err', text);
   };
 
+  // A phone number is turned into the student's account first, on
+  // Cloudflare (cloudflare/meetings/src/extras.js /login/phone). It only
+  // answers when the password is right too, so a number alone reveals
+  // nothing; then the sign-in below is the usual one, by email.
+  if (byPhone) {
+    try {
+      const resp = await withTimeout(fetch(MEETINGS_API + '/login/phone', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: email, password }),
+      }), SIGN_IN_TIMEOUT_MS, 'the sign-in');
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data.email) return stop(data.error || 'That phone number and password do not match. Check them, or use your email.');
+      email = data.email;
+    } catch (err) {
+      return stop(/timed out/i.test(String(err?.message))
+        ? 'That took too long. Check your internet connection and try again.'
+        : 'We could not check that phone number. Try again, or use your email.');
+    }
+  }
+
   let error = null;
   try {
     // supabase-js has no timeout of its own, so a request that never
@@ -243,7 +266,7 @@ document.getElementById('login-form').addEventListener('submit', async e => {
     // for an email that has no account. Don't guess which, and don't
     // confirm to a stranger which addresses exist.
     return stop(/invalid login/i.test(error.message)
-      ? 'That email and password do not match. Check them and try again.'
+      ? (byPhone ? 'That phone number and password do not match. Check them, or use your email.' : 'That email and password do not match. Check them and try again.')
       : friendlyError(error.message));
   }
 
