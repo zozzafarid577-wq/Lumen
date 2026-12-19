@@ -72,7 +72,18 @@
         </div>
         <div id="step-report">
           <div class="form-group">
-            <label class="form-label" for="r-when">2. When was the class?</label>
+            <label class="form-label">2. Take a picture of what you wrote</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn btn-primary" type="button" onclick="$('f-cam').click()">📷 Take a picture</button>
+              <button class="btn btn-ghost" type="button" onclick="$('f-any').click()">📎 Attach pictures</button>
+            </div>
+            <div id="r-thumbs" class="sn-thumbs"></div>
+            <div style="margin-top:10px"><button class="btn btn-primary" id="r-read" onclick="readReport()" hidden>✨ Fill in from the picture</button>
+            <span class="small muted" id="r-read-note" style="margin-left:8px"></span></div>
+          </div>
+          <div class="sn-step3"><b>3. Check it and post</b> <span class="small muted">— or type it yourself</span></div>
+          <div class="form-group">
+            <label class="form-label" for="r-when">Class day and time</label>
             <input type="datetime-local" class="form-input" id="r-when" style="max-width:260px">
           </div>
           <div class="form-group"><label class="form-label" for="r-cw">C.W <span class="muted">(one per line)</span></label><textarea class="form-textarea" id="r-cw" dir="auto" style="min-height:60px" placeholder="Unit 4, Lesson 3 - present perfect continuous"></textarea></div>
@@ -155,6 +166,7 @@
   .sn-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .sn-thumb button { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0,0,0,.6); color: #fff; cursor: pointer; line-height: 1; }
   .sn-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .sn-step3 { margin: 4px 0 14px; padding-top: 14px; border-top: 1px solid var(--border); font-size: .9rem; }
   .sn-absent { display: flex; flex-wrap: wrap; gap: 6px; }
   .sn-absent label { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; font-size: .86rem; color: var(--text); cursor: pointer; }
   .sn-absent label:has(input:checked) { background: var(--primary-soft); border-color: var(--primary-line); color: var(--primary); font-weight: 600; }
@@ -228,7 +240,8 @@ async function addFiles(input) {
   drawThumbs();
 }
 function drawThumbs() {
-  $('thumbs').innerHTML = files.map((f, i) => `<div class="sn-thumb">${f.url ? `<img src="${f.url}" alt="">` : `📄<br>${escHtml(f.name)}`}<button onclick="files.splice(${i},1);drawThumbs()" aria-label="Remove">×</button></div>`).join('');
+  $('r-read').hidden = !files.length;
+  $('r-thumbs').innerHTML = $('thumbs').innerHTML = files.map((f, i) => `<div class="sn-thumb">${f.url ? `<img src="${f.url}" alt="">` : `📄<br>${escHtml(f.name)}`}<button onclick="files.splice(${i},1);drawThumbs()" aria-label="Remove">×</button></div>`).join('');
 }
 
 // ── Make, check, post ─────────────────────────────────────────────
@@ -313,6 +326,34 @@ function reportDraft() {
     kind: 'report', class_at: new Date($('r-when').value || Date.now()).toISOString(),
     classwork: lines('r-cw'), homework_list: lines('r-hw'), exam: lines('r-exam'), absent, notes: $('r-notes').value.trim() } };
 }
+// The AI copies what the teacher wrote into the boxes (api/_lib/summary.js).
+async function readReport() {
+  hideAlert();
+  const to = chosen();
+  if (!files.length) return showAlert('Take a picture first.');
+  const btn = $('r-read');
+  btn.disabled = true; btn.textContent = 'Reading your picture…'; $('r-read-note').textContent = 'This takes up to a minute.';
+  try {
+    const { card } = await apiPost('/api/support', { flow: 'summary-make', kind: 'report', files: files.map(f => ({ type: f.type, data: f.data })), course_id: to[0]?.course_id });
+    $('r-cw').value = card.classwork.join('\n');
+    $('r-hw').value = card.homework_list.join('\n');
+    $('r-exam').value = card.exam.join('\n');
+    $('r-notes').value = card.notes || '';
+    // Tick the names that match a student in the group; the rest go in the box below.
+    const boxes = [...document.querySelectorAll('#r-students input')];
+    const key = (n) => String(n).trim().toLowerCase();
+    const left = [];
+    boxes.forEach(b => b.checked = false);
+    for (const name of card.absent) {
+      const hit = boxes.find(b => key(b.value) === key(name)) || boxes.find(b => key(b.value).split(' ')[0] === key(name).split(' ')[0] && !b.checked);
+      if (hit) hit.checked = true; else left.push(name);
+    }
+    $('r-absent-more').value = left.join(', ');
+    previewReport();
+    showToast('Filled in. Check it, then post.', 'success');
+  } catch (e) { showAlert(e.message); }
+  btn.disabled = false; btn.textContent = '✨ Fill in from the picture'; $('r-read-note').textContent = '';
+}
 function previewReport() { hideAlert(); $('r-preview').innerHTML = summaryCardHtml(reportDraft(), { print: false }); }
 async function postReport() {
   hideAlert();
@@ -330,6 +371,7 @@ async function postReport() {
   ['r-cw', 'r-hw', 'r-exam', 'r-absent-more', 'r-notes'].forEach(id => $(id).value = '');
   document.querySelectorAll('#r-students input').forEach(i => i.checked = false);
   $('r-preview').innerHTML = '';
+  files = []; drawThumbs();
   loadNotes();
 }
 
