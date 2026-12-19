@@ -22,6 +22,8 @@
 //             The server calls are signed in with Lumen's Supabase service
 //             key, which this worker checks with Supabase and never keeps.
 
+import { dailyText, weeklyText } from '../../../api/_lib/telegram.js';
+
 export function extras({ HttpError, json, whoIs, supa, isStaff, bearer, checkPlace }) {
   const now = () => new Date().toISOString();
   const enc = (s) => new TextEncoder().encode(s);
@@ -244,6 +246,22 @@ export function extras({ HttpError, json, whoIs, supa, isStaff, bearer, checkPla
       await env.DB.prepare('DELETE FROM parent_telegram WHERE chat_id = ?').bind(chatId).run();
       await tg(env, 'sendMessage', { chat_id: chatId, text: tr('stopped', ar), reply_markup: { remove_keyboard: true } });
       return { stopped: true };
+    }
+
+    // /sample: what the morning reports look like, with made-up marks,
+    // sent only to this chat (shown to teachers and parents who ask).
+    if (/^\/sample\b/i.test(text)) {
+      const kids = await childrenOf(env, chatId);
+      const name = kids[0]?.student_name || 'سارة أحمد', space = kids[0]?.space_name || 'Lumen';
+      const day = (d) => new Date(Date.now() - d * 864e5).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' });
+      await reply(env, chatId, '🧪 <b>نموذج</b> — درجات تجريبية لتوضيح شكل التقرير', true);
+      await reply(env, chatId, dailyText({ studentName: name, spaceName: space, dayLabel: day(1),
+        tests: [{ title: 'Unit 3 Quiz', score: 17, maxScore: 20, passed: true }, { title: 'Homework check', score: 6, maxScore: 10, passed: false }],
+        lessons: 2, homeworkDue: 2, homeworkDone: 1, missed: ['Sheet 4'] }), true);
+      await reply(env, chatId, weeklyText({ studentName: name, spaceName: space, weekLabel: `${day(7)} – ${day(1)}`,
+        week: { tests: 4, average: 78, lessons: 6, homeworkDue: 4, homeworkDone: 3, missed: ['Sheet 4'] },
+        units: [{ title: 'Unit 1', pct: 92, level: 'strong' }, { title: 'Unit 2', pct: 74, level: 'getting' }, { title: 'Unit 3', pct: 58, level: 'weak' }] }), true);
+      return { sample: true };
     }
 
     // The link from the teacher: /start <code>.
