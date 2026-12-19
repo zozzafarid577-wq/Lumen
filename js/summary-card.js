@@ -22,7 +22,7 @@
     print: '<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
   };
 
-  const css = `
+  let css = `
   .sn-card { border: 1px solid var(--border); border-radius: 18px; margin: 0 0 16px; background: var(--card); overflow: hidden; }
   .sn-card:last-child { margin-bottom: 0; }
   .sn-top { display: flex; gap: 12px; align-items: center; padding: 16px 18px; border-bottom: 1px solid var(--border); }
@@ -68,6 +68,29 @@
   }
   [data-theme="dark"] .sn-hw { background: #3A3214; color: #F5E7B0; }
   [data-theme="dark"] .sn-hw svg { color: #F5D36B; }`;
+  // ── Class report: C.W, Homework, Exam, Absent under a purple band ──
+  const rcss = `
+  .rp-card { border: 1px solid var(--border); border-radius: 18px; margin: 0 0 16px; background: var(--card); overflow: hidden; }
+  .rp-card:last-child { margin-bottom: 0; }
+  .rp-band { position: relative; background: #6B3FA0; color: #fff; text-align: center; padding: 22px 18px 20px; }
+  .rp-band h3 { margin: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; font-weight: 800; font-size: 1.75rem; letter-spacing: -.01em; line-height: 1.15; color: #fff; }
+  .rp-band .rp-when { margin-top: 6px; font-weight: 700; font-size: 1.15rem; opacity: .97; }
+  .rp-band .rp-meta { margin-top: 6px; font-size: .78rem; opacity: .8; }
+  .rp-tools { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; padding: 10px 14px 0; }
+  .rp-tools:empty { display: none; }
+  .rp-body { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+  .rp-box { border: 2px solid #6B3FA0; border-radius: 12px; padding: 12px 16px 12px; background: var(--card); }
+  .rp-box.rp-hi { background: #F1EAFA; }
+  .rp-box h4 { margin: 0 0 6px; color: #6B3FA0; font-family: 'Inter', system-ui, -apple-system, sans-serif; font-size: .92rem; font-weight: 700; letter-spacing: .02em; }
+  .rp-box ol { margin: 0; padding-left: 1.6em; }
+  .rp-box li, .rp-box p { font-size: 1.02rem; line-height: 1.5; margin: 2px 0; color: var(--text); }
+  .rp-box p { margin: 0; }
+  [data-theme="dark"] .rp-box { border-color: #A77BE0; }
+  [data-theme="dark"] .rp-box h4 { color: #C9A9F2; }
+  [data-theme="dark"] .rp-box.rp-hi { background: #2C2140; }
+  @media (max-width: 520px) { .rp-band h3 { font-size: 1.4rem; } .rp-band .rp-when { font-size: 1rem; } .rp-body { padding: 12px; } }
+  @media print { .rp-tools { display: none; } }`;
+  css += rcss;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   // When the card was written, in full, so a printed copy still says it:
@@ -89,7 +112,7 @@
       <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
       <style>${VARS}${css}
       body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;color:var(--text);-webkit-print-color-adjust:exact;print-color-adjust:exact}
-      .sn-card{border:none;margin:0}.sn-print{display:none}
+      .sn-card,.rp-card{border:none;margin:0}.sn-print,.rp-tools{display:none}
       .sn-brand{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;color:var(--muted);padding:0 20px 10px;border-bottom:2px solid var(--primary)}
       .sn-brand b{font-family:Fredoka,sans-serif;font-size:1.3rem;color:var(--primary)}
       @page{size:A4;margin:14mm}
@@ -109,10 +132,38 @@
 
   // `n` is a posted note (title, card, created_at…) or the draft being
   // edited. `extra` is HTML for the top-right corner (Hide / Delete).
+  // «Saturday 11:00, 19 December», as the class report shows it.
+  const classWhen = (iso) => {
+    const d = new Date(iso); if (isNaN(d)) return '';
+    return `${d.toLocaleDateString('en-GB', { weekday: 'long' })} ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}, ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`;
+  };
+  function reportHtml(n, { meta, extra, print, key }) {
+    const c = n.card || {};
+    const dir = 'dir="auto"';
+    const box = (label, items, hi) => items?.length ? `<div class="rp-box${hi ? ' rp-hi' : ''}"><h4>${label}</h4><ol>${items.map(x => `<li ${dir}>${escHtml(x)}</li>`).join('')}</ol></div>` : '';
+    const tools = `${print ? `<button type="button" class="sn-print" onclick="printSummaryCard('${escHtml(key)}')" title="Print, or save as PDF">${svg(ICON.print)}<span>Print / PDF</span></button>` : ''}${extra}`;
+    return `<div class="rp-card">
+      <div class="rp-band">
+        <h3 ${dir}>${escHtml(n.title || 'Class report')}</h3>
+        ${c.class_at ? `<div class="rp-when">${escHtml(classWhen(c.class_at))}</div>` : ''}
+        ${meta ? `<div class="rp-meta">${meta}</div>` : ''}
+      </div>
+      ${tools.trim() ? `<div class="rp-tools">${tools}</div>` : ''}
+      <div class="rp-body">
+        ${box('C.W', c.classwork)}
+        ${box('Homework', c.homework_list)}
+        ${box('Exam', c.exam, true)}
+        ${c.absent?.length ? `<div class="rp-box"><h4>Absent</h4><p ${dir}>${c.absent.map(escHtml).join(', ')}</p></div>` : ''}
+        ${c.notes ? `<div class="rp-box"><h4>Notes</h4><p ${dir}>${escHtml(c.notes)}</p></div>` : ''}
+      </div>
+    </div>`;
+  }
+
   window.summaryCardHtml = function (n, { meta = '', extra = '', print = true } = {}) {
     const c = n.card || {};
     const key = n.id || 'draft';
     cards.set(key, { ...n, __meta: meta });
+    if (c.kind === 'report') return reportHtml(n, { meta, extra, print, key });
     const dir = 'dir="auto"';
     const head = (icon, label) => `<div class="sn-h">${svg(ICON[icon])}${label}</div>`;
     return `<div class="sn-card">

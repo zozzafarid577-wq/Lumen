@@ -33,6 +33,19 @@ export function extras({ HttpError, json, whoIs, supa, isStaff, bearer, checkPla
   const str = (v, n) => String(v || '').trim().slice(0, n);
   const list = (v, n, len) => (Array.isArray(v) ? v : []).map(x => str(x, len)).filter(Boolean).slice(0, n);
   function cleanCard(c = {}) {
+    // A class report: what was done, the homework, the next exam, who was away.
+    if (c.kind === 'report') {
+      const at = new Date(c.class_at);
+      return {
+        kind: 'report',
+        class_at: isNaN(at) ? now() : at.toISOString(),
+        classwork: list(c.classwork, 20, 300),
+        homework_list: list(c.homework_list, 20, 300),
+        exam: list(c.exam, 10, 300),
+        absent: list(c.absent, 100, 80),
+        notes: str(c.notes, 800),
+      };
+    }
     return {
       summary: str(c.summary, 2000),
       key_points: list(c.key_points, 20, 400),
@@ -66,7 +79,7 @@ export function extras({ HttpError, json, whoIs, supa, isStaff, bearer, checkPla
     const body = ['POST', 'PATCH'].includes(req.method) ? await req.json().catch(() => ({})) : {};
 
     if (!id && req.method === 'POST') {
-      const title = str(body.title, 160) || 'Lesson summary';
+      const title = str(body.title, 160) || (body.card?.kind === 'report' ? 'Class report' : 'Lesson summary');
       const card = JSON.stringify(cleanCard(body.card));
       const targets = (Array.isArray(body.targets) ? body.targets : []).slice(0, 30);
       if (!targets.length) throw new HttpError(400, 'Choose at least one group.');

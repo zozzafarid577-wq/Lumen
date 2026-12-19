@@ -57,17 +57,40 @@
   <main class="content" style="max-width:880px">
     <div class="card" id="new-card" style="margin-bottom:20px">
       <div class="card-header">
-        <span class="card-title">New summary</span>
-        <span class="small muted">Photos of the board or your notes → a summary card for the group</span>
+        <span class="card-title">New card</span>
+        <span class="small muted" id="mode-note">Classwork, homework, exam and absences for one class</span>
       </div>
       <div class="card-body">
+        <div class="sn-tabs" style="margin-bottom:16px">
+          <button class="btn btn-sm btn-primary" id="m-report" onclick="setMode('report')">📋 Class report</button>
+          <button class="btn btn-sm btn-ghost" id="m-summary" onclick="setMode('summary')">✨ AI summary</button>
+        </div>
         <div class="alert alert-error" id="sn-alert" style="display:none;margin-bottom:16px"></div>
-
-        <div id="step-pick">
+        <div class="form-group" id="group-pick">
+          <label class="form-label">1. Which group?</label>
+          <div id="groups" class="sn-groups"><div class="skel" style="height:40px"></div></div>
+        </div>
+        <div id="step-report">
           <div class="form-group">
-            <label class="form-label">1. Which group?</label>
-            <div id="groups" class="sn-groups"><div class="skel" style="height:40px"></div></div>
+            <label class="form-label" for="r-when">2. When was the class?</label>
+            <input type="datetime-local" class="form-input" id="r-when" style="max-width:260px">
           </div>
+          <div class="form-group"><label class="form-label" for="r-cw">C.W <span class="muted">(one per line)</span></label><textarea class="form-textarea" id="r-cw" dir="auto" style="min-height:60px" placeholder="Unit 4, Lesson 3 - present perfect continuous"></textarea></div>
+          <div class="form-group"><label class="form-label" for="r-hw">Homework <span class="muted">(one per line)</span></label><textarea class="form-textarea" id="r-hw" dir="auto" style="min-height:60px" placeholder="287/288/289/290/291/292"></textarea></div>
+          <div class="form-group"><label class="form-label" for="r-exam">Exam <span class="muted">(one per line, optional)</span></label><textarea class="form-textarea" id="r-exam" dir="auto" style="min-height:44px" placeholder="Unit 4, Lesson 3"></textarea></div>
+          <div class="form-group">
+            <label class="form-label">Absent</label>
+            <div id="r-students" class="sn-absent small muted">Choose one group to tick who was away.</div>
+            <input class="form-input" id="r-absent-more" dir="auto" placeholder="Other names, separated by commas" style="margin-top:8px">
+          </div>
+          <div class="form-group"><label class="form-label" for="r-notes">Notes <span class="muted">(optional)</span></label><input class="form-input" id="r-notes" dir="auto"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-ghost" type="button" onclick="previewReport()">Preview</button>
+            <button class="btn btn-primary" id="r-post" onclick="postReport()">Post to the group</button>
+          </div>
+          <div id="r-preview" style="margin-top:14px"></div>
+        </div>
+        <div id="step-pick" hidden>
 
           <div class="form-group">
             <label class="form-label">2. What did you cover?</label>
@@ -132,6 +155,10 @@
   .sn-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .sn-thumb button { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0,0,0,.6); color: #fff; cursor: pointer; line-height: 1; }
   .sn-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .sn-absent { display: flex; flex-wrap: wrap; gap: 6px; }
+  .sn-absent label { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; font-size: .86rem; color: var(--text); cursor: pointer; }
+  .sn-absent label:has(input:checked) { background: var(--primary-soft); border-color: var(--primary-line); color: var(--primary); font-weight: 600; }
+  .sn-absent input { accent-color: var(--primary); }
 </style>
 
 <div class="toast-wrap" id="toasts"></div>
@@ -215,7 +242,7 @@ async function makeSummary() {
   try {
     draft = await apiPost('/api/support', { flow: 'summary-make', files: files.map(f => ({ type: f.type, data: f.data })), course_id: to[0].course_id, note: $('sn-note').value });
     fillEdit(); showDraft('view');
-    $('step-pick').hidden = true; $('step-edit').hidden = false;
+    $('step-pick').hidden = true; $('step-edit').hidden = false; $('group-pick').hidden = true;
     $('post').textContent = to.length > 1 ? `Post to ${to.length} groups` : 'Post to the group';
   } catch (e) { showAlert(e.message); }
   btn.disabled = false; btn.textContent = '✨ Make summary'; $('make-note').textContent = '';
@@ -247,7 +274,64 @@ function showDraft(which) {
   $('t-view').className = 'btn btn-sm ' + (which === 'view' ? 'btn-primary' : 'btn-ghost');
   $('t-edit').className = 'btn btn-sm ' + (which === 'edit' ? 'btn-primary' : 'btn-ghost');
 }
-function backToPick() { $('step-edit').hidden = true; $('step-pick').hidden = false; }
+function backToPick() { $('step-edit').hidden = true; $('step-pick').hidden = false; $('group-pick').hidden = false; }
+
+// ── Class report ──────────────────────────────────────────────────
+let mode = 'report', groupStudents = [];
+function setMode(m) {
+  mode = m; hideAlert();
+  $('step-report').hidden = m !== 'report';
+  $('step-pick').hidden = m !== 'summary'; $('step-edit').hidden = true; $('group-pick').hidden = false;
+  $('m-report').className = 'btn btn-sm ' + (m === 'report' ? 'btn-primary' : 'btn-ghost');
+  $('m-summary').className = 'btn btn-sm ' + (m === 'summary' ? 'btn-primary' : 'btn-ghost');
+  $('mode-note').textContent = m === 'report' ? 'Classwork, homework, exam and absences for one class' : 'Photos of the board or your notes → a summary card for the group';
+}
+const localNow = () => { const d = new Date(); d.setMinutes(Math.floor(d.getMinutes() / 15) * 15, 0, 0); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+$('r-when').value = localNow();
+// Tick boxes for the students of the one group chosen: a first name,
+// or first and second when two students share one.
+document.addEventListener('change', async (e) => {
+  if (!e.target.closest('#groups')) return;
+  const to = chosen(), host = $('r-students');
+  groupStudents = [];
+  if (to.length !== 1 || !to[0].group_id) { host.className = 'sn-absent small muted'; host.textContent = to.length > 1 ? 'A class report goes to one group at a time.' : 'Choose one group to tick who was away.'; return; }
+  host.innerHTML = '<div class="skel" style="height:30px;width:100%"></div>';
+  const { data } = await sb.from('enrollments').select('student_id, profiles(full_name, is_active)').eq('course_id', to[0].course_id).eq('group_id', to[0].group_id);
+  const list = (data || []).filter(x => x.profiles && x.profiles.is_active !== false).map(x => String(x.profiles.full_name || '').trim()).filter(Boolean).sort((a, b) => a.localeCompare(b));
+  const first = (n) => n.split(/\s+/)[0];
+  groupStudents = list.map(n => list.filter(m => first(m) === first(n)).length > 1 ? n.split(/\s+/).slice(0, 2).join(' ') : first(n));
+  host.className = 'sn-absent';
+  host.innerHTML = groupStudents.length ? groupStudents.map((n, i) => `<label title="${escHtml(list[i])}"><input type="checkbox" value="${escHtml(n)}">${escHtml(n)}</label>`).join('') : '<span class="small muted">No students in this group yet.</span>';
+});
+function reportDraft() {
+  const lines = (id) => $(id).value.split('\n').map(s => s.trim()).filter(Boolean);
+  const to = chosen()[0];
+  const heading = to ? (to.group_id ? groups.find(g => g.id === to.group_id)?.name : courses.find(c => c.id === to.course_id)?.title) : '';
+  const absent = [...document.querySelectorAll('#r-students input:checked')].map(i => i.value)
+    .concat($('r-absent-more').value.split(/[,،\n]/).map(s => s.trim()).filter(Boolean));
+  return { title: heading || 'Class report', created_at: new Date().toISOString(), card: {
+    kind: 'report', class_at: new Date($('r-when').value || Date.now()).toISOString(),
+    classwork: lines('r-cw'), homework_list: lines('r-hw'), exam: lines('r-exam'), absent, notes: $('r-notes').value.trim() } };
+}
+function previewReport() { hideAlert(); $('r-preview').innerHTML = summaryCardHtml(reportDraft(), { print: false }); }
+async function postReport() {
+  hideAlert();
+  const to = chosen();
+  if (to.length !== 1) return showAlert(to.length ? 'A class report goes to one group at a time.' : 'Choose a group.');
+  const d = reportDraft();
+  if (!d.card.classwork.length && !d.card.homework_list.length && !d.card.exam.length) return showAlert('Write the classwork, homework or exam first.');
+  const btn = $('r-post'); btn.disabled = true;
+  const t = to[0];
+  const targets = [{ ...t, course_title: courses.find(c => c.id === t.course_id)?.title || '', group_name: t.group_id ? groups.find(g => g.id === t.group_id)?.name || '' : '' }];
+  try { await meetingsApi('/notes', { method: 'POST', body: { title: d.title, card: d.card, targets } }); }
+  catch (e) { btn.disabled = false; return showAlert(e.message); }
+  btn.disabled = false;
+  showToast('Posted to the group', 'success');
+  ['r-cw', 'r-hw', 'r-exam', 'r-absent-more', 'r-notes'].forEach(id => $(id).value = '');
+  document.querySelectorAll('#r-students input').forEach(i => i.checked = false);
+  $('r-preview').innerHTML = '';
+  loadNotes();
+}
 
 async function postSummary() {
   if (!$('draft-edit').hidden) readEdit();
@@ -277,7 +361,7 @@ async function loadNotes() {
   $('count').textContent = notes.length ? `${notes.length}` : '';
   if (!notes.length) { host.innerHTML = emptyState('Nothing posted yet', 'Summaries you post appear here, and on your students’ Summary notes page.'); return; }
   host.innerHTML = notes.map(n => summaryCardHtml(n, {
-    meta: `${escHtml(n.courses?.title || '')} · ${escHtml(n.groups?.name || 'Everyone')} · ${timeAgo(n.created_at)}${n.is_active ? '' : ' · <b>Hidden</b>'}`,
+    meta: `${escHtml(n.courses?.title || '')} · ${escHtml(n.groups?.name || 'Everyone')} · posted ${timeAgo(n.created_at)}${n.is_active ? '' : ' · <b>Hidden</b>'}`,
     extra: `<button class="btn btn-ghost btn-sm" onclick="toggleNote('${n.id}')">${n.is_active ? 'Hide' : 'Show'}</button><button class="btn btn-ghost btn-sm" onclick="deleteNote('${n.id}')">Delete</button>`,
   })).join('');
 }
@@ -288,7 +372,7 @@ async function toggleNote(id) {
   loadNotes();
 }
 async function deleteNote(id) {
-  if (!confirm('Delete this summary for its students?')) return;
+  if (!confirm('Delete this card for its students?')) return;
   try { await meetingsApi('/notes/' + id, { method: 'DELETE' }); }
   catch (e) { return showToast(e.message, 'error'); }
   loadNotes();
