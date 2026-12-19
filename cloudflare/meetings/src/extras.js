@@ -314,6 +314,12 @@ export function extras({ HttpError, json, whoIs, supa, isStaff, bearer, checkPla
 
     if (what === 'setup' && req.method === 'GET') {
       if (!ready) return json({ ready: false });
+      // ?check: Telegram's own view of delivery (no change made).
+      if (new URL(req.url).searchParams.has('check')) {
+        const i = await tg(env, 'getWebhookInfo');
+        return json({ url: i.url, waiting: i.pending_update_count, last_error: i.last_error_message || null,
+          last_error_at: i.last_error_date ? new Date(i.last_error_date * 1000).toISOString() : null });
+      }
       const url = `${new URL(req.url).origin}/telegram/webhook`;
       await tg(env, 'setWebhook', { url, secret_token: await webhookSecret(env), allowed_updates: ['message'] });
       return json({ ready: true, bot: await botUsername(env), url });
