@@ -146,23 +146,44 @@ html[data-theme="dark"] .on-dark { display: block; }
 .logout-btn:hover { color: var(--danger); background: #FDF0F2; }
 .logout-btn svg { width: 16px; height: 16px; display: block; }
 
-/* Desktop: an icon rail that widens on hover. Icons keep their position
-   in both states, and labels appear only once the rail has finished
-   widening — otherwise the text reflows mid-animation. */
+/* The menu's sub-pages (Class management) and the button that folds them. */
+.nav-item.nav-sub { padding-left: 40px; font-size: .8rem; }
+.nav-item.nav-sub svg { width: 15px; height: 15px; }
+.nav-item.nav-sub[hidden] { display: none; }
+.nav-group .nav-chev { margin-left: auto; display: flex; transition: transform .2s; opacity: .6; }
+.nav-group .nav-chev svg { width: 15px; height: 15px; }
+.nav-group.open .nav-chev { transform: rotate(180deg); }
+.nav-group.has-active { color: var(--primary); font-weight: 600; }
+.nav-collapse { display: none; }
+
+/* Desktop: the full menu, or icons only (the Collapse menu button at
+   the bottom, remembered on this device). It never opens over the page
+   by itself. */
 @media (min-width: 769px) {
-  .main { margin-left: 74px; }
-  .sidebar { width: 74px; }
-  .sidebar:hover { width: var(--side); box-shadow: 0 12px 40px rgba(27,21,25,.14); }
-  .sidebar .nav-item, .sidebar .sidebar-brand, .sidebar .nav-section, .sidebar .user-info {
-    transition: font-size 0s .15s;
+  .main { margin-left: var(--side); transition: margin-left .25s cubic-bezier(.4,0,.2,1); }
+  html.nav-collapsed .main { margin-left: 74px; }
+  html.nav-collapsed .sidebar { width: 74px; }
+  .nav-collapse {
+    display: flex; align-items: center; gap: 11px; width: 100%; padding: 8px 12px; margin-bottom: 6px;
+    border: 0; background: none; border-radius: 6px; cursor: pointer; color: var(--muted);
+    font: inherit; font-size: .78rem; font-weight: 600; white-space: nowrap; overflow: hidden;
   }
-  .sidebar:not(:hover) .nav-item,
-  .sidebar:not(:hover) .nav-section,
-  .sidebar:not(:hover) .user-info { font-size: 0; }
-  .sidebar:not(:hover) .b-full { display: none; }
-  .sidebar:hover .b-mark { display: none; }
-  .sidebar:not(:hover) .logout-btn { opacity: 0; pointer-events: none; }
-  .sidebar:not(:hover) .nav-badge { font-size: 0; min-width: 8px; padding: 4px; }
+  .nav-collapse:hover { background: var(--bg); color: var(--text); }
+  .nav-collapse svg { width: 17px; height: 17px; flex-shrink: 0; transition: transform .25s; }
+  html.nav-collapsed .nav-collapse svg { transform: rotate(180deg); }
+  html.nav-collapsed .sidebar .nav-item,
+  html.nav-collapsed .sidebar .nav-collapse,
+  html.nav-collapsed .sidebar .user-info { font-size: 0; }
+  html.nav-collapsed .sidebar .nav-section { font-size: 0; padding: 8px 12px 4px; }
+  html.nav-collapsed .sidebar .nav-section::after { content: ''; display: block; height: 1px; background: var(--border); margin: 0 4px; }
+  html.nav-collapsed .sidebar .nav-item.nav-sub { padding-left: 12px; }
+  html.nav-collapsed .sidebar .nav-chev { display: none; }
+  html.nav-collapsed .b-full { display: none; }
+  html:not(.nav-collapsed) .b-mark { display: none; }
+  html.nav-collapsed .logout-btn { display: none; }
+  html.nav-collapsed .nav-badge { font-size: 0; min-width: 8px; padding: 4px; }
+  /* The subject menu needs the full width: hidden when collapsed. */
+  html.nav-collapsed #space-switch { display: none; }
 }
 
 /* ── TOPBAR ──────────────────────────────────────────────────── */
@@ -638,7 +659,7 @@ html[data-theme="dark"] .section-badge { background: var(--primary); color: #fff
 }
 @media (max-width: 768px) {
   .sidebar { transform: translateX(-100%); }
-  .b-mark { display: none; }
+  .sidebar-brand .b-mark { display: none; }
   .sidebar.open { transform: translateX(0); }
   .sidebar-overlay.show { display: block; }
   .main { margin-left: 0; }

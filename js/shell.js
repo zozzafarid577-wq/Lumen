@@ -43,10 +43,10 @@ const NAVS = {
     { href: '/teacher/meetings.html',       icon: 'video',     label: 'Live classes' },
     // Class management: the attendance sheet, the summary and progress
     // (with test results and in-class marks as tabs inside it).
-    { href: '/teacher/summaries.html?mode=report', icon: 'notes', label: 'Class management' },
-    { href: '/teacher/summaries.html?mode=report', icon: 'tasks', label: 'Attendance sheet', sub: true },
-    { href: '/teacher/summaries.html?mode=summary', icon: 'notes', label: 'Summary', sub: true },
-    { href: '/teacher/progress.html',       icon: 'chart',     label: 'Progress', sub: true, also: ['/teacher/results', '/teacher/marks'] },
+    { href: '/teacher/summaries.html?mode=report', icon: 'notes', label: 'Class management', group: 'class' },
+    { href: '/teacher/summaries.html?mode=report', icon: 'tasks', label: 'Attendance sheet', sub: 'class' },
+    { href: '/teacher/summaries.html?mode=summary', icon: 'notes', label: 'Summary', sub: 'class' },
+    { href: '/teacher/progress.html',       icon: 'chart',     label: 'Progress', sub: 'class', also: ['/teacher/results', '/teacher/marks'] },
     { section: 'Content' },
     { href: '/teacher/courses.html',        icon: 'courses',   label: 'Courses & lessons' },
     { href: '/teacher/question-bank.html',  icon: 'bank',      label: 'Question bank' },
@@ -107,6 +107,7 @@ function renderShell(which, profile, { title } = {}) {
   // The teacher's own colours and name, for their staff and students.
   if (which !== 'admin') applyBrand(profile.teacher);
   markActiveNav();
+  applyNavGroups();
   if (which === 'student') refreshStudyTabs(which, profile);
 
   // Lumi rides along on every student page, not just the dashboard: a
@@ -386,7 +387,13 @@ function sidebarHtml(which, profile) {
 
   const nav = items.map(i => i.section
     ? `<div class="nav-section">${escHtml(i.section)}</div>`
-    : `<a href="${i.href}" class="nav-item${i.sub ? ' nav-sub' : ''}"${i.also ? ` data-also="${i.also.join(' ')}"` : ''}${i.label === 'Class management' ? ' data-group="class"' : ''}>
+    : i.group
+    // A heading that folds its sub-pages open and shut.
+    ? `<a href="${i.href}" class="nav-item nav-group" data-group="${i.group}" title="${escHtml(i.label)}" onclick="toggleNavGroup(event, '${i.group}')">
+         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${ICON[i.icon] || ''}</svg>${escHtml(i.label)}
+         <span class="nav-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></span>
+       </a>`
+    : `<a href="${i.href}" class="nav-item${i.sub ? ' nav-sub' : ''}" title="${escHtml(i.label)}"${i.sub ? ` data-parent="${i.sub}"` : ''}${i.also ? ` data-also="${i.also.join(' ')}"` : ''}>
          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${ICON[i.icon] || ''}</svg>${escHtml(i.label)}
        </a>`).join('');
 
@@ -402,6 +409,9 @@ function sidebarHtml(which, profile) {
     </a>
     <div class="sidebar-scroll">${nav}</div>
     <div class="sidebar-foot">
+      <button class="nav-collapse" type="button" onclick="toggleNav()" title="Collapse or expand the menu" aria-label="Collapse or expand the menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="11 17 6 12 11 7"/><polyline points="18 17 13 12 18 7"/></svg><span>Collapse menu</span>
+      </button>
       <div class="user-row">
         <div class="user-avatar" data-me-initials>?</div>
         <div class="user-info">
@@ -497,6 +507,39 @@ function setStat(id, value, suffix = '') {
 // rest of the bell still works without them.
 // ─────────────────────────────────────────────────────────────────
 
+// ── The menu: collapse to icons, and fold a group's sub-pages ─────
+// Both remembered on this device. A group with the page you are on in
+// it is always open.
+try { if (localStorage.getItem('lumen_nav_collapsed') === '1') document.documentElement.classList.add('nav-collapsed'); } catch (_) {}
+function toggleNav() {
+  const on = document.documentElement.classList.toggle('nav-collapsed');
+  try { localStorage.setItem('lumen_nav_collapsed', on ? '1' : '0'); } catch (_) {}
+}
+const navClosed = () => { try { return JSON.parse(localStorage.getItem('lumen_nav_closed') || '[]'); } catch (_) { return []; } };
+function applyNavGroups() {
+  const closed = navClosed();
+  document.querySelectorAll('.sidebar .nav-group').forEach(g => {
+    const name = g.dataset.group;
+    const here = !!document.querySelector(`.sidebar .nav-sub.active[data-parent="${name}"]`);
+    const open = here || !closed.includes(name);
+    g.classList.toggle('open', open);
+    g.classList.toggle('has-active', here);
+    document.querySelectorAll(`.sidebar .nav-sub[data-parent="${name}"]`).forEach(a => a.hidden = !open);
+  });
+}
+function toggleNavGroup(e, name) {
+  // Collapsed to icons on a computer: the icon just opens the page.
+  if (document.documentElement.classList.contains('nav-collapsed') && innerWidth > 768) return;
+  e.preventDefault();
+  const g = e.currentTarget;
+  const open = !g.classList.contains('open');
+  const closed = navClosed().filter(x => x !== name);
+  if (!open) closed.push(name);
+  try { localStorage.setItem('lumen_nav_closed', JSON.stringify(closed)); } catch (_) {}
+  g.classList.toggle('open', open);
+  document.querySelectorAll(`.sidebar .nav-sub[data-parent="${name}"]`).forEach(a => a.hidden = !open);
+}
+
 // ── Tabs across the top of pages that belong together ─────────────
 // Class management (attendance sheet, summary, progress), and inside
 // Progress its test results and in-class marks. A page may listen for
@@ -571,7 +614,7 @@ function mountStudentView() {
   }
   if (!document.getElementById('sv-css')) {
     const st = document.createElement('style'); st.id = 'sv-css';
-    st.textContent = '.page-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; } .page-actions .btn { flex: 1 1 auto; justify-content: center; } @media (max-width: 640px) { #student-view .sv-label { display: none; } } .nav-item.nav-sub { padding-left: 42px; font-size: .86rem; } .nav-item.nav-sub svg { width: 15px; height: 15px; }';
+    st.textContent = '.page-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; } .page-actions .btn { flex: 1 1 auto; justify-content: center; } @media (max-width: 640px) { #student-view .sv-label { display: none; } }';
     document.head.appendChild(st);
   }
 }
