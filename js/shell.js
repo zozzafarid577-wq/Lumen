@@ -508,20 +508,19 @@ function setStat(id, value, suffix = '') {
 // ─────────────────────────────────────────────────────────────────
 
 // ── The menu: collapse to icons, and fold a group's sub-pages ─────
-// Both remembered on this device. A group with the page you are on in
-// it is always open.
-try { if (localStorage.getItem('lumen_nav_collapsed') === '1') document.documentElement.classList.add('nav-collapsed'); } catch (_) {}
+// Both start shut and are remembered on this device once changed.
+try { if (localStorage.getItem('lumen_nav_collapsed') !== '0') document.documentElement.classList.add('nav-collapsed'); } catch (_) { document.documentElement.classList.add('nav-collapsed'); }
 function toggleNav() {
   const on = document.documentElement.classList.toggle('nav-collapsed');
   try { localStorage.setItem('lumen_nav_collapsed', on ? '1' : '0'); } catch (_) {}
 }
-const navClosed = () => { try { return JSON.parse(localStorage.getItem('lumen_nav_closed') || '[]'); } catch (_) { return []; } };
+const navOpened = () => { try { return JSON.parse(localStorage.getItem('lumen_nav_opened') || '[]'); } catch (_) { return []; } };
 function applyNavGroups() {
-  const closed = navClosed();
+  const opened = navOpened();
   document.querySelectorAll('.sidebar .nav-group').forEach(g => {
     const name = g.dataset.group;
     const here = !!document.querySelector(`.sidebar .nav-sub.active[data-parent="${name}"]`);
-    const open = here || !closed.includes(name);
+    const open = opened.includes(name);
     g.classList.toggle('open', open);
     g.classList.toggle('has-active', here);
     document.querySelectorAll(`.sidebar .nav-sub[data-parent="${name}"]`).forEach(a => a.hidden = !open);
@@ -533,9 +532,9 @@ function toggleNavGroup(e, name) {
   e.preventDefault();
   const g = e.currentTarget;
   const open = !g.classList.contains('open');
-  const closed = navClosed().filter(x => x !== name);
-  if (!open) closed.push(name);
-  try { localStorage.setItem('lumen_nav_closed', JSON.stringify(closed)); } catch (_) {}
+  const opened = navOpened().filter(x => x !== name);
+  if (open) opened.push(name);
+  try { localStorage.setItem('lumen_nav_opened', JSON.stringify(opened)); } catch (_) {}
   g.classList.toggle('open', open);
   document.querySelectorAll(`.sidebar .nav-sub[data-parent="${name}"]`).forEach(a => a.hidden = !open);
 }
