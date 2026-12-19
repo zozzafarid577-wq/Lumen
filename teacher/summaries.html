@@ -62,8 +62,8 @@
       </div>
       <div class="card-body">
         <div class="sn-tabs" style="margin-bottom:16px">
-          <button class="btn btn-sm btn-primary" id="m-report" onclick="setMode('report')">📋 Class report</button>
-          <button class="btn btn-sm btn-ghost" id="m-summary" onclick="setMode('summary')">✨ AI summary</button>
+          <button class="btn btn-sm btn-primary" id="m-report" onclick="setMode('report')">Class report</button>
+          <button class="btn btn-sm btn-ghost" id="m-summary" onclick="setMode('summary')">AI summary</button>
         </div>
         <div class="alert alert-error" id="sn-alert" style="display:none;margin-bottom:16px"></div>
         <div class="form-group" id="group-pick">
@@ -72,16 +72,14 @@
         </div>
         <div id="step-report">
           <div class="form-group">
-            <label class="form-label">2. Take a picture of what you wrote</label>
+            <label class="form-label">2. Picture of what you wrote</label>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button class="btn btn-primary" type="button" onclick="$('f-cam').click()">📷 Take a picture</button>
-              <button class="btn btn-ghost" type="button" onclick="$('f-any').click()">📎 Attach pictures</button>
+              <button class="btn btn-primary" type="button" onclick="$('f-cam').click()">Camera</button>
+              <button class="btn btn-ghost" type="button" onclick="$('f-any').click()">Attachment</button>
             </div>
             <div id="r-thumbs" class="sn-thumbs"></div>
-            <div style="margin-top:10px"><button class="btn btn-primary" id="r-read" onclick="readReport()" hidden>✨ Fill in from the picture</button>
-            <span class="small muted" id="r-read-note" style="margin-left:8px"></span></div>
+            <div class="small muted" id="r-read-note" style="margin-top:8px"></div>
           </div>
-          <div class="sn-step3"><b>3. Check it and post</b> <span class="small muted">— or type it yourself</span></div>
           <div class="form-group">
             <label class="form-label" for="r-when">Class day and time</label>
             <input type="datetime-local" class="form-input" id="r-when" style="max-width:260px">
@@ -106,8 +104,8 @@
           <div class="form-group">
             <label class="form-label">2. What did you cover?</label>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button class="btn btn-primary" type="button" onclick="$('f-cam').click()">📷 Take a picture</button>
-              <button class="btn btn-ghost" type="button" onclick="$('f-any').click()">📎 Attach pictures or PDF</button>
+              <button class="btn btn-primary" type="button" onclick="$('f-cam').click()">Camera</button>
+              <button class="btn btn-ghost" type="button" onclick="$('f-any').click()">Attachment</button>
             </div>
             <input type="file" id="f-cam" accept="image/*" capture="environment" hidden onchange="addFiles(this)">
             <input type="file" id="f-any" accept="image/*,application/pdf" multiple hidden onchange="addFiles(this)">
@@ -119,7 +117,7 @@
             <textarea class="form-textarea" id="sn-note" style="min-height:70px" placeholder="Homework: questions 1–5 on page 42"></textarea>
           </div>
 
-          <button class="btn btn-primary" id="make" onclick="makeSummary()">✨ Make summary</button>
+          <button class="btn btn-primary" id="make" onclick="makeSummary()">Make summary</button>
           <span class="small muted" id="make-note" style="margin-left:8px"></span>
         </div>
 
@@ -238,9 +236,9 @@ async function addFiles(input) {
     } catch (e) { showAlert(e.message); }
   }
   drawThumbs();
+  if (mode === 'report' && files.length) readReport();
 }
 function drawThumbs() {
-  $('r-read').hidden = !files.length;
   $('r-thumbs').innerHTML = $('thumbs').innerHTML = files.map((f, i) => `<div class="sn-thumb">${f.url ? `<img src="${f.url}" alt="">` : `📄<br>${escHtml(f.name)}`}<button onclick="files.splice(${i},1);drawThumbs()" aria-label="Remove">×</button></div>`).join('');
 }
 
@@ -258,7 +256,7 @@ async function makeSummary() {
     $('step-pick').hidden = true; $('step-edit').hidden = false; $('group-pick').hidden = true;
     $('post').textContent = to.length > 1 ? `Post to ${to.length} groups` : 'Post to the group';
   } catch (e) { showAlert(e.message); }
-  btn.disabled = false; btn.textContent = '✨ Make summary'; $('make-note').textContent = '';
+  btn.disabled = false; btn.textContent = 'Make summary'; $('make-note').textContent = '';
 }
 function fillEdit() {
   const c = draft.card;
@@ -331,8 +329,7 @@ async function readReport() {
   hideAlert();
   const to = chosen();
   if (!files.length) return showAlert('Take a picture first.');
-  const btn = $('r-read');
-  btn.disabled = true; btn.textContent = 'Reading your picture…'; $('r-read-note').textContent = 'This takes up to a minute.';
+  $('r-read-note').textContent = 'Reading the picture… this takes up to a minute.';
   try {
     const { card } = await apiPost('/api/support', { flow: 'summary-make', kind: 'report', files: files.map(f => ({ type: f.type, data: f.data })), course_id: to[0]?.course_id });
     $('r-cw').value = card.classwork.join('\n');
@@ -350,9 +347,8 @@ async function readReport() {
     }
     $('r-absent-more').value = left.join(', ');
     previewReport();
-    showToast('Filled in. Check it, then post.', 'success');
   } catch (e) { showAlert(e.message); }
-  btn.disabled = false; btn.textContent = '✨ Fill in from the picture'; $('r-read-note').textContent = '';
+  $('r-read-note').textContent = '';
 }
 function previewReport() { hideAlert(); $('r-preview').innerHTML = summaryCardHtml(reportDraft(), { print: false }); }
 async function postReport() {
