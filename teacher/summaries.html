@@ -58,12 +58,12 @@
     <div class="card" id="new-card" style="margin-bottom:20px">
       <div class="card-header">
         <span class="card-title">New card</span>
-        <span class="small muted" id="mode-note">Classwork, homework, exam and absences for one class</span>
+        <span class="small muted" id="mode-note">Classwork, homework, exam and absent, from a picture</span>
       </div>
       <div class="card-body">
         <div class="sn-tabs" style="margin-bottom:16px">
-          <button class="btn btn-sm btn-primary" id="m-report" onclick="setMode('report')">Class report</button>
-          <button class="btn btn-sm btn-ghost" id="m-summary" onclick="setMode('summary')">AI summary</button>
+          <button class="btn btn-sm btn-primary" id="m-report" onclick="setMode('report')">Attendance sheet</button>
+          <button class="btn btn-sm btn-ghost" id="m-summary" onclick="setMode('summary')">Summary</button>
         </div>
         <div class="alert alert-error" id="sn-alert" style="display:none;margin-bottom:16px"></div>
         <div class="form-group" id="group-pick">
@@ -80,24 +80,8 @@
             <div id="r-thumbs" class="sn-thumbs"></div>
             <div class="small muted" id="r-read-note" style="margin-top:8px"></div>
           </div>
-          <div class="form-group">
-            <label class="form-label" for="r-when">Class day and time</label>
-            <input type="datetime-local" class="form-input" id="r-when" style="max-width:260px">
-          </div>
-          <div class="form-group"><label class="form-label" for="r-cw">C.W <span class="muted">(one per line)</span></label><textarea class="form-textarea" id="r-cw" dir="auto" style="min-height:60px" placeholder="Unit 4, Lesson 3 - present perfect continuous"></textarea></div>
-          <div class="form-group"><label class="form-label" for="r-hw">Homework <span class="muted">(one per line)</span></label><textarea class="form-textarea" id="r-hw" dir="auto" style="min-height:60px" placeholder="287/288/289/290/291/292"></textarea></div>
-          <div class="form-group"><label class="form-label" for="r-exam">Exam <span class="muted">(one per line, optional)</span></label><textarea class="form-textarea" id="r-exam" dir="auto" style="min-height:44px" placeholder="Unit 4, Lesson 3"></textarea></div>
-          <div class="form-group">
-            <label class="form-label">Absent</label>
-            <div id="r-students" class="sn-absent small muted">Choose one group to tick who was away.</div>
-            <input class="form-input" id="r-absent-more" dir="auto" placeholder="Other names, separated by commas" style="margin-top:8px">
-          </div>
-          <div class="form-group"><label class="form-label" for="r-notes">Notes <span class="muted">(optional)</span></label><input class="form-input" id="r-notes" dir="auto"></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn btn-ghost" type="button" onclick="previewReport()">Preview</button>
-            <button class="btn btn-primary" id="r-post" onclick="postReport()">Post to the group</button>
-          </div>
-          <div id="r-preview" style="margin-top:14px"></div>
+          <div id="r-preview"></div>
+          <button class="btn btn-primary" id="r-post" onclick="postReport()" style="margin-top:14px" hidden>Post to the group</button>
         </div>
         <div id="step-pick" hidden>
 
@@ -164,11 +148,7 @@
   .sn-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .sn-thumb button { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0,0,0,.6); color: #fff; cursor: pointer; line-height: 1; }
   .sn-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
-  .sn-step3 { margin: 4px 0 14px; padding-top: 14px; border-top: 1px solid var(--border); font-size: .9rem; }
-  .sn-absent { display: flex; flex-wrap: wrap; gap: 6px; }
-  .sn-absent label { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; font-size: .86rem; color: var(--text); cursor: pointer; }
-  .sn-absent label:has(input:checked) { background: var(--primary-soft); border-color: var(--primary-line); color: var(--primary); font-weight: 600; }
-  .sn-absent input { accent-color: var(--primary); }
+  #r-post[hidden] { display: none; }
 </style>
 
 <div class="toast-wrap" id="toasts"></div>
@@ -287,90 +267,53 @@ function showDraft(which) {
 }
 function backToPick() { $('step-edit').hidden = true; $('step-pick').hidden = false; $('group-pick').hidden = false; }
 
-// ── Class report ──────────────────────────────────────────────────
-let mode = 'report', groupStudents = [];
+// ── Attendance sheet ─────────────────────────────────────────────
+// The teacher takes a picture of what they wrote; the AI sorts it into
+// classwork, homework, exam and absent (api/_lib/summary.js), the card
+// is shown, and it is posted as it is.
+let mode = 'report', report = null;
 function setMode(m) {
   mode = m; hideAlert();
   $('step-report').hidden = m !== 'report';
   $('step-pick').hidden = m !== 'summary'; $('step-edit').hidden = true; $('group-pick').hidden = false;
   $('m-report').className = 'btn btn-sm ' + (m === 'report' ? 'btn-primary' : 'btn-ghost');
   $('m-summary').className = 'btn btn-sm ' + (m === 'summary' ? 'btn-primary' : 'btn-ghost');
-  $('mode-note').textContent = m === 'report' ? 'Classwork, homework, exam and absences for one class' : 'Photos of the board or your notes → a summary card for the group';
+  $('mode-note').textContent = m === 'report' ? 'Classwork, homework, exam and absent, from a picture' : 'The lesson content, from a picture';
 }
-const localNow = () => { const d = new Date(); d.setMinutes(Math.floor(d.getMinutes() / 15) * 15, 0, 0); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
-$('r-when').value = localNow();
-// Tick boxes for the students of the one group chosen: a first name,
-// or first and second when two students share one.
-document.addEventListener('change', async (e) => {
-  if (!e.target.closest('#groups')) return;
-  const to = chosen(), host = $('r-students');
-  groupStudents = [];
-  if (to.length !== 1 || !to[0].group_id) { host.className = 'sn-absent small muted'; host.textContent = to.length > 1 ? 'A class report goes to one group at a time.' : 'Choose one group to tick who was away.'; return; }
-  host.innerHTML = '<div class="skel" style="height:30px;width:100%"></div>';
-  const { data } = await sb.from('enrollments').select('student_id, profiles(full_name, is_active)').eq('course_id', to[0].course_id).eq('group_id', to[0].group_id);
-  const list = (data || []).filter(x => x.profiles && x.profiles.is_active !== false).map(x => String(x.profiles.full_name || '').trim()).filter(Boolean).sort((a, b) => a.localeCompare(b));
-  const first = (n) => n.split(/\s+/)[0];
-  groupStudents = list.map(n => list.filter(m => first(m) === first(n)).length > 1 ? n.split(/\s+/).slice(0, 2).join(' ') : first(n));
-  host.className = 'sn-absent';
-  host.innerHTML = groupStudents.length ? groupStudents.map((n, i) => `<label title="${escHtml(list[i])}"><input type="checkbox" value="${escHtml(n)}">${escHtml(n)}</label>`).join('') : '<span class="small muted">No students in this group yet.</span>';
-});
-function reportDraft() {
-  const lines = (id) => $(id).value.split('\n').map(s => s.trim()).filter(Boolean);
+function heading() {
   const to = chosen()[0];
-  const heading = to ? (to.group_id ? groups.find(g => g.id === to.group_id)?.name : courses.find(c => c.id === to.course_id)?.title) : '';
-  const absent = [...document.querySelectorAll('#r-students input:checked')].map(i => i.value)
-    .concat($('r-absent-more').value.split(/[,،\n]/).map(s => s.trim()).filter(Boolean));
-  return { title: heading || 'Class report', created_at: new Date().toISOString(), card: {
-    kind: 'report', class_at: new Date($('r-when').value || Date.now()).toISOString(),
-    classwork: lines('r-cw'), homework_list: lines('r-hw'), exam: lines('r-exam'), absent, notes: $('r-notes').value.trim() } };
+  return (to && (to.group_id ? groups.find(g => g.id === to.group_id)?.name : courses.find(c => c.id === to.course_id)?.title)) || 'Class report';
 }
-// The AI copies what the teacher wrote into the boxes (api/_lib/summary.js).
 async function readReport() {
   hideAlert();
   const to = chosen();
-  if (!files.length) return showAlert('Take a picture first.');
+  if (to.length !== 1) { files = []; drawThumbs(); return showAlert(to.length ? 'An attendance sheet goes to one group at a time.' : 'Choose the group first.'); }
+  report = null; $('r-post').hidden = true; $('r-preview').innerHTML = '';
   $('r-read-note').textContent = 'Reading the picture… this takes up to a minute.';
   try {
-    const { card } = await apiPost('/api/support', { flow: 'summary-make', kind: 'report', files: files.map(f => ({ type: f.type, data: f.data })), course_id: to[0]?.course_id });
-    $('r-cw').value = card.classwork.join('\n');
-    $('r-hw').value = card.homework_list.join('\n');
-    $('r-exam').value = card.exam.join('\n');
-    $('r-notes').value = card.notes || '';
-    // Tick the names that match a student in the group; the rest go in the box below.
-    const boxes = [...document.querySelectorAll('#r-students input')];
-    const key = (n) => String(n).trim().toLowerCase();
-    const left = [];
-    boxes.forEach(b => b.checked = false);
-    for (const name of card.absent) {
-      const hit = boxes.find(b => key(b.value) === key(name)) || boxes.find(b => key(b.value).split(' ')[0] === key(name).split(' ')[0] && !b.checked);
-      if (hit) hit.checked = true; else left.push(name);
-    }
-    $('r-absent-more').value = left.join(', ');
-    previewReport();
+    const { card } = await apiPost('/api/support', { flow: 'summary-make', kind: 'report', files: files.map(f => ({ type: f.type, data: f.data })), course_id: to[0].course_id });
+    if (!card.classwork.length && !card.homework_list.length && !card.exam.length && !card.absent.length) throw new Error('Nothing could be read in that picture. Try a clearer one.');
+    report = { title: heading(), created_at: new Date().toISOString(), card: { ...card, class_at: new Date().toISOString() } };
+    $('r-preview').innerHTML = summaryCardHtml(report, { print: false });
+    $('r-post').hidden = false;
   } catch (e) { showAlert(e.message); }
   $('r-read-note').textContent = '';
 }
-function previewReport() { hideAlert(); $('r-preview').innerHTML = summaryCardHtml(reportDraft(), { print: false }); }
 async function postReport() {
   hideAlert();
   const to = chosen();
-  if (to.length !== 1) return showAlert(to.length ? 'A class report goes to one group at a time.' : 'Choose a group.');
-  const d = reportDraft();
-  if (!d.card.classwork.length && !d.card.homework_list.length && !d.card.exam.length) return showAlert('Write the classwork, homework or exam first.');
+  if (!report) return;
+  if (to.length !== 1) return showAlert('An attendance sheet goes to one group at a time.');
   const btn = $('r-post'); btn.disabled = true;
   const t = to[0];
   const targets = [{ ...t, course_title: courses.find(c => c.id === t.course_id)?.title || '', group_name: t.group_id ? groups.find(g => g.id === t.group_id)?.name || '' : '' }];
-  try { await meetingsApi('/notes', { method: 'POST', body: { title: d.title, card: d.card, targets } }); }
+  try { await meetingsApi('/notes', { method: 'POST', body: { title: heading(), card: report.card, targets } }); }
   catch (e) { btn.disabled = false; return showAlert(e.message); }
-  btn.disabled = false;
+  btn.disabled = false; btn.hidden = true;
   showToast('Posted to the group', 'success');
-  ['r-cw', 'r-hw', 'r-exam', 'r-absent-more', 'r-notes'].forEach(id => $(id).value = '');
-  document.querySelectorAll('#r-students input').forEach(i => i.checked = false);
-  $('r-preview').innerHTML = '';
-  files = []; drawThumbs();
+  report = null; files = []; drawThumbs(); $('r-preview').innerHTML = '';
   loadNotes();
 }
-
 async function postSummary() {
   if (!$('draft-edit').hidden) readEdit();
   const to = chosen();
