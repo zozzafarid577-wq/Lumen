@@ -45,6 +45,19 @@
   .q-opts { display: grid; gap: 6px; }
   .q-opt { font-size: .8rem; padding: 6px 11px; border-radius: 8px; background: var(--bg); border: 1px solid transparent; }
   .q-opt.correct { background: #E7F4EF; color: var(--success); font-weight: 600; border-color: #BFE3D5; }
+  /* On a phone: search across the top, the filters two by two. */
+  @media (max-width: 640px) {
+    .content > .card.mb16 .card-header > .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 0 !important; width: 100%; }
+    .content > .card.mb16 .card-header > .row > * { max-width: none !important; width: 100%; min-width: 0; }
+    #q { grid-column: 1 / -1; }
+    .content > .card.mb16 .card-header { flex-direction: column; align-items: stretch !important; }
+    /* Question first, full width; its buttons on a line underneath. */
+    .q-card > .spread { flex-wrap: wrap; }
+    .q-card > .spread > .q-text { flex: 1 1 calc(100% - 40px); }
+    .q-card > .spread > .row { width: 100%; justify-content: flex-end; order: 3; }
+    #sel-bar .row .btn { flex: 1 1 auto; }
+    .q-card { padding: 14px !important; }
+  }
 </style>
 </head>
 <body>

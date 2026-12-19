@@ -557,9 +557,21 @@ function mountStudentView() {
   a.title = 'View as student';
   a.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="sv-label">View as student</span>`;
   right.appendChild(a);
+  // On a phone the page's own buttons (New question, New course…) move
+  // out of the crowded top bar into a row at the top of the page.
+  if (matchMedia('(max-width: 640px)').matches) {
+    const own = [...right.children].filter(el => el.id !== 'student-view' && el.id !== 'bell-btn');
+    const host = document.querySelector('.content');
+    if (own.length && host) {
+      const row = document.createElement('div');
+      row.className = 'page-actions';
+      own.forEach(el => row.appendChild(el));
+      host.insertBefore(row, host.firstChild);
+    }
+  }
   if (!document.getElementById('sv-css')) {
     const st = document.createElement('style'); st.id = 'sv-css';
-    st.textContent = '@media (max-width: 640px) { #student-view .sv-label { display: none; } } .nav-item.nav-sub { padding-left: 42px; font-size: .86rem; } .nav-item.nav-sub svg { width: 15px; height: 15px; }';
+    st.textContent = '.page-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; } .page-actions .btn { flex: 1 1 auto; justify-content: center; } @media (max-width: 640px) { #student-view .sv-label { display: none; } } .nav-item.nav-sub { padding-left: 42px; font-size: .86rem; } .nav-item.nav-sub svg { width: 15px; height: 15px; }';
     document.head.appendChild(st);
   }
 }
