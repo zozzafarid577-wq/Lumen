@@ -439,5 +439,55 @@ export function extras({ HttpError, json, whoIs, supa, isStaff, bearer, checkPla
     throw new HttpError(401, 'That phone number and password do not match. Check them, or use your email.');
   }
 
-  return { notesRoute, telegramRoute, loginRoute, linkCode, readCode };
+  // ── A student's own flashcards ──────────────────────────────────
+  //   GET    /mydecks            → { decks: [{ id, title, cards, … }] }
+  //   POST   /mydecks            { title, cards: [{ front, back }] }
+  //   PUT    /mydecks/:id        { title, cards }
+  //   DELETE /mydecks/:id
+  // Only the student who made a deck can see or change it.
+  function cleanCards(v) {
+    return (Array.isArray(v) ? v : []).map(c => ({ front: str(c?.front, 500), back: str(c?.back, 1000) }))
+      .filter(c => c.front && c.back).slice(0, 300);
+  }
+  const deckShape = (r) => ({ id: r.id, title: r.title, cards: JSON.parse(r.cards || '[]'), created_at: r.created_at, updated_at: r.updated_at });
+  async function decksRoute(req, env, parts) {
+    const me = await whoIs(env, bearer(req));
+    if (me.role === 'guest') throw new HttpError(403, 'Sign in to Lumen to see that.');
+    const id = parts[1];
+    if (!id && req.method === 'GET') {
+      const { results } = await env.DB.prepare('SELECT * FROM student_decks WHERE owner_id = ? ORDER BY updated_at DESC LIMIT 200').bind(me.id).all();
+      return json({ decks: results.map(deckShape) });
+    }
+    const body = ['POST', 'PUT'].includes(req.method) ? await req.json().catch(() => ({})) : {};
+    if (!id && req.method === 'POST') {
+      const title = str(body.title, 120), cards = cleanCards(body.cards);
+      if (!title) throw new HttpError(400, 'Give the deck a name.');
+      if (!cards.length) throw new HttpError(400, 'Add at least one card with a front and a back.');
+      const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM student_decks WHERE owner_id = ?').bind(me.id).first();
+      if (n >= 200) throw new HttpError(400, 'You have 200 decks already. Delete one first.');
+      const row = { id: crypto.randomUUID(), at: now() };
+      await env.DB.prepare('INSERT INTO student_decks (id, owner_id, title, cards, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)')
+        .bind(row.id, me.id, title, JSON.stringify(cards), row.at, row.at).run();
+      return json({ id: row.id }, 201);
+    }
+    const d = id && await env.DB.prepare('SELECT id FROM student_decks WHERE id = ? AND owner_id = ?').bind(id, me.id).first();
+    if (!d) throw new HttpError(404, 'That deck was not found.');
+    if (req.method === 'GET') {
+      return json({ deck: deckShape(await env.DB.prepare('SELECT * FROM student_decks WHERE id = ?').bind(id).first()) });
+    }
+    if (req.method === 'PUT') {
+      const title = str(body.title, 120), cards = cleanCards(body.cards);
+      if (!title) throw new HttpError(400, 'Give the deck a name.');
+      if (!cards.length) throw new HttpError(400, 'Add at least one card with a front and a back.');
+      await env.DB.prepare('UPDATE student_decks SET title = ?, cards = ?, updated_at = ? WHERE id = ?').bind(title, JSON.stringify(cards), now(), id).run();
+      return json({ ok: true });
+    }
+    if (req.method === 'DELETE') {
+      await env.DB.prepare('DELETE FROM student_decks WHERE id = ?').bind(id).run();
+      return json({ ok: true });
+    }
+    throw new HttpError(404, 'Not found.');
+  }
+
+  return { notesRoute, telegramRoute, loginRoute, decksRoute, linkCode, readCode };
 }

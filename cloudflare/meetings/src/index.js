@@ -312,6 +312,7 @@ async function route(req, env) {
   if (parts[0] === 'notes') return more().notesRoute(req, env, parts);
   if (parts[0] === 'telegram') return more().telegramRoute(req, env, parts);
   if (parts[0] === 'login') return more().loginRoute(req, env, parts);
+  if (parts[0] === 'mydecks') return more().decksRoute(req, env, parts);
   if (parts[0] !== 'meetings') throw new HttpError(404, 'Not found.');
   const id = parts[1];
 

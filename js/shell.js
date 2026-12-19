@@ -72,7 +72,7 @@ const NAVS = {
     { href: '/portal/frqs.html',            icon: 'frq',       label: 'FRQs',       when: 'frq' },
     { section: 'Revision' },
     { href: '/portal/summaries.html',       icon: 'notes',     label: 'Summary notes', when: 'notes' },
-    { href: '/portal/flashcards.html',      icon: 'cards',     label: 'Flashcards', when: 'cards' },
+    { href: '/portal/flashcards.html',      icon: 'cards',     label: 'Flashcards' },   // students make their own too
     { section: 'Work' },
     { href: '/portal/assignments.html',     icon: 'tasks',     label: 'Assignments' },
     { href: '/portal/scores.html',          icon: 'award',     label: 'My scores' },

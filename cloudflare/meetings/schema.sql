@@ -127,3 +127,15 @@ CREATE TABLE IF NOT EXISTS login_tries (
   at  INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS login_tries_key_at ON login_tries (key, at);
+
+-- A student's own flashcard decks (extras.js /mydecks). cards is JSON:
+-- [{ front, back }]. Only the student who made one can see it.
+CREATE TABLE IF NOT EXISTS student_decks (
+  id         TEXT PRIMARY KEY,
+  owner_id   TEXT NOT NULL,
+  title      TEXT NOT NULL,
+  cards      TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS student_decks_owner ON student_decks (owner_id, updated_at);

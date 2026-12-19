@@ -90,9 +90,19 @@ function saveState() { try { localStorage.setItem(key(), JSON.stringify(state));
   renderShell('student', me, { title: 'Flashcards' });
 
   const id = new URLSearchParams(location.search).get('deck');
-  const { data, error } = await sb.from('flashcard_decks')
-    .select('id, title, courses(title), modules(title), flashcards(id, front, back, order_index)')
-    .eq('id', id).maybeSingle();
+  const mineId = new URLSearchParams(location.search).get('mine');
+  let data = null, error = null;
+  if (mineId) {
+    // The student's own deck (portal/flashcards.html, kept on Cloudflare).
+    try {
+      const { deck: d } = await meetingsApi('/mydecks/' + encodeURIComponent(mineId));
+      data = { id: 'mine-' + d.id, title: d.title, flashcards: d.cards.map((c, i) => ({ id: i, front: c.front, back: c.back, order_index: i })) };
+    } catch (e) { error = e; }
+  } else {
+    ({ data, error } = await sb.from('flashcard_decks')
+      .select('id, title, courses(title), modules(title), flashcards(id, front, back, order_index)')
+      .eq('id', id).maybeSingle());
+  }
   if (error || !data || !(data.flashcards || []).length) {
     document.getElementById('stage').innerHTML = `<div class="card"><div class="card-body">${emptyState('Deck not found', 'It may have been hidden by your teacher. Go back to Flashcards to pick another.')}</div></div>`;
     return;

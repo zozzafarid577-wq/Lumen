@@ -39,6 +39,10 @@
 <link rel="apple-touch-startup-image" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/assets/app/splash/splash-640x1136.png">
 <link rel="stylesheet" href="/css/portal.css">
 <script>try{if(localStorage.getItem('lumen_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<style>
+  #mine-wrap { margin-bottom: 26px; }
+  @media (max-width: 520px) { .de-row { grid-template-columns: 1fr auto !important; } .de-row .de-back { grid-column: 1; } .de-row button { grid-row: 1 / span 2; grid-column: 2; } }
+</style>
 </head>
 <body>
 <div class="sidebar-overlay" id="overlay" onclick="closeSidebar()"></div>
@@ -56,6 +60,23 @@
 
   <main class="content">
     <div class="page-hero" id="hero"></div>
+    <section class="study-group" id="mine-wrap">
+      <div class="group-head"><h2>My flashcards</h2>
+        <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="editDeck()">+ New deck</button></div>
+      <div id="deck-editor" class="card" hidden style="margin-bottom:16px"><div class="card-body">
+        <div class="alert alert-error" id="de-alert" style="display:none;margin-bottom:12px"></div>
+        <div class="form-group"><label class="form-label" for="de-title">Deck name</label>
+          <input class="form-input" id="de-title" dir="auto" maxlength="120" placeholder="Unit 4 vocabulary"></div>
+        <label class="form-label">Cards</label>
+        <div id="de-cards"></div>
+        <button class="btn btn-ghost btn-sm" type="button" onclick="addCardRow()">+ Add card</button>
+        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+          <button class="btn btn-primary" id="de-save" onclick="saveDeck()">Save deck</button>
+          <button class="btn btn-ghost" onclick="closeEditor()">Cancel</button>
+        </div>
+      </div></div>
+      <div id="mine"><div class="skel" style="height:100px"></div></div>
+    </section>
     <div id="decks"></div>
   </main>
 </div>
@@ -92,13 +113,11 @@ function deckState(deckId) {
   document.getElementById('hero').innerHTML = `
     <div class="crumbs"><a href="/portal/courses.html">My courses</a>${course ? `<span class="sep">›</span><span>${escHtml(course)}</span>` : ''}<span class="sep">›</span><span>Flashcards</span></div>
     <h1>${course ? `<span class="soft">${escHtml(course)}</span> ` : ''}Flashcards</h1>
-    <p>Test yourself: read the front, say the answer, flip it. Sort each card into Know or Still learning, and come back to the ones you don't know yet.</p>`;
+    <p>Test yourself: read the front, say the answer, flip it. Sort each card into Know or Still learning, and come back to the ones you don't know yet. Make your own decks too.</p>`;
 
+  loadMine();
   const list = (decks || []).filter(d => (d.flashcards || []).length);
-  if (error || !list.length) {
-    host.innerHTML = `<div class="card"><div class="card-body">${emptyState('No flashcards yet', 'When your teacher adds a deck, it appears here.')}</div></div>`;
-    return;
-  }
+  if (error || !list.length) { host.innerHTML = ''; return; }
 
   const groups = new Map();
   for (const d of list) {
@@ -116,6 +135,75 @@ function deckState(deckId) {
     </section>`;
   }).join('');
 })();
+
+// ── The student's own decks (kept on Cloudflare: /mydecks) ────────
+let mine = [], editingDeck = null;
+async function loadMine() {
+  const host = document.getElementById('mine');
+  try { mine = (await meetingsApi('/mydecks')).decks || []; }
+  catch (e) { host.innerHTML = `<div class="small muted">${escHtml(e.message)}</div>`; return; }
+  if (!mine.length) {
+    host.innerHTML = `<div class="card"><div class="card-body">${emptyState('No decks of your own yet', 'Make a deck: write a word or question on the front and the answer on the back.', '<button class="btn btn-primary btn-sm" onclick="editDeck()">+ New deck</button>')}</div></div>`;
+    return;
+  }
+  host.innerHTML = `<div class="card-grid">${mine.map(d => {
+    const n = d.cards.length;
+    const known = (deckState('mine-' + d.id).known || []).filter(i => i < n).length;
+    return `<div class="study-card" style="cursor:default">
+      <div class="sc-top"><div class="sc-title" dir="auto">${escHtml(d.title)}</div></div>
+      <div class="sc-meta">${n} card${n === 1 ? '' : 's'}</div>
+      <div class="sc-bar"><span style="width:${n ? Math.round(known / n * 100) : 0}%"></span></div>
+      <div class="sc-status${known === n && n ? ' ok' : ''}">${known ? `${known} of ${n} known` : 'Not started'}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto">
+        <a class="sc-btn" href="/portal/flashcard.html?mine=${d.id}" style="text-decoration:none">Study</a>
+        <button class="btn btn-ghost btn-sm" onclick="editDeck('${d.id}')">Edit</button>
+        <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="deleteDeck('${d.id}')">Delete</button>
+      </div>
+    </div>`;
+  }).join('')}</div>`;
+}
+function cardRow(c = {}) {
+  return `<div class="de-row" style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:8px">
+    <input class="form-input de-front" dir="auto" maxlength="500" placeholder="Front" value="${escHtml(c.front || '')}">
+    <input class="form-input de-back" dir="auto" maxlength="1000" placeholder="Back" value="${escHtml(c.back || '')}">
+    <button class="btn btn-ghost btn-sm" type="button" aria-label="Remove card" onclick="this.parentElement.remove()">×</button>
+  </div>`;
+}
+function addCardRow(c) { document.getElementById('de-cards').insertAdjacentHTML('beforeend', cardRow(c)); }
+function editDeck(id) {
+  editingDeck = id ? mine.find(d => d.id === id) : null;
+  document.getElementById('de-alert').style.display = 'none';
+  document.getElementById('de-title').value = editingDeck?.title || '';
+  document.getElementById('de-cards').innerHTML = '';
+  (editingDeck?.cards?.length ? editingDeck.cards : [{}, {}, {}]).forEach(addCardRow);
+  const ed = document.getElementById('deck-editor');
+  ed.hidden = false; ed.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.getElementById('de-title').focus();
+}
+function closeEditor() { document.getElementById('deck-editor').hidden = true; editingDeck = null; }
+async function saveDeck() {
+  const title = document.getElementById('de-title').value.trim();
+  const cards = [...document.querySelectorAll('#de-cards .de-row')].map(r => ({ front: r.querySelector('.de-front').value.trim(), back: r.querySelector('.de-back').value.trim() })).filter(c => c.front || c.back);
+  const say = (m) => { const a = document.getElementById('de-alert'); a.textContent = m; a.style.display = 'block'; };
+  if (!title) return say('Give the deck a name.');
+  if (cards.some(c => !c.front || !c.back)) return say('Every card needs a front and a back.');
+  if (!cards.length) return say('Add at least one card.');
+  const btn = document.getElementById('de-save'); btn.disabled = true;
+  try {
+    if (editingDeck) await meetingsApi('/mydecks/' + editingDeck.id, { method: 'PUT', body: { title, cards } });
+    else await meetingsApi('/mydecks', { method: 'POST', body: { title, cards } });
+  } catch (e) { btn.disabled = false; return say(e.message); }
+  btn.disabled = false;
+  showToast('Deck saved', 'success');
+  closeEditor();
+  loadMine();
+}
+async function deleteDeck(id) {
+  if (!confirm('Delete this deck?')) return;
+  try { await meetingsApi('/mydecks/' + id, { method: 'DELETE' }); }
+  catch (e) { return showToast(e.message, 'error'); }
+  loadMine();
+}
 
 function deckCard(d) {
   const n = d.flashcards.length;
