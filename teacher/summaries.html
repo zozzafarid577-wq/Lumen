@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Google tag (gtag.js). Not on join, set-password or reset-password:
+     their addresses carry one-time tokens, and those stay off Google. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-EXZJJ6E73E"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-EXZJJ6E73E');
+</script>
+<title>Summary notes | Lumen</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lumen">
+<meta name="theme-color" content="#7B3FE4">
+<!-- The purple screen an iPhone shows while Lumen opens from the home
+     screen, one per screen size; without it the launch is a white flash. -->
+<link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1320x2868.png">
+<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1260x2736.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1242x2688.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/assets/app/splash/splash-828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1242x2208.png">
+<link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/assets/app/splash/splash-750x1334.png">
+<link rel="apple-touch-startup-image" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/assets/app/splash/splash-640x1136.png">
+<link rel="stylesheet" href="/css/portal.css">
+<script>try{if(localStorage.getItem('lumen_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+</head>
+<body>
+<div class="sidebar-overlay" id="overlay" onclick="closeSidebar()"></div>
+<aside class="sidebar" id="sidebar"></aside>
+
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <span class="page-title">Summary notes</span>
+    </div>
+  </header>
+
+  <main class="content" style="max-width:880px">
+    <div class="card" id="new-card">
+      <div class="card-header">
+        <span class="card-title">New summary</span>
+        <span class="small muted">Photos of the board or your notes → a summary card for the group</span>
+      </div>
+      <div class="card-body">
+        <div class="alert alert-error" id="sn-alert" style="display:none;margin-bottom:16px"></div>
+
+        <div id="step-pick">
+          <div class="form-group">
+            <label class="form-label">1. Which group?</label>
+            <div id="groups" class="sn-groups"><div class="skel" style="height:40px"></div></div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">2. What did you cover?</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn btn-primary" type="button" onclick="$('f-cam').click()">📷 Take a picture</button>
+              <button class="btn btn-ghost" type="button" onclick="$('f-any').click()">📎 Attach pictures or PDF</button>
+            </div>
+            <input type="file" id="f-cam" accept="image/*" capture="environment" hidden onchange="addFiles(this)">
+            <input type="file" id="f-any" accept="image/*,application/pdf" multiple hidden onchange="addFiles(this)">
+            <div id="thumbs" class="sn-thumbs"></div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="sn-note">Anything to add? <span class="muted">(optional — homework, what to focus on)</span></label>
+            <textarea class="form-textarea" id="sn-note" style="min-height:70px" placeholder="Homework: questions 1–5 on page 42"></textarea>
+          </div>
+
+          <button class="btn btn-primary" id="make" onclick="makeSummary()">✨ Make summary</button>
+          <span class="small muted" id="make-note" style="margin-left:8px"></span>
+        </div>
+
+        <div id="step-edit" hidden>
+          <div class="sn-tabs">
+            <button class="btn btn-sm btn-primary" id="t-view" onclick="showDraft('view')">Preview</button>
+            <button class="btn btn-sm btn-ghost" id="t-edit" onclick="showDraft('edit')">Edit</button>
+          </div>
+          <div id="draft-view"></div>
+          <div id="draft-edit" hidden>
+            <div class="form-group"><label class="form-label" for="e-title">Title</label><input class="form-input" id="e-title" dir="auto"></div>
+            <div class="form-group"><label class="form-label" for="e-summary">Summary</label><textarea class="form-textarea" id="e-summary" dir="auto" style="min-height:80px"></textarea></div>
+            <div class="form-group"><label class="form-label" for="e-points">Key points <span class="muted">(one per line)</span></label><textarea class="form-textarea" id="e-points" dir="auto" style="min-height:110px"></textarea></div>
+            <div class="form-group"><label class="form-label" for="e-terms">Key terms <span class="muted">(one per line: term — meaning)</span></label><textarea class="form-textarea" id="e-terms" dir="auto" style="min-height:90px"></textarea></div>
+            <div class="form-group"><label class="form-label" for="e-examples">Examples <span class="muted">(a blank line between examples)</span></label><textarea class="form-textarea" id="e-examples" dir="auto" style="min-height:80px"></textarea></div>
+            <div class="form-group"><label class="form-label" for="e-homework">Homework</label><textarea class="form-textarea" id="e-homework" dir="auto" style="min-height:50px"></textarea></div>
+            <div class="form-group"><label class="form-label" for="e-remember">Remember <span class="muted">(one line)</span></label><input class="form-input" id="e-remember" dir="auto"></div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+            <button class="btn btn-primary" id="post" onclick="postSummary()">Post</button>
+            <button class="btn btn-ghost" onclick="backToPick()">Back</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Posted</span>
+        <span class="small muted" id="count">—</span>
+      </div>
+      <div class="card-body" id="list"><div class="skel" style="height:80px"></div></div>
+    </div>
+  </main>
+</div>
+
+<style>
+  .sn-groups { display: flex; flex-direction: column; gap: 4px; }
+  .sn-groups .crs { font-size: .74rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin: 8px 0 2px; }
+  .sn-groups label { display: flex; align-items: center; gap: 8px; font-size: .9rem; cursor: pointer; }
+  .sn-groups input { accent-color: var(--primary); width: 16px; height: 16px; }
+  .sn-thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .sn-thumb { position: relative; width: 92px; height: 92px; border-radius: 10px; overflow: hidden; background: var(--primary-soft); display: flex; align-items: center; justify-content: center; font-size: .72rem; font-weight: 700; text-align: center; padding: 4px; box-sizing: border-box; }
+  .sn-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .sn-thumb button { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0,0,0,.6); color: #fff; cursor: pointer; line-height: 1; }
+  .sn-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+</style>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<script src="/assets/vendor/supabase-2.117.0.js"></script>
+<script src="/js/config.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/shell.js"></script>
+<script src="/js/summary-card.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+let me = null, courses = [], groups = [], notes = [];
+let files = [];        // { type, data (base64), name, url }
+let draft = null;      // { title, card }
+
+(async () => {
+  me = await requireAuth(['teacher', 'assistant'], { perm: 'announcements' });
+  if (!me) return;
+  renderShell('teacher', me, { title: 'Summary notes' });
+  await Promise.all([loadGroups(), loadNotes()]);
+})();
+
+async function loadGroups() {
+  const [c, g] = await Promise.all([
+    sb.from('courses').select('id, title').eq('teacher_id', me.teacher_id).order('title'),
+    sb.from('groups').select('id, name, course_id').eq('teacher_id', me.teacher_id).order('name'),
+  ]);
+  courses = c.data || []; groups = g.data || [];
+  const host = $('groups');
+  if (!courses.length) { host.innerHTML = '<div class="small muted">Make a course first.</div>'; return; }
+  host.innerHTML = courses.map(co => {
+    const mine = groups.filter(x => x.course_id === co.id);
+    return `<div class="crs">${escHtml(co.title)}</div>`
+      + mine.map(x => `<label><input type="checkbox" value="${x.id}" data-course="${co.id}">${escHtml(x.name)}</label>`).join('')
+      + `<label><input type="checkbox" value="" data-course="${co.id}">${mine.length ? 'Everyone in this course' : 'Everyone in ' + escHtml(co.title)}</label>`;
+  }).join('');
+}
+const chosen = () => [...document.querySelectorAll('#groups input:checked')].map(i => ({ group_id: i.value || null, course_id: i.dataset.course }));
+
+// ── Files: photos are shrunk here, so ten fit in one request ──────
+async function shrink(file) {
+  const bmp = await createImageBitmap(file).catch(() => null);
+  if (!bmp) throw new Error(`${file.name || 'That picture'} could not be opened. Try a JPG or PNG.`);
+  const s = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  const url = c.toDataURL('image/jpeg', 0.82);
+  return { type: 'image/jpeg', data: url.split(',')[1], name: file.name, url };
+}
+const asBase64 = (file) => new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = () => bad(new Error('That file could not be read.')); r.readAsDataURL(file); });
+
+async function addFiles(input) {
+  const picked = [...input.files]; input.value = '';
+  hideAlert();
+  for (const f of picked) {
+    if (files.length >= 10) { showAlert('Up to 10 pictures or files at a time.'); break; }
+    try {
+      if (f.type === 'application/pdf') {
+        if (f.size > 2.8e6) throw new Error(`${f.name} is too big (over 2.8 MB). Take pictures of the pages instead.`);
+        files.push({ type: f.type, data: await asBase64(f), name: f.name });
+      } else if (f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name)) files.push(await shrink(f));
+      else throw new Error(`${f.name}: only pictures and PDFs.`);
+    } catch (e) { showAlert(e.message); }
+  }
+  drawThumbs();
+}
+function drawThumbs() {
+  $('thumbs').innerHTML = files.map((f, i) => `<div class="sn-thumb">${f.url ? `<img src="${f.url}" alt="">` : `📄<br>${escHtml(f.name)}`}<button onclick="files.splice(${i},1);drawThumbs()" aria-label="Remove">×</button></div>`).join('');
+}
+
+// ── Make, check, post ─────────────────────────────────────────────
+async function makeSummary() {
+  hideAlert();
+  const to = chosen();
+  if (!to.length) return showAlert('Choose at least one group.');
+  if (!files.length) return showAlert('Take a picture or attach a file first.');
+  const btn = $('make');
+  btn.disabled = true; btn.textContent = 'Reading your pictures…'; $('make-note').textContent = 'This takes up to a minute.';
+  try {
+    draft = await apiPost('/api/support', { flow: 'summary-make', files: files.map(f => ({ type: f.type, data: f.data })), course_id: to[0].course_id, note: $('sn-note').value });
+    fillEdit(); showDraft('view');
+    $('step-pick').hidden = true; $('step-edit').hidden = false;
+    $('post').textContent = to.length > 1 ? `Post to ${to.length} groups` : 'Post to the group';
+  } catch (e) { showAlert(e.message); }
+  btn.disabled = false; btn.textContent = '✨ Make summary'; $('make-note').textContent = '';
+}
+function fillEdit() {
+  const c = draft.card;
+  $('e-title').value = draft.title;
+  $('e-summary').value = c.summary;
+  $('e-points').value = c.key_points.join('\n');
+  $('e-terms').value = c.key_terms.map(t => `${t.term} — ${t.meaning}`).join('\n');
+  $('e-examples').value = c.examples.join('\n\n');
+  $('e-homework').value = c.homework;
+  $('e-remember').value = c.remember;
+}
+function readEdit() {
+  const lines = (v) => v.split('\n').map(s => s.trim()).filter(Boolean);
+  draft = { title: $('e-title').value.trim() || 'Lesson summary', card: {
+    summary: $('e-summary').value.trim(),
+    key_points: lines($('e-points').value),
+    key_terms: lines($('e-terms').value).map(l => { const m = l.split(/\s+[—–-]\s+|:\s+/); return { term: m[0].trim(), meaning: m.slice(1).join(' — ').trim() }; }),
+    examples: $('e-examples').value.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean),
+    homework: $('e-homework').value.trim(),
+    remember: $('e-remember').value.trim(),
+  } };
+}
+function showDraft(which) {
+  if (which === 'view') { if (!$('draft-edit').hidden) readEdit(); $('draft-view').innerHTML = summaryCardHtml(draft); }
+  $('draft-view').hidden = which !== 'view'; $('draft-edit').hidden = which !== 'edit';
+  $('t-view').className = 'btn btn-sm ' + (which === 'view' ? 'btn-primary' : 'btn-ghost');
+  $('t-edit').className = 'btn btn-sm ' + (which === 'edit' ? 'btn-primary' : 'btn-ghost');
+}
+function backToPick() { $('step-edit').hidden = true; $('step-pick').hidden = false; }
+
+async function postSummary() {
+  if (!$('draft-edit').hidden) readEdit();
+  const to = chosen();
+  if (!to.length) { backToPick(); return showAlert('Choose at least one group.'); }
+  const btn = $('post'); btn.disabled = true;
+  const rows = to.map(t => ({ teacher_id: me.teacher_id, created_by: me.id, course_id: t.course_id, group_id: t.group_id, title: draft.title, card: draft.card }));
+  const { error } = await sb.from('summary_notes').insert(rows);
+  btn.disabled = false;
+  if (error) return showAlert(friendlyError(error.message));
+  showToast(to.length > 1 ? `Posted to ${to.length} groups` : 'Posted to the group', 'success');
+  files = []; draft = null; drawThumbs(); $('sn-note').value = '';
+  document.querySelectorAll('#groups input').forEach(i => i.checked = false);
+  backToPick();
+  loadNotes();
+}
+
+// ── What is posted ────────────────────────────────────────────────
+async function loadNotes() {
+  const { data, error } = await sb.from('summary_notes')
+    .select('id, title, card, is_active, created_at, courses(title), groups(name)')
+    .eq('teacher_id', me.teacher_id).order('created_at', { ascending: false }).limit(60);
+  const host = $('list');
+  if (error) {
+    host.innerHTML = /summary_notes|schema cache|does not exist/i.test(error.message)
+      ? '<div class="alert alert-error">Summary notes are not switched on yet (database update v27 is needed).</div>'
+      : `<div class="alert alert-error">${escHtml(friendlyError(error.message))}</div>`;
+    return;
+  }
+  notes = data || [];
+  $('count').textContent = notes.length ? `${notes.length}` : '';
+  if (!notes.length) { host.innerHTML = emptyState('Nothing posted yet', 'Summaries you post appear here, and on your students’ Summary notes page.'); return; }
+  host.innerHTML = notes.map(n => summaryCardHtml(n, {
+    meta: `${escHtml(n.courses?.title || '')} · ${escHtml(n.groups?.name || 'Everyone')} · ${timeAgo(n.created_at)}${n.is_active ? '' : ' · <b>Hidden</b>'}`,
+    extra: `<button class="btn btn-ghost btn-sm" onclick="toggleNote('${n.id}')">${n.is_active ? 'Hide' : 'Show'}</button><button class="btn btn-ghost btn-sm" onclick="deleteNote('${n.id}')">Delete</button>`,
+  })).join('');
+}
+async function toggleNote(id) {
+  const n = notes.find(x => x.id === id); if (!n) return;
+  const { error } = await sb.from('summary_notes').update({ is_active: !n.is_active }).eq('id', id);
+  if (error) return showToast(friendlyError(error.message), 'error');
+  loadNotes();
+}
+async function deleteNote(id) {
+  if (!confirm('Delete this summary for its students?')) return;
+  const { error } = await sb.from('summary_notes').delete().eq('id', id);
+  if (error) return showToast(friendlyError(error.message), 'error');
+  loadNotes();
+}
+
+function showAlert(m) { const a = $('sn-alert'); a.textContent = m; a.style.display = 'block'; }
+function hideAlert() { $('sn-alert').style.display = 'none'; }
+</script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 import { admin } from './_lib/supabase.js';
 import { handler, HttpError, authenticate, requireRoles } from './_lib/auth.js';
 import { sendEmail } from './_lib/email.js';
+import { telegramReady, telegramParents, resultText, parentLink } from './_lib/telegram.js';
 
 // Telling a parent how their child did, on the day.
 //
@@ -48,13 +49,28 @@ export default handler(async (req, res) => {
     admin.from('teachers').select('display_name').eq('id', profile.teacher_id).maybeSingle(),
   ]);
 
-  const to = (student?.parent_email || '').trim();
-  if (!to) return res.status(200).json({ sent: false, why: 'no-parent-email' });
-
   // The mark as marks — 18/20 — which is how Lumen shows every score.
   const shown = attempt.score != null && attempt.max_score != null
     ? `${attempt.score}/${attempt.max_score}`
     : `${Math.round(parseFloat(attempt.percentage) || 0)}%`;
+
+  // Parents linked on Telegram hear too, email or not. notify_log claims
+  // the attempt first, so a refreshed results page never sends it twice.
+  let telegram = 0;
+  const tgOut = () => (telegramReady() ? { telegram } : {});
+  if (telegramReady()) {
+    const { error: claimed } = await admin.from('notify_log').insert({ key: `tg-result:${attempt.id}` });
+    if (!claimed) {
+      telegram = await telegramParents(profile.id, resultText({
+        student: student.full_name, test: test?.title || 'a test', shown,
+        passed: attempt.passed, passMark: test?.passing_score_pct, space: teacher?.display_name || 'Lumen',
+      })).catch(err => { console.warn('telegram result failed:', err.message); return 0; });
+    }
+  }
+
+  const to = (student?.parent_email || '').trim();
+  if (!to) return res.status(200).json({ sent: false, ...tgOut(), why: 'no-parent-email' });
+  const telegramLink = await parentLink(profile.id).catch(() => null);
   const mail = await sendEmail({
     to,
     subject: `${student.full_name} — ${test?.title || 'test'} — ${shown}`,
@@ -68,6 +84,7 @@ export default handler(async (req, res) => {
       passMark: test?.passing_score_pct,
       space: teacher?.display_name || 'Lumen',
       when: attempt.completed_at,
+      telegramLink,
     }),
   });
 
@@ -81,12 +98,12 @@ export default handler(async (req, res) => {
     console.warn('result email not sent:', mail.error);
   }
 
-  return res.status(200).json({ sent: mail.sent });
+  return res.status(200).json({ sent: mail.sent, ...tgOut() });
 });
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function resultEmail({ student, test, shown, score, maxScore, passed, passMark, space, when }) {
+export function resultEmail({ student, test, shown, score, maxScore, passed, passMark, space, when, telegramLink = null }) {
   const colour = passed ? '#147A57' : '#C62F45';
   const date = when ? new Date(when).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   return `<!DOCTYPE html>
@@ -109,7 +126,10 @@ export function resultEmail({ student, test, shown, score, maxScore, passed, pas
           <p style="margin:22px 0 0;color:#554C53;font-size:14px;line-height:1.6">
             This is an automatic message sent when a test is finished. Please reply to your
             teacher directly if you would like to talk about it.
-          </p>
+          </p>${telegramLink ? `
+          <p style="margin:14px 0 0;font-size:14px;line-height:1.6">
+            <a href="${esc(telegramLink)}" style="color:#229ED9;font-weight:700">Get ${esc(student)}'s results on Telegram</a> — free, press Start once.
+          </p>` : ''}
         </td></tr>
       </table>
     </td></tr>

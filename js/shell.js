@@ -23,6 +23,7 @@ const ICON = {
   award:     '<circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/>',
   building:  '<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="14" y1="8" x2="17" y2="8"/><line x1="14" y1="12" x2="17" y2="12"/>',
   tag:       '<path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>',
+  notes:     '<path d="M4 4h16v16H4z"/><path d="M8 9h8"/><path d="M8 13h8"/><path d="M8 17h5"/>',
   mock:      '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/>',
   frq:       '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   cards:     '<rect x="2" y="6" width="15" height="14" rx="2"/><path d="M7 2h13a2 2 0 0 1 2 2v11"/>',
@@ -50,6 +51,7 @@ const NAVS = {
     { href: '/teacher/flashcards.html',     icon: 'cards',     label: 'Flashcards' },
     { href: '/teacher/assignments.html',    icon: 'tasks',     label: 'Assignments' },
     { href: '/teacher/announcements.html',  icon: 'bell',      label: 'Announcements' },
+    { href: '/teacher/summaries.html',      icon: 'notes',     label: 'Summary notes' },
     { href: '/portal/courses.html?preview=1', icon: 'students', label: 'View as student' },
     { section: 'Your space' },
     { href: '/teacher/team.html',           icon: 'team',      label: 'Assistants', teacherOnly: true },
@@ -70,6 +72,7 @@ const NAVS = {
     { href: '/portal/mocks.html',           icon: 'mock',      label: 'Mock tests', when: 'mock' },
     { href: '/portal/frqs.html',            icon: 'frq',       label: 'FRQs',       when: 'frq' },
     { section: 'Revision' },
+    { href: '/portal/summaries.html',       icon: 'notes',     label: 'Summary notes', when: 'notes' },
     { href: '/portal/flashcards.html',      icon: 'cards',     label: 'Flashcards', when: 'cards' },
     { section: 'Work' },
     { href: '/portal/assignments.html',     icon: 'tasks',     label: 'Assignments' },
@@ -352,12 +355,13 @@ function studyHas() {
 }
 async function refreshStudyTabs(which, profile) {
   const count = (q) => q.then(r => (!r.error && r.count > 0)).catch(() => false);
-  const [mock, frq, cards] = await Promise.all([
+  const [mock, frq, cards, notes] = await Promise.all([
     count(sb.from('practice_tests').select('id', { count: 'exact', head: true }).eq('kind', 'mock').eq('is_active', true)),
     count(sb.from('practice_tests').select('id', { count: 'exact', head: true }).eq('kind', 'frq').eq('is_active', true)),
     count(sb.from('flashcard_decks').select('id', { count: 'exact', head: true }).eq('is_active', true)),
+    count(sb.from('summary_notes').select('id', { count: 'exact', head: true }).eq('is_active', true)),
   ]);
-  const has = [mock && 'mock', frq && 'frq', cards && 'cards'].filter(Boolean);
+  const has = [mock && 'mock', frq && 'frq', cards && 'cards', notes && 'notes'].filter(Boolean);
   if (has.join() === studyHas().join()) return;
   try { sessionStorage.setItem('lumen_has', JSON.stringify(has)); } catch (_) {}
   const aside = document.getElementById('sidebar');

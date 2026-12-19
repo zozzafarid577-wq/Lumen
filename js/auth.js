@@ -385,6 +385,7 @@ const STAFF_PAGE_PERM = {
   '/teacher/flashcards.html':    'tests',
   '/teacher/assignments.html':   'assignments',
   '/teacher/announcements.html': 'announcements',
+  '/teacher/summaries.html': 'announcements',
 };
 
 function staffHasPerm(profile, key) {
