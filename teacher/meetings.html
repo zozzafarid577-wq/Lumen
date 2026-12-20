@@ -118,6 +118,8 @@
   </main>
 </div>
 
+<div class="cal-box" id="cal-box" hidden onmouseenter="clearTimeout(calBoxTimer)" onmouseleave="calLater()"></div>
+
 <div class="modal-backdrop" id="sched-modal">
   <div class="modal" style="max-width:520px">
     <div class="modal-head">
@@ -613,14 +615,7 @@ function calOpen(el, pin) {
   if (window.matchMedia('(max-width: 700px)').matches && !el.closest('.cal-list')) return;
   const key = el.dataset.kind + ':' + el.dataset.id;
   if (pin) calPinned = true;
-  let box = document.getElementById('cal-box');
-  if (!box) {
-    box = document.createElement('div');
-    box.id = 'cal-box'; box.className = 'cal-box';
-    box.onmouseenter = () => clearTimeout(calBoxTimer);
-    box.onmouseleave = () => calLater();
-    document.body.appendChild(box);
-  }
+  const box = document.getElementById('cal-box');
   if (calBoxFor !== key) { calBoxFor = key; box.innerHTML = calBoxHtml(el.dataset.kind, el.dataset.id); calFillAttendance(el.dataset.kind, el.dataset.id); }
   box.hidden = false;
   // Beside the entry, kept on screen.
@@ -712,7 +707,7 @@ async function printAttendance(id) {
     const t = iso => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     const d = new Date(m?.starts_at);
     win.document.open();
-    win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Attendance · ${escHtml(m?.title || '')}</title>
+    win.document.write(`<!doctype html><html><head><meta charset="utf-8"><${'title'}>Attendance · ${escHtml(m?.title || '')}</${'title'}>
       <style>body{font-family:Manrope,system-ui,sans-serif;color:#1B1240;margin:32px}h1{font-size:20px;margin:0 0 4px}p{margin:0 0 16px;color:#555}
       table{width:100%;border-collapse:collapse;margin-bottom:22px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid #ddd;font-size:13px}th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#777}
       h2{font-size:15px;margin:0 0 6px}</style></head><body>
