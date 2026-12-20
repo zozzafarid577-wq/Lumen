@@ -52,7 +52,11 @@
   }
   .welcome-banner::before { top: -110px; right: -60px; width: 340px; height: 340px; }
   .welcome-banner.has-pic::before { display: none; }
-  .welcome-banner.has-pic .hero-hi { text-shadow: 0 2px 14px rgba(0,0,0,.35); }
+  /* With a picture: the picture first, whole and untinted, like a cover
+     photo; the greeting on the brand colour under it. */
+  .welcome-banner.has-pic { flex-direction: column; align-items: stretch; }
+  .hero-cover { display: block; width: 100%; height: auto; max-height: 320px; object-fit: cover; object-position: center; background: var(--primary); }
+  .welcome-banner.has-pic .hero-inner { padding-top: 26px; padding-bottom: 28px; }
   /* The same column the units sit in, so "Hi ..." starts where they do. */
   .hero-inner { width: 100%; max-width: 1240px; margin: 0 auto; padding: 40px 28px; }
   @media (max-width: 768px) { .welcome-banner { min-height: 0; } .hero-inner { padding: 28px 16px; } }
@@ -537,13 +541,13 @@ function drawCourseCard(c, units, openTests) {
     c.exam_date ? chip(ICONS.calendar, 'Exam ' + fmtDate(c.exam_date)) : '',
   ].filter(Boolean).join('');
 
-  // The teacher's own banner picture (Settings → Look & feel), like a
-  // cover photo, darkened on the left where the greeting sits.
+  // The teacher's own banner picture (Settings → Look & feel), shown
+  // whole across the top like a cover photo.
   const pic = (me?.teacher?.branding || {}).banner_url;
-  const bg = pic ? ` style="background:linear-gradient(90deg, rgba(18,12,26,.72) 0%, rgba(18,12,26,.35) 55%, rgba(18,12,26,.1) 100%), url('${escHtml(String(pic).replace(/'/g, '%27'))}') center / cover no-repeat, var(--primary)"` : '';
+  // A picture that fails to load takes itself away, leaving the plain banner.
   document.getElementById('course-card').innerHTML = `
-    <div class="welcome-banner${pic ? ' has-pic' : ''}"${bg}>
-      ${pic ? '' : SPARK}
+    <div class="welcome-banner${pic ? ' has-pic' : ''}">
+      ${pic ? `<img class="hero-cover" src="${escHtml(pic)}" alt="" onerror="this.parentNode.classList.remove('has-pic');this.remove()">` : SPARK}
       <div class="hero-inner">
         <div class="hero-kicker">${escHtml(subject)}</div>
         ${heroWords(first, c.title)}
