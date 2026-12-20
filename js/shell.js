@@ -117,6 +117,9 @@ function renderShell(which, profile, { title } = {}) {
   // The bell, the unread count on Messages, and phone pop-ups.
   if (which !== 'admin' && !profile.preview) mountBell(which, profile);
   if (which === 'teacher' && profile.role === 'teacher' && !profile.preview) mountSpaceSwitcher(profile);
+  // A student in several subjects (another of the teacher's, or another
+  // teacher's) switches the same way.
+  if (which === 'student' && profile.role === 'student' && !profile.preview) mountSpaceSwitcher(profile);
   if (which === 'student' && !profile.preview && !location.pathname.startsWith('/meet')) mountLiveBanner();
 }
 
@@ -178,7 +181,7 @@ async function mountSpaceSwitcher(profile) {
       await apiPost('/api/support', { flow: 'switch-space', teacher_id: target });
       await sb.auth.refreshSession();
       try { Object.keys(sessionStorage).filter(k => k.startsWith('lumen_spaces:')).forEach(k => sessionStorage.removeItem(k)); } catch (_) {}
-      location.href = '/teacher/';
+      location.href = profile.role === 'student' ? homeFor('student') : '/teacher/';
     } catch (err) {
       e.target.disabled = false;
       e.target.value = profile.teacher_id;

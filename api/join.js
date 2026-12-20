@@ -1,6 +1,6 @@
 import { admin } from './_lib/supabase.js';
-import { handler, HttpError } from './_lib/auth.js';
-import { cleanEmail, cleanName, cleanText, phoneKey } from './_lib/util.js';
+import { handler, HttpError, authenticate } from './_lib/auth.js';
+import { cleanEmail, cleanName, cleanText, phoneKey, findUserByEmail } from './_lib/util.js';
 import { createStudentAccount } from './_lib/students.js';
 import { runSetPassword } from './_lib/set-password.js';
 import { runSession } from './_lib/session.js';
@@ -53,9 +53,10 @@ export default handler(async (req, res) => {
   // the same reason.
   if (body.flow === 'session') return runSession(req, res);
 
-  const action = body.action === 'submit' ? 'submit' : 'info';
+  const action = ['submit', 'add'].includes(body.action) ? body.action : 'info';
   const invite = await openInvite(body.token);
 
+  if (action === 'add') return addToAccount(req, res, invite);
   return action === 'submit' ? submit(res, invite, body, req) : info(res, invite);
 }, { methods: ['GET', 'POST'] });
 
@@ -176,6 +177,21 @@ async function submit(res, invite, body, req) {
   await assertNotFlooding(invite.id);
   const { nameFlag } = await screen(invite.teacher_id, { email, key, fullName });
 
+  // Already a Lumen student somewhere else (another subject, or another
+  // teacher): one account, not two. They sign in with it and this class
+  // is added to it (addToAccount below) — proving the account is theirs
+  // is what stops anyone attaching a stranger's email to a class.
+  const existing = await findUserByEmail(admin, email);
+  if (existing) {
+    const { data: prof } = await admin.from('profiles').select('role').eq('id', existing.id).maybeSingle();
+    if (prof?.role === 'student') {
+      throw new HttpError(409,
+        `You already have a Lumen account with ${email}. Sign in with it and `
+        + `${invite.space_name || 'this class'} will be added to your account — no new password needed.`,
+        'sign_in_to_add');
+    }
+  }
+
   // Written before the account, not after, because this row is the lock.
   // The unique index on it is the only thing that stops two taps on a
   // slow connection becoming two accounts, and a check made in JavaScript
@@ -247,6 +263,48 @@ async function submit(res, invite, body, req) {
     email:        made.email,
     email_sent:   made.emailSent,
     via_google:   !!google,
+  });
+}
+
+// ── Adding this class to an account they already have ─────────────
+// The student is signed in (the bearer token is theirs), so the account
+// is proven to be theirs. The space and the course still come off the
+// invite row and nowhere else.
+async function addToAccount(req, res, invite) {
+  const { profile } = await authenticate(req);
+  if (profile.role !== 'student') {
+    throw new HttpError(403, 'This link is for students. Sign out and register, or sign in with a student account.');
+  }
+  const { addStudentSpace } = await import('./_lib/spaces.js');
+  if (profile.teacher_id !== invite.teacher_id) {
+    await addStudentSpace(profile.id, profile.teacher_id, invite.teacher_id);
+  }
+  const { error } = await admin.from('enrollments').upsert({
+    teacher_id: invite.teacher_id,
+    student_id: profile.id,
+    course_id:  invite.course_id,
+    group_id:   invite.group_id || null,
+  }, { onConflict: 'student_id,course_id', ignoreDuplicates: true });
+  if (error) {
+    console.error('Join add: enrolment failed:', error);
+    throw new HttpError(500, 'Could not add this course to your account. Please try again.');
+  }
+  // The record of who came in through which link, as for a new account.
+  // Best effort: a student already registered in this space is held by
+  // the register-once index, and that is fine.
+  await admin.from('student_registrations').insert({
+    teacher_id: invite.teacher_id, invite_id: invite.id, course_id: invite.course_id, group_id: invite.group_id,
+    full_name: profile.full_name, email: profile.email, phone: profile.phone,
+    parent_phone: profile.parent_phone, parent_email: profile.parent_email,
+    status: 'approved', reviewed_at: new Date().toISOString(), student_id: profile.id,
+  }).then(() => null, () => null);
+
+  return res.status(200).json({
+    ok: true,
+    added: true,
+    teacher_id:   invite.teacher_id,
+    space_name:   invite.space_name,
+    course_title: invite.course_title,
   });
 }
 

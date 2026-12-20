@@ -78,7 +78,8 @@
       <div id="closed" style="display:none">
         <h1>This link is closed</h1>
         <p class="lead" id="closed-text">Ask your teacher for the current registration link.</p>
-        <p class="auth-foot" style="margin-top:22px">Already have an account? <a href="/login.html">Sign in</a></p>
+        <p class="auth-foot" style="margin-top:22px" id="closed-foot">Already have an account? <a href="/login.html">Sign in</a></p>
+        <a class="btn btn-primary btn-block btn-lg signin-add" id="closed-signin" href="/login.html" style="display:none;margin-top:18px">Sign in and add this class</a>
       </div>
 
       <div id="form-state" style="display:none">
@@ -149,7 +150,7 @@
         </form>
 
         <p class="auth-foot" style="margin-top:16px;color:var(--muted)">
-          Already have an account? <a href="/login.html">Sign in instead</a>
+          Already have a Lumen account? <a href="/login.html" class="signin-add">Sign in and add this class to it</a>
         </p>
       <!-- The number belongs on this page more than on any other: a
            student who cannot get in is not going to go looking for the
@@ -158,6 +159,20 @@
         Still stuck? <a href="https://wa.me/201130052584" target="_blank" rel="noopener">WhatsApp technical support</a>
         or call <a href="tel:+201130052584">+20 113 005 2584</a>
       </p>
+      </div>
+
+      <!-- Already a Lumen student (another subject, or another teacher):
+           one account, so this class is added to it rather than a second
+           account being made. Shown when they are signed in. -->
+      <div id="acct" style="display:none">
+        <h1 id="acct-title">Add this class to your account</h1>
+        <p class="lead" id="acct-text"></p>
+        <div class="form-msg" id="acct-msg" style="display:none" role="alert"></div>
+        <button type="button" class="btn btn-primary btn-block btn-lg" id="acct-add">Add it to my account</button>
+        <a class="btn btn-primary btn-block btn-lg" id="acct-go" href="/portal/choose.html" style="display:none">Open my courses</a>
+        <p class="auth-foot" id="acct-other" style="margin-top:16px;color:var(--muted)">
+          Not you? <a href="#" id="acct-new">Register a new account</a>
+        </p>
       </div>
 
       <!-- The account exists by the time this is on screen, and so does
@@ -262,7 +277,7 @@ function fullPhone(field) {
   if (!local) return '';
   return `+${el(field + '_cc').value} ${local}`;
 }
-const show = name => ['loading', 'closed', 'form-state', 'done'].forEach(id =>
+const show = name => ['loading', 'closed', 'form-state', 'done', 'acct'].forEach(id =>
   el(id).style.display = id === name ? 'block' : 'none');
 
 let invite = null;
@@ -284,8 +299,65 @@ let sent = false;   // set the moment a submission succeeds, and never unset
     : `You are joining ${where || 'your teacher\'s space'}.`;
   if (invite.teacher_name) showTeacher(invite);
 
+  // Back from signing in (or already signed in as a student): offer to
+  // add this class to that account instead of a second registration.
+  const q = new URLSearchParams(location.search); q.delete('add');
+  const back = location.pathname + (q.toString() ? '?' + q.toString() : '');
+  document.querySelectorAll('.signin-add').forEach(a => {
+    a.href = '/login.html?next=' + encodeURIComponent(back + (back.includes('?') ? '&' : '?') + 'add=1');
+  });
+  if (await signedInStudent()) return;
+
   show('form-state');
 })();
+
+// ── Already a Lumen student ───────────────────────────────────────
+let session = null;
+async function signedInStudent() {
+  // Only load the sign-in code when there is a sign-in to find: a new
+  // student on a phone should not download it to fill in a form.
+  let stored = false;
+  try { stored = Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k)); } catch (_) {}
+  if (!stored) return false;
+  try {
+    if (typeof sb === 'undefined') {
+      await loadScript('/assets/vendor/supabase-2.117.0.js');
+      await loadScript('/js/auth.js');
+    }
+    const { data } = await sb.auth.getSession();
+    session = data?.session || null;
+    if (!session) return false;
+    const role = session.user?.app_metadata?.role;
+    if (role !== 'student') return false;
+  } catch (_) { return false; }
+  const what = [invite.space_name, invite.course_title].filter(Boolean).join(' — ');
+  el('acct-text').textContent = `You are signed in as ${session.user.email}. `
+    + `Add ${what || 'this class'} to your account and you will choose which subject to open each time you sign in.`;
+  show('acct');
+  return true;
+}
+el('acct-add').addEventListener('click', async () => {
+  const btn = el('acct-add');
+  btn.disabled = true; btn.textContent = 'Adding…';
+  const m = el('acct-msg'); m.style.display = 'none';
+  try {
+    const { data } = await sb.auth.getSession();
+    const out = await post({ action: 'add' }, data?.session?.access_token);
+    try { Object.keys(sessionStorage).filter(k => k.startsWith('lumen_spaces:')).forEach(k => sessionStorage.removeItem(k)); } catch (_) {}
+    el('acct-title').textContent = 'Added · تمت الإضافة';
+    el('acct-text').textContent = `${out.space_name || 'This class'}${out.course_title ? ` — ${out.course_title}` : ''} is now in your account.`;
+    btn.style.display = 'none'; el('acct-other').style.display = 'none';
+    el('acct-go').style.display = '';
+  } catch (err) {
+    btn.disabled = false; btn.textContent = 'Add it to my account';
+    m.className = 'form-msg err'; m.textContent = err.message; m.style.display = 'block';
+  }
+});
+el('acct-new').addEventListener('click', async e => {
+  e.preventDefault();
+  try { await sb.auth.signOut(); } catch (_) {}
+  show('form-state');
+});
 
 // ── The teacher's own page ────────────────────────────────────────
 // A link from Dr. X should look like Dr. X's: their name where Lumen's
@@ -400,6 +472,10 @@ el('join-form').addEventListener('submit', async e => {
   } catch (err) {
     // 409 is "you are already here" — a finished state, not a failed
     // one, so the form goes away rather than inviting another attempt.
+    if (err.code === 'sign_in_to_add') {
+      el('closed-signin').style.display = ''; el('closed-foot').style.display = 'none';
+      return dead(err.message, 'You already have an account');
+    }
     if (err.status === 409) return dead(err.message, 'You are already registered');
     sent = false;
     btn.disabled = false;
@@ -496,8 +572,10 @@ mountGoogle();
 async function googleIn(out) {
   el('submit').textContent = 'Signing you in…';
   try {
-    await loadScript('/assets/vendor/supabase-2.117.0.js');
-    await loadScript('/js/auth.js');
+    if (typeof sb === 'undefined') {
+      await loadScript('/assets/vendor/supabase-2.117.0.js');
+      await loadScript('/js/auth.js');
+    }
     const { error } = await sb.auth.signInWithIdToken({ provider: 'google', token: gCred });
     if (error) throw error;
     await handlePostLogin();
@@ -509,16 +587,19 @@ async function googleIn(out) {
 }
 
 // ── Plumbing ──────────────────────────────────────────────────────
-async function post(body) {
+async function post(body, accessToken) {
   const resp = await fetch('/api/join', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: accessToken
+      ? { 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken }
+      : { 'Content-Type': 'application/json' },
     body: JSON.stringify({ token, ...body }),
   });
   const data = await resp.json().catch(() => ({}));
   if (!resp.ok) {
     const err = new Error(data.error || 'That did not work. Please try again.');
     err.status = resp.status;
+    err.code = data.code || null;
     throw err;
   }
   return data;

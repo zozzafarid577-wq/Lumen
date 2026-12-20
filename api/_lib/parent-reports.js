@@ -87,9 +87,15 @@ export function unitBreakdown(attempts, tests, modules) {
 }
 
 async function loadSpace(teacherId, since) {
+  // Students of this space whose account is sitting in another subject
+  // right now (student_spaces) are still this space's.
+  const { awayStudentIds } = await import('./spaces.js');
+  const away = await awayStudentIds(teacherId);
   const [students, enrolments, tests, modules, attempts, lessons, homework, space] = await Promise.all([
-    everyRow(() => admin.from('profiles').select('id, full_name, parent_email')
-      .eq('teacher_id', teacherId).eq('role', 'student').eq('is_active', true).order('id')),
+    everyRow(() => {
+      const q = admin.from('profiles').select('id, full_name, parent_email').eq('role', 'student').eq('is_active', true);
+      return (away.length ? q.or(`teacher_id.eq.${teacherId},id.in.(${away.join(',')})`) : q.eq('teacher_id', teacherId)).order('id');
+    }),
     everyRow(() => admin.from('enrollments').select('student_id, course_id').eq('teacher_id', teacherId).order('student_id')),
     everyRow(() => admin.from('practice_tests').select('id, title, module_id').eq('teacher_id', teacherId).order('id')),
     everyRow(() => admin.from('modules').select('id, title, order_index').eq('teacher_id', teacherId).order('id')),

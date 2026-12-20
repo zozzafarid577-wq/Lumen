@@ -63,10 +63,20 @@ async function createStudent(res, actor, teacherId, body, req) {
   // the enrolments, the rollback and the welcome email all live in
   // _lib/students.js, because approving a registration from a batch
   // invite link has to do exactly the same things.
-  const made = await createStudentAccount({
-    teacherId, fullName, email, phone, parentPhone, parentEmail, courseIds, groupIds,
-    createdBy: actor.id, req,
-  });
+  let made;
+  try {
+    made = await createStudentAccount({
+      teacherId, fullName, email, phone, parentPhone, parentEmail, courseIds, groupIds,
+      createdBy: actor.id, req,
+    });
+  } catch (err) {
+    // Already a student in another of this teacher's subjects (same
+    // group): one account, so this subject is added to it.
+    const attached = err?.status === 409 ? await attachExisting(teacherId, email, courseIds, groupIds) : null;
+    if (!attached) throw err;
+    await logActivity(teacherId, actor, 'student_added', `${attached.full_name} <${email}> (already in another subject)`);
+    return res.status(200).json({ student_id: attached.id, email, added_to_existing: true, email_sent: false });
+  }
 
   await logActivity(teacherId, actor, 'student_created', `${fullName} <${email}>`);
 
@@ -76,6 +86,22 @@ async function createStudent(res, actor, teacherId, body, req) {
     student_id: made.studentId, email: made.email, invite_url: made.inviteUrl,
     email_sent: made.emailSent, email_error: made.emailError,
   });
+}
+
+async function attachExisting(teacherId, email, courseIds, groupIds) {
+  const user = await findUserByEmail(admin, email);
+  if (!user) return null;
+  const { data: prof } = await admin.from('profiles').select('id, full_name, role, teacher_id').eq('id', user.id).maybeSingle();
+  if (!prof || prof.role !== 'student' || !prof.teacher_id) return null;
+  const { groupIds: sameGroup, addStudentSpace } = await import('./_lib/spaces.js');
+  if (prof.teacher_id !== teacherId && !(await sameGroup(teacherId)).includes(prof.teacher_id)) return null;
+  const { assertCoursesAndGroups } = await import('./_lib/students.js');
+  await assertCoursesAndGroups(teacherId, courseIds, groupIds);
+  if (prof.teacher_id !== teacherId) await addStudentSpace(prof.id, prof.teacher_id, teacherId);
+  const rows = courseIds.map(course_id => ({ teacher_id: teacherId, student_id: prof.id, course_id, group_id: groupIds[course_id] || null }));
+  const { error } = await admin.from('enrollments').upsert(rows, { onConflict: 'student_id,course_id', ignoreDuplicates: true });
+  if (error) throw new HttpError(500, 'Could not enrol them. Please try again.');
+  return prof;
 }
 
 // ── Update ────────────────────────────────────────────────────────
@@ -397,6 +423,14 @@ async function setActive(res, actor, teacherId, body) {
 async function deleteStudent(res, actor, teacherId, body) {
   const student = await getStudent(body.student_id, teacherId);
 
+  // A student in other subjects too keeps their account: only this
+  // space's enrolments go, and they leave this space's lists.
+  const { removeStudentFromSpace } = await import('./_lib/spaces.js');
+  if (await removeStudentFromSpace(student, teacherId)) {
+    await logActivity(teacherId, actor, 'student_removed', `${student.full_name} <${student.email}> (kept their other subjects)`);
+    return res.status(200).json({ ok: true, removed_from_space: true });
+  }
+
   // Everything that would refuse them if they came back.
   //
   // Found BEFORE the account goes, because deleting it nulls the
@@ -462,7 +496,12 @@ async function getStudent(studentId, teacherId) {
     .from('profiles').select('id, full_name, email, role, teacher_id, is_active, phone, parent_phone, parent_email, must_change_pw')
     .eq('id', studentId).single();
   if (error || !data) throw new HttpError(404, 'That student no longer exists.');
-  if (data.teacher_id !== teacherId) throw new HttpError(403, 'That student is not in your space.');
+  if (data.teacher_id !== teacherId) {
+    // In this space as well as another (student_spaces), and the account
+    // happens to be sitting in the other one right now.
+    const { studentInSpace } = await import('./_lib/spaces.js');
+    if (!(await studentInSpace(data, teacherId))) throw new HttpError(403, 'That student is not in your space.');
+  }
   if (data.role !== 'student') throw new HttpError(400, 'That account is not a student.');
   return data;
 }

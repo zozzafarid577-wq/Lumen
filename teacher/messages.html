@@ -176,8 +176,8 @@ function noTableYet(error) {
   wireComposer(send);
 
   const [{ data: people }, ok] = await Promise.all([
-    sb.from('profiles').select('id, full_name, email').eq('teacher_id', me.teacher_id)
-      .eq('role', 'student').eq('is_active', true).order('full_name'),
+    awayStudents(me.teacher_id).then(away => inSpace(sb.from('profiles').select('id, full_name, email'), me.teacher_id, away)
+      .eq('role', 'student').eq('is_active', true).order('full_name')),
     loadSummary(),
   ]);
   (people || []).forEach(p => students.set(p.id, p));

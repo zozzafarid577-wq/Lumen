@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose a subject | Lumen</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
+<meta name="theme-color" content="#7B3FE4">
+<link rel="stylesheet" href="/css/portal.css">
+<script>try{if(localStorage.getItem('lumen_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<style>
+  /* A student in more than one subject lands here after signing in:
+     one card per subject, tap one to open it. The sidebar's Subject
+     menu switches later. */
+  body { min-height: 100vh; background: var(--bg); }
+  .choose { max-width: 760px; margin: 0 auto; padding: 56px 20px 40px; }
+  .choose-logo { height: 30px; margin-bottom: 34px; }
+  .choose h1 { font-size: clamp(1.5rem, 4vw, 2rem); margin: 0 0 6px; }
+  .choose .lead { color: var(--muted); margin: 0 0 28px; }
+  .spaces { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+  .space-card {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 14px;
+    padding: 22px 20px; border: 1px solid var(--border); border-radius: 18px;
+    background: var(--surface, #fff); cursor: pointer; text-align: left; font: inherit; color: inherit;
+    transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+  }
+  .space-card:hover, .space-card:focus-visible { transform: translateY(-2px); border-color: var(--space, var(--primary)); box-shadow: 0 10px 28px rgba(60, 30, 110, .12); outline: none; }
+  .space-card:disabled { opacity: .6; cursor: wait; transform: none; }
+  .space-mark {
+    width: 54px; height: 54px; border-radius: 14px; display: grid; place-items: center; overflow: hidden;
+    background: var(--space, var(--primary)); color: #fff; font-weight: 800; font-size: 1.35rem;
+  }
+  .space-mark img { width: 100%; height: 100%; object-fit: cover; background: #fff; }
+  .space-name { font-weight: 800; font-size: 1.05rem; line-height: 1.25; }
+  .space-sub { color: var(--muted); font-size: .86rem; margin-top: 2px; }
+  .space-go { margin-top: auto; font-weight: 700; font-size: .86rem; color: var(--space, var(--primary)); }
+  .space-here { font-size: .72rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--primary-light, #F1EAFE); color: var(--primary); }
+  .choose-foot { margin-top: 30px; font-size: .88rem; color: var(--muted); }
+  .choose-foot a { color: inherit; }
+</style>
+</head>
+<body>
+<main class="choose">
+  <img src="/assets/lumen-logo.png" alt="Lumen" class="choose-logo">
+  <h1 id="hello">Welcome back</h1>
+  <p class="lead">Which subject do you want to open? <span dir="rtl" style="display:block;margin-top:2px">اختر المادة التي تريد فتحها</span></p>
+  <div class="spaces" id="spaces"><div class="skel" style="height:170px"></div><div class="skel" style="height:170px"></div></div>
+  <p class="choose-foot">You can switch any time from <b>Subject</b> at the top of the menu. · <a href="#" id="out">Sign out</a></p>
+</main>
+
+<script src="/assets/vendor/supabase-2.117.0.js"></script>
+<script src="/js/config.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/auth.js"></script>
+<script>
+(async () => {
+  const me = await requireAuth('student');
+  if (!me) return;
+  const first = String(me.full_name || '').trim().split(/\s+/)[0];
+  if (first) document.getElementById('hello').textContent = `Welcome back, ${first}`;
+
+  const key = `lumen_spaces:${me.id}:${me.teacher_id}`;
+  let list = null;
+  try { list = JSON.parse(sessionStorage.getItem(key) || 'null'); } catch (_) {}
+  if (!list) {
+    try {
+      list = (await apiPost('/api/support', { flow: 'my-spaces' })).spaces || [];
+      try { sessionStorage.setItem(key, JSON.stringify(list)); } catch (_) {}
+    } catch (_) { list = []; }
+  }
+  // One subject is not a choice.
+  if (list.length < 2) { location.replace(homeFor('student')); return; }
+
+  const box = document.getElementById('spaces');
+  box.innerHTML = list.map(s => {
+    const color = /^#[0-9a-f]{3,8}$/i.test(s.color || '') ? s.color : '';
+    const mark = s.logo
+      ? `<img src="${escHtml(s.logo)}" alt="">`
+      : escHtml((s.name || '?').trim().charAt(0).toUpperCase());
+    const sub = s.subject && !String(s.name || '').toLowerCase().includes(String(s.subject).toLowerCase()) ? s.subject : '';
+    return `<button type="button" class="space-card" data-id="${escHtml(s.id)}"${color ? ` style="--space:${color}"` : ''}>
+      <span class="space-mark">${mark}</span>
+      <span><div class="space-name">${escHtml(s.name || 'Subject')}</div>${sub ? `<div class="space-sub">${escHtml(sub)}</div>` : ''}</span>
+      ${s.id === me.teacher_id ? '<span class="space-here">Last opened</span>' : ''}
+      <span class="space-go">Open →</span>
+    </button>`;
+  }).join('');
+
+  box.addEventListener('click', async e => {
+    const card = e.target.closest('.space-card');
+    if (!card) return;
+    const id = card.dataset.id;
+    box.querySelectorAll('.space-card').forEach(b => b.disabled = true);
+    card.querySelector('.space-go').textContent = 'Opening…';
+    try {
+      if (id !== me.teacher_id) {
+        await apiPost('/api/support', { flow: 'switch-space', teacher_id: id });
+        await sb.auth.refreshSession();
+        try { Object.keys(sessionStorage).filter(k => k.startsWith('lumen_spaces:')).forEach(k => sessionStorage.removeItem(k)); } catch (_) {}
+      }
+      location.href = homeFor('student');
+    } catch (err) {
+      box.querySelectorAll('.space-card').forEach(b => b.disabled = false);
+      card.querySelector('.space-go').textContent = 'Open →';
+      showToast(err.message || 'Could not open that subject.', 'error');
+    }
+  });
+
+  document.getElementById('out').addEventListener('click', e => { e.preventDefault(); signOut(); });
+})();
+</script>
+</body>
+</html>

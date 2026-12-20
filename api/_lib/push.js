@@ -84,8 +84,11 @@ async function courseStudents(courseId, groupId) {
 }
 
 async function tenantStudents(teacherId) {
-  const { data } = await admin.from('profiles').select('id')
-    .eq('teacher_id', teacherId).eq('role', 'student').eq('is_active', true);
+  const { awayStudentIds } = await import('./spaces.js');
+  const away = await awayStudentIds(teacherId);
+  let q = admin.from('profiles').select('id').eq('role', 'student').eq('is_active', true);
+  q = away.length ? q.or(`teacher_id.eq.${teacherId},id.in.(${away.join(',')})`) : q.eq('teacher_id', teacherId);
+  const { data } = await q;
   return (data || []).map(r => r.id);
 }
 

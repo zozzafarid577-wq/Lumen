@@ -372,8 +372,10 @@ export function extras({ HttpError, json, whoIs, supa, isStaff, bearer, checkPla
       let student = null;
       if (me.role === 'student') student = { id: me.id, full_name: me.name };
       else if (isStaff(me)) {
-        // Asked of Supabase as the teacher, so its own rules decide.
-        [student] = (await supa(env, token, `/rest/v1/profiles?id=eq.${encodeURIComponent(String(body.student_id || ''))}&teacher_id=eq.${me.teacherId}&role=eq.student&select=id,full_name`)) || [];
+        // Asked of Supabase as the teacher, so its own rules decide: their
+        // own space's students, and students of theirs sitting in another
+        // subject (student_spaces).
+        [student] = (await supa(env, token, `/rest/v1/profiles?id=eq.${encodeURIComponent(String(body.student_id || ''))}&role=eq.student&select=id,full_name`)) || [];
         if (!student) throw new HttpError(404, 'That student is not in your space.');
       } else throw new HttpError(403, 'Sign in to Lumen to see that.');
       const [space] = (await supa(env, token, `/rest/v1/teachers?id=eq.${me.teacherId}&select=display_name`)) || [];

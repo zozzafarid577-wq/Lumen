@@ -125,11 +125,11 @@
   const [{ data: attempts, error }, { data: subs }] = await Promise.all([
     sb.from('test_attempts')
       .select('id, percentage, score, max_score, passed, completed_at, test_id, practice_tests(title, passing_score_pct)')
-      .eq('student_id', me.id).not('completed_at', 'is', null)
+      .eq('student_id', me.id).eq('teacher_id', me.teacher_id).not('completed_at', 'is', null)
       .order('completed_at', { ascending: false }),
     sb.from('assignment_submissions')
       .select('score, feedback, graded_at, assignments(title, max_score)')
-      .eq('student_id', me.id).not('score', 'is', null)
+      .eq('student_id', me.id).eq('teacher_id', me.teacher_id).not('score', 'is', null)
       .order('graded_at', { ascending: false }),
   ]);
 

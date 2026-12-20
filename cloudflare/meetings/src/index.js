@@ -171,6 +171,11 @@ async function attendanceOf(env, token, m) {
   const loose = [...people.values()].filter(p => p.user_id.startsWith('zoom:'));
   if (loose.length) {
     const roster = (await supa(env, token, `/rest/v1/profiles?teacher_id=eq.${m.teacher_id}&role=eq.student&is_active=eq.true&select=id,full_name,email`)) || [];
+    // Students of this space whose account sits in another subject right
+    // now (student_spaces, Lumen's supabase-migration-v29.sql).
+    const away = ((await supa(env, token, `/rest/v1/student_spaces?teacher_id=eq.${m.teacher_id}&select=student_id`).catch(() => [])) || [])
+      .map(r => r.student_id).filter(id => /^[0-9a-f-]{36}$/i.test(id) && !roster.some(x => x.id === id));
+    if (away.length) roster.push(...((await supa(env, token, `/rest/v1/profiles?id=in.(${away.join(',')})&role=eq.student&is_active=eq.true&select=id,full_name,email`)) || []));
     for (const p of loose) {
       const hit = matchStudent(roster, p.user_id.slice(5), p.name);
       if (!hit) continue;

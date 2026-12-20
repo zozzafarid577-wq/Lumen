@@ -36,6 +36,15 @@ export default handler(async (req, res) => {
   // A teacher with several subjects: list them, and move the sign-in to
   // another (api/_lib/spaces.js). The browser refreshes its session after.
   if (body.flow === 'my-spaces') {
+    // A student in more than one subject picks one after signing in
+    // (portal/choose.html) and switches from the sidebar.
+    if (profile.role === 'student' && profile.teacher_id) {
+      const { studentSpaces } = await import('./_lib/spaces.js');
+      const spaces = await studentSpaces(profile);
+      return res.status(200).json({ current: profile.teacher_id,
+        spaces: spaces.map(x => ({ id: x.id, name: x.display_name, subject: x.subject || null,
+          logo: x.logo_url || x.branding?.logo_url || null, color: x.branding?.primary || null })) });
+    }
     if (!['teacher', 'assistant'].includes(profile.role) || !profile.teacher_id) return res.status(200).json({ spaces: [] });
     const { groupSpaces } = await import('./_lib/spaces.js');
     const spaces = profile.role === 'teacher' ? await groupSpaces(profile.teacher_id) : [];

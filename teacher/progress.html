@@ -299,8 +299,8 @@ async function load() {
   const [studentRows, attempts, completions, tests, lessons, enrolments, modules] = await Promise.all([
     // parent_email comes down with them: the report button needs to know
     // whether there is anywhere to send it before it is pressed.
-    sb.from('profiles').select('id, full_name, email, parent_email')
-      .eq('teacher_id', me.teacher_id).eq('role', 'student').eq('is_active', true).order('full_name'),
+    awayStudents(me.teacher_id).then(away => inSpace(sb.from('profiles').select('id, full_name, email, parent_email'),
+      me.teacher_id, away).eq('role', 'student').eq('is_active', true).order('full_name')),
     // Every attempt, not just the best: "passed on the third go" is a
     // different fact about a student than "passed".
     // Paged: past 1,000 rows the database stops without saying so, and

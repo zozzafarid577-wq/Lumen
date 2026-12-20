@@ -604,6 +604,34 @@ function renderSubscriptionNotice(allowance) {
 // ── Calling the API ───────────────────────────────────────────────
 // Every api/ endpoint authenticates from the caller's own access token,
 // so this is the only way a page should reach one.
+// A space's students are the profiles sitting in it plus any of its
+// students whose account is sitting in another subject right now
+// (student_spaces, supabase-migration-v29.sql). Teacher pages build their
+// student lists with this instead of a bare .eq('teacher_id', t), e.g.
+//   inSpace(sb.from('profiles').select('id'), t, await awayStudents(t))
+// No table yet, or nobody away, = the old filter exactly.
+const awayCache = new Map();
+async function awayStudents(teacherId) {
+  if (!teacherId) return [];
+  if (awayCache.has(teacherId)) return awayCache.get(teacherId);
+  const job = (async () => {
+    try {
+      const { data, error } = await sb.from('student_spaces').select('student_id').eq('teacher_id', teacherId);
+      if (error || !data?.length) return [];
+      const ids = [...new Set(data.map(r => r.student_id))];
+      const { data: here } = await sb.from('profiles').select('id').in('id', ids).eq('teacher_id', teacherId);
+      const home = new Set((here || []).map(r => r.id));
+      return ids.filter(id => !home.has(id));
+    } catch (_) { return []; }
+  })();
+  awayCache.set(teacherId, job);
+  return job;
+}
+function inSpace(query, teacherId, away) {
+  const ids = (away || []).filter(id => /^[0-9a-f-]{36}$/i.test(id));
+  return ids.length ? query.or(`teacher_id.eq.${teacherId},id.in.(${ids.join(',')})`) : query.eq('teacher_id', teacherId);
+}
+
 async function apiPost(path, body) {
   const session = await ensureFreshSession();
   if (!session) throw new Error('Your session has expired. Please sign in again.');
@@ -680,7 +708,25 @@ async function handlePostLogin(next) {
   // Honour ?next= only when it is a path on this site. An absolute URL
   // here would turn the sign-in page into an open redirect.
   if (next && /^\/[^/\\]/.test(next)) { location.replace(next); return; }
+  // A student in more than one subject chooses which to open first.
+  if (profile.role === 'student' && await hasSeveralSpaces(profile)) {
+    location.replace('/portal/choose.html');
+    return;
+  }
   location.replace(homeFor(profile.role));
+}
+
+// Asked once per sign-in and kept for the tab (js/shell.js reads the same
+// key for the sidebar's Subject menu). Any failure = one subject, so a
+// slow or missing answer never stops anybody signing in.
+async function hasSeveralSpaces(profile) {
+  try {
+    const key = `lumen_spaces:${profile.id}:${profile.teacher_id}`;
+    const out = await withTimeout(apiPost('/api/support', { flow: 'my-spaces' }), 4000, 'your subjects');
+    const list = out.spaces || [];
+    try { sessionStorage.setItem(key, JSON.stringify(list)); } catch (_) {}
+    return list.length > 1;
+  } catch (_) { return false; }
 }
 
 // ── Scoring rules shared by the portals ───────────────────────────

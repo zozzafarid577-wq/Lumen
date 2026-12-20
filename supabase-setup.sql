@@ -1701,3 +1701,72 @@ END $$;
 
 REVOKE ALL ON FUNCTION public.login_email_for_phone(text, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.login_email_for_phone(text, text) TO service_role;
+
+-- ────────────────────────────────────────
+-- ONE STUDENT ACCOUNT IN SEVERAL SUBJECTS (v29)
+-- ────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS public.student_spaces (
+  student_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  teacher_id UUID NOT NULL REFERENCES public.teachers(id) ON DELETE CASCADE,
+  added_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (student_id, teacher_id)
+);
+
+CREATE INDEX IF NOT EXISTS student_spaces_teacher_idx ON public.student_spaces (teacher_id);
+
+ALTER TABLE public.student_spaces ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "student_spaces_own_read" ON public.student_spaces;
+CREATE POLICY "student_spaces_own_read" ON public.student_spaces
+  FOR SELECT USING (auth.uid() = student_id);
+
+DROP POLICY IF EXISTS "student_spaces_staff_read" ON public.student_spaces;
+CREATE POLICY "student_spaces_staff_read" ON public.student_spaces
+  FOR SELECT USING (public.is_staff_of(teacher_id));
+
+DROP POLICY IF EXISTS "student_spaces_owner_all" ON public.student_spaces;
+CREATE POLICY "student_spaces_owner_all" ON public.student_spaces
+  FOR ALL USING (public.is_platform_owner()) WITH CHECK (public.is_platform_owner());
+
+-- Staff of any space the student belongs to. The trigger
+-- profiles_guard_identity still stops role and teacher_id changing.
+DROP POLICY IF EXISTS "profiles_space_staff_read" ON public.profiles;
+CREATE POLICY "profiles_space_staff_read" ON public.profiles
+  FOR SELECT USING (
+    role = 'student' AND EXISTS (
+      SELECT 1 FROM public.student_spaces s
+      WHERE s.student_id = profiles.id AND public.is_staff_of(s.teacher_id)
+    )
+  );
+
+DROP POLICY IF EXISTS "profiles_space_staff_update" ON public.profiles;
+CREATE POLICY "profiles_space_staff_update" ON public.profiles
+  FOR UPDATE USING (
+    role = 'student' AND EXISTS (
+      SELECT 1 FROM public.student_spaces s
+      WHERE s.student_id = profiles.id AND public.is_staff_of(s.teacher_id)
+    )
+  ) WITH CHECK (
+    role = 'student' AND EXISTS (
+      SELECT 1 FROM public.student_spaces s
+      WHERE s.student_id = profiles.id AND public.is_staff_of(s.teacher_id)
+    )
+  );
+
+CREATE OR REPLACE FUNCTION public.move_student_between_spaces(p_user UUID, p_target UUID)
+RETURNS VOID
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = p_user AND role = 'student') THEN
+    RAISE EXCEPTION 'not a student account';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.student_spaces WHERE student_id = p_user AND teacher_id = p_target) THEN
+    RAISE EXCEPTION 'that space is not one of this student''s';
+  END IF;
+  PERFORM set_config('lumen.admin_write', 'on', true);
+  UPDATE public.profiles SET teacher_id = p_target WHERE id = p_user;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.move_student_between_spaces(UUID, UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.move_student_between_spaces(UUID, UUID) TO service_role;

@@ -191,7 +191,7 @@ const QUICK = [
 async function loadStats() {
   const t = me.teacher_id;
   const [students, courses, attempts, pending, allow] = await Promise.all([
-    sb.from('profiles').select('id', { count: 'exact', head: true }).eq('teacher_id', t).eq('role', 'student').eq('is_active', true),
+    awayStudents(t).then(away => inSpace(sb.from('profiles').select('id', { count: 'exact', head: true }), t, away).eq('role', 'student').eq('is_active', true)),
     sb.from('courses').select('id', { count: 'exact', head: true }).eq('teacher_id', t).eq('is_active', true),
     sb.from('test_attempts').select('id', { count: 'exact', head: true }).eq('teacher_id', t).not('completed_at', 'is', null),
     sb.from('assignment_submissions').select('id', { count: 'exact', head: true }).eq('teacher_id', t).is('score', null),
@@ -210,9 +210,8 @@ async function loadStats() {
 }
 
 async function loadRecentStudents() {
-  const { data } = await sb.from('profiles')
-    .select('full_name, created_at, is_active')
-    .eq('teacher_id', me.teacher_id).eq('role', 'student')
+  const { data } = await inSpace(sb.from('profiles')
+    .select('full_name, created_at, is_active'), me.teacher_id, await awayStudents(me.teacher_id)).eq('role', 'student')
     .order('created_at', { ascending: false }).limit(6);
 
   const tbody = document.getElementById('students-tbody');

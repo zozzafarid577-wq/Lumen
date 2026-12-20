@@ -637,9 +637,9 @@ async function loadCourses() {
 async function loadStudents() {
   // Enrolments come back nested so the course column does not need a
   // second round trip per student.
-  const { data, error } = await sb.from('profiles')
-    .select('id, full_name, email, phone, parent_phone, parent_email, is_active, created_at, must_change_pw, enrollments(course_id, group_id, courses(title))')
-    .eq('teacher_id', me.teacher_id).eq('role', 'student')
+  const { data, error } = await inSpace(sb.from('profiles')
+    .select('id, full_name, email, phone, parent_phone, parent_email, is_active, created_at, must_change_pw, enrollments(course_id, group_id, courses(title))'),
+    me.teacher_id, await awayStudents(me.teacher_id)).eq('role', 'student')
     .order('created_at', { ascending: false });
 
   if (error) { document.getElementById('rows').innerHTML = emptyRow(7, friendlyError(error.message)); return; }

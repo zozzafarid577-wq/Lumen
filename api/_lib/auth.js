@@ -3,7 +3,9 @@ import { admin, anon } from './supabase.js';
 // A failure with a status code, so handlers can `throw` instead of
 // threading `return res.status(...)` through every branch.
 export class HttpError extends Error {
-  constructor(status, message) { super(message); this.status = status; }
+  // `code` is optional: a short word the page can act on (join.html
+  // offers "Sign in to add this course" on 'sign_in_to_add').
+  constructor(status, message, code) { super(message); this.status = status; if (code) this.code = code; }
 }
 
 // Who is calling. Returns the auth user and their profile row.
@@ -107,7 +109,7 @@ export function handler(fn, { methods = ['POST'] } = {}) {
       // configuration errors from _lib/supabase.js do, so a deployment
       // missing a variable says which one instead of dying namelessly.
       if (err && Number.isInteger(err.status) && err.status >= 400 && err.status < 600) {
-        return res.status(err.status).json({ error: err.message });
+        return res.status(err.status).json(err.code ? { error: err.message, code: err.code } : { error: err.message });
       }
       console.error('Unhandled API error:', err);
       return res.status(500).json({ error: 'Something went wrong on our side. Please try again.' });
