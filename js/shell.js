@@ -589,35 +589,86 @@ function mountPageTabs() {
   host.insertBefore(wrap, host.firstChild);
 }
 
-// "View as student" beside the bell.
-function mountStudentView() {
+// The two icons every page keeps at the far right of the top bar, in the
+// same place on every page: View as student (teachers) and the bell.
+// They sit in their own box after the page's buttons, so a page with
+// more or fewer buttons never pushes them around.
+function topbarIcons() {
   const bar = document.querySelector('.topbar');
-  if (!bar || document.getElementById('student-view')) return;
-  let right = bar.querySelector('.topbar-right');
-  if (!right) { right = document.createElement('div'); right.className = 'topbar-right'; bar.appendChild(right); }
+  if (!bar) return null;
+  let box = bar.querySelector('.topbar-icons');
+  if (!box) {
+    box = document.createElement('div'); box.className = 'topbar-icons';
+    bar.appendChild(box);
+  }
+  topbarStyles();
+  return box;
+}
+function topbarStyles() {
+  if (document.getElementById('topbar-css')) return;
+  const st = document.createElement('style'); st.id = 'topbar-css';
+  st.textContent = `
+  .topbar { justify-content: flex-start; }
+  .topbar-right { margin-left: auto; }
+  .topbar-icons { display: flex; align-items: center; gap: 8px; flex: none; }
+  .topbar-left + .topbar-icons { margin-left: auto; }
+  .icon-btn { position: relative; width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--card); color: var(--text-2); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; text-decoration: none; }
+  .icon-btn:hover { color: var(--primary); border-color: var(--primary-line); }
+  .icon-btn svg { width: 18px; height: 18px; }
+  .act-wrap { position: relative; }
+  .act-btn { display: inline-flex; align-items: center; gap: 7px; }
+  .act-btn .chev { width: 14px; height: 14px; transition: transform .15s; }
+  .act-wrap.open .act-btn .chev { transform: rotate(180deg); }
+  .act-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 300; min-width: 220px; padding: 6px; background: var(--card);
+    border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-lg, 0 16px 40px rgba(30,20,60,.16)); display: none; }
+  .act-wrap.open .act-menu { display: block; }
+  .act-menu > .btn { display: flex !important; width: 100%; justify-content: flex-start; gap: 10px; border: 0 !important; background: none !important;
+    color: var(--text) !important; box-shadow: none !important; padding: 9px 10px; border-radius: 10px; font-weight: 600; font-size: .88rem; }
+  .act-menu > .btn[style*="display: none"], .act-menu > .btn[style*="display:none"], .act-menu > .btn[hidden] { display: none !important; }
+  .act-menu > .btn:hover, .act-menu > .btn:focus-visible { background: var(--bg) !important; outline: none; }
+  .act-menu > .btn svg { width: 16px; height: 16px; color: var(--primary); }
+  @media (max-width: 640px) { .act-btn .act-label { display: none; } }`;
+  document.head.appendChild(st);
+}
+
+// The page's own buttons (Groups, Invite a batch, Add student…) go into
+// one Actions menu when there are two or more of them. The buttons
+// themselves are moved, not copied, so everything a page does with them
+// (onclick, hiding, disabling by id) keeps working.
+function mountActionsMenu() {
+  const right = document.querySelector('.topbar .topbar-right');
+  if (!right || right.querySelector('.act-wrap')) return;
+  const own = [...right.children].filter(el => el.matches('button.btn, a.btn'));
+  if (own.length < 2) return;
+  topbarStyles();
+  const wrap = document.createElement('div'); wrap.className = 'act-wrap';
+  wrap.innerHTML = `<button type="button" class="btn btn-primary btn-sm act-btn" aria-haspopup="true" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <span class="act-label">Actions</span>
+      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"/></svg>
+    </button><div class="act-menu" role="menu"></div>`;
+  const menu = wrap.querySelector('.act-menu');
+  right.insertBefore(wrap, own[0]);
+  own.forEach(el => { el.setAttribute('role', 'menuitem'); menu.appendChild(el); });
+  const btn = wrap.querySelector('.act-btn');
+  const set = (on) => { wrap.classList.toggle('open', on); btn.setAttribute('aria-expanded', on ? 'true' : 'false'); };
+  btn.addEventListener('click', (e) => { e.stopPropagation(); set(!wrap.classList.contains('open')); });
+  menu.addEventListener('click', () => set(false));
+  document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) set(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
+}
+
+// "View as student", an eye beside the bell.
+function mountStudentView() {
+  mountActionsMenu();
+  const box = topbarIcons();
+  if (!box || document.getElementById('student-view')) return;
   const a = document.createElement('a');
-  a.id = 'student-view'; a.href = '/portal/courses.html?preview=1'; a.className = 'btn btn-ghost btn-sm';
-  a.style.cssText = 'display:inline-flex;align-items:center;gap:6px;white-space:nowrap';
-  a.title = 'View as student';
-  a.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="sv-label">View as student</span>`;
-  right.appendChild(a);
-  // On a phone the page's own buttons (New question, New course…) move
-  // out of the crowded top bar into a row at the top of the page.
-  if (matchMedia('(max-width: 640px)').matches) {
-    const own = [...right.children].filter(el => el.id !== 'student-view' && el.id !== 'bell-btn');
-    const host = document.querySelector('.content');
-    if (own.length && host) {
-      const row = document.createElement('div');
-      row.className = 'page-actions';
-      own.forEach(el => row.appendChild(el));
-      host.insertBefore(row, host.firstChild);
-    }
-  }
-  if (!document.getElementById('sv-css')) {
-    const st = document.createElement('style'); st.id = 'sv-css';
-    st.textContent = '.page-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; } .page-actions .btn { flex: 1 1 auto; justify-content: center; } @media (max-width: 640px) { #student-view .sv-label { display: none; } }';
-    document.head.appendChild(st);
-  }
+  a.id = 'student-view'; a.href = '/portal/courses.html?preview=1'; a.className = 'icon-btn';
+  a.title = 'View as student'; a.setAttribute('aria-label', 'View as student');
+  a.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`;
+  box.appendChild(a);
 }
 
 const BELL = { which: null, me: null, items: [], unread: 0, open: false, timer: null };
@@ -630,13 +681,12 @@ function mountBell(which, profile) {
   BELL.which = which; BELL.me = profile;
   bellStyles();
 
-  let right = bar.querySelector('.topbar-right');
-  if (!right) { right = document.createElement('div'); right.className = 'topbar-right'; bar.appendChild(right); }
+  const box = topbarIcons();
   const btn = document.createElement('button');
-  btn.id = 'bell-btn'; btn.type = 'button'; btn.className = 'bell-btn'; btn.setAttribute('aria-label', 'Notifications');
+  btn.id = 'bell-btn'; btn.type = 'button'; btn.className = 'bell-btn'; btn.setAttribute('aria-label', 'Notifications'); btn.title = 'Notifications';
   btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${ICON.bell}</svg><span class="bell-dot" hidden></span>`;
   btn.onclick = (e) => { e.stopPropagation(); toggleBell(); };
-  right.insertBefore(btn, right.firstChild);
+  box.appendChild(btn);
 
   const panel = document.createElement('div');
   panel.id = 'bell-panel'; panel.className = 'bell-panel'; panel.hidden = true;

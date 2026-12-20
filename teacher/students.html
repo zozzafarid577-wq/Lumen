@@ -54,14 +54,44 @@
   .flt-pop .form-select { width: 100%; max-width: none !important; }
   .flt-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
 
-  /* Rows picked like a spreadsheet: tick, shift-tick a range, then Copy
-     (or Cmd/Ctrl+C) puts them on the clipboard as rows and columns that
-     paste straight into Sheets, Excel or Airtable. */
-  .sel-col { width: 34px; padding-right: 0 !important; }
-  .sel-col input { width: 16px; height: 16px; cursor: pointer; accent-color: var(--primary); }
-  tr.is-sel td { background: color-mix(in srgb, var(--primary) 7%, transparent); }
-  .sel-bar { display: none; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 16px; margin: 0 16px 12px;
-    border-radius: 12px; background: color-mix(in srgb, var(--primary) 9%, var(--surface)); font-size: .86rem; font-weight: 700; }
+  /* The student list as a grid, like Airtable: one field per column,
+     lines between every cell, row numbers down the side. Click a cell,
+     drag or shift-click for a block, click a column's header for the
+     whole column or a row number for the whole row; Cmd/Ctrl+C copies
+     it as cells that paste into Sheets, Excel or Airtable. */
+  .grid-wrap { overflow: auto; max-height: calc(100vh - 230px); border-top: 1px solid var(--border); }
+  table.grid { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; font-size: .84rem; user-select: none; -webkit-user-select: none; }
+  .grid th, .grid td { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 0 10px; height: 36px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; text-align: left; vertical-align: middle; background: var(--card); }
+  .grid thead th { position: sticky; top: 0; z-index: 3; background: var(--bg); font-size: .72rem; font-weight: 700; color: var(--muted);
+    text-transform: none; letter-spacing: 0; cursor: pointer; height: 34px; }
+  .grid thead th:hover { color: var(--text); }
+  .grid .rn { position: sticky; left: 0; z-index: 2; width: 46px; min-width: 46px; text-align: center; color: var(--muted); font-size: .74rem;
+    cursor: pointer; background: var(--bg); padding: 0 4px; }
+  .grid thead .rn { z-index: 4; cursor: default; }
+  .grid .rn .rn-open { display: none; border: 0; background: none; color: var(--primary); cursor: pointer; padding: 2px; }
+  .grid tr:hover .rn .rn-n { display: none; }
+  .grid tr:hover .rn .rn-open { display: inline-flex; }
+  .grid .rn-open svg { width: 15px; height: 15px; }
+  .grid td.c { cursor: cell; }
+  .grid tbody tr:hover td.c { background: color-mix(in srgb, var(--primary) 3%, var(--card)); }
+  .grid td.c.sel { background: color-mix(in srgb, var(--primary) 13%, var(--card)) !important; }
+  .grid td.c.act { box-shadow: inset 0 0 0 2px var(--primary); }
+  .grid th.col-sel, .grid td.rn.row-sel { background: color-mix(in srgb, var(--primary) 18%, var(--bg)); color: var(--primary); }
+  .grid .chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .74rem; font-weight: 600; margin-right: 4px;
+    background: var(--primary-soft, #F1EAFE); color: var(--primary); }
+  .grid .chip.y { background: #FFF4D6; color: #8A6100; }
+  .grid .chip.g { background: #E3F6EA; color: #17723F; }
+  .grid .chip.n { background: var(--bg); color: var(--muted); }
+  .grid td.name { font-weight: 700; }
+  .grid td.acts { overflow: visible; }
+  .grid td.acts .btn { margin-right: 4px; }
+  .grid .muted { color: var(--muted); }
+  /* Floats over the page rather than sitting above the grid: a bar that
+     appears on the first click would push the rows down mid-drag. */
+  .sel-bar { display: none; align-items: center; gap: 10px; flex-wrap: wrap; padding: 9px 16px; font-size: .82rem; font-weight: 700;
+    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 250; max-width: calc(100vw - 32px);
+    background: var(--card); border: 1px solid var(--border); border-radius: 999px; box-shadow: 0 12px 34px rgba(30, 20, 60, .18); }
   .sel-bar.on { display: flex; }
   .sel-bar .muted { font-weight: 500; }
 </style>
@@ -177,17 +207,14 @@
       </div>
 
       <div class="sel-bar" id="sel-bar">
-        <span id="sel-n">0 selected</span>
-        <button type="button" class="btn btn-primary btn-xs" onclick="copySelected()">Copy rows</button>
-        <button type="button" class="btn btn-outline btn-xs" onclick="clearSelection()">Clear</button>
-        <span class="small muted">Paste into Google Sheets, Excel or Airtable · ⌘/Ctrl+C works too</span>
+        <span id="sel-n">—</span>
+        <button type="button" class="btn btn-primary btn-xs" onclick="copyCells()">Copy</button>
+        <span class="small muted">or ⌘/Ctrl+C · paste into Sheets, Excel or Airtable · Esc to clear</span>
       </div>
 
-      <div class="tbl-wrap">
-        <table class="tbl">
-          <thead>
-            <tr><th class="sel-col"><input type="checkbox" id="sel-all" aria-label="Select all shown" onclick="selectAllShown(this.checked)"></th><th>Student</th><th>Course</th><th>Group</th><th>Contact</th><th>Password</th><th>Status</th><th></th></tr>
-          </thead>
+      <div class="grid-wrap" id="grid-wrap">
+        <table class="grid" id="grid">
+          <thead id="grid-thead"><tr><th class="rn"></th><th>Name</th><th>Email</th><th>Phone</th><th>Parent phone</th><th>Parent email</th><th>Course</th><th>Group</th><th>Password</th><th>Status</th><th>Added</th><th></th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
@@ -641,7 +668,7 @@ let editingInvite = null;     // the link the form above the list is editing
   if (!me) return;
   renderShell('teacher', me, { title: 'Students' });
 
-  document.getElementById('rows').innerHTML = skeletonRows(8, 5);
+  document.getElementById('rows').innerHTML = skeletonRows(12, 5);
 
   // One wave rather than five. These are five independent queries, and
   // awaiting them one after another spent four round trips waiting for
@@ -691,7 +718,7 @@ async function loadStudents() {
     me.teacher_id, await awayStudents(me.teacher_id)).eq('role', 'student')
     .order('created_at', { ascending: false });
 
-  if (error) { document.getElementById('rows').innerHTML = emptyRow(8, friendlyError(error.message)); return; }
+  if (error) { document.getElementById('rows').innerHTML = emptyRow(12, friendlyError(error.message)); return; }
   students = data || [];
   render();
 }
@@ -1375,74 +1402,63 @@ function render() {
 
   document.getElementById('count').textContent =
     `${list.length} of ${students.length} student${students.length === 1 ? '' : 's'}`;
+  // A new filter or search is a new set of rows: the old block means nothing.
+  if (shown.length !== list.length || shown.some((x, i) => x !== list[i])) { anchor = focus = null; }
   shown = list;
   drawFilterCount();
+  drawGridHead();
 
   drawPasswordNudge();
 
   const tbody = document.getElementById('rows');
   if (!list.length) {
     shown = [];
-    syncSelection();
-    tbody.innerHTML = emptyRow(8, students.length
+    clearCells();
+    tbody.innerHTML = emptyRow(COLS.length + 2, students.length
       ? 'No students match those filters.'
       : 'No students yet — use "Add student" to create the first account.');
     return;
   }
 
-  tbody.innerHTML = list.map(s => {
-    // Course and group used to read as one badge, because that is how a
-    // teacher says it — "Biology, Sunday". Two columns instead, because
-    // the question actually being asked of this table is "who is not in
-    // a class yet", and that cannot be scanned for when the answer is
-    // the absence of half a badge.
-    //
-    // One line per enrolment in BOTH columns, in the same order, so row
-    // two of Course is row two of Group. enrolmentsSorted() is what
-    // makes that true rather than hoped for.
-    const rows = enrolmentsSorted(s).filter(e => e.courses?.title);
-
-    const courseCell = rows.length
-      ? rows.map(e => `<div style="margin-bottom:2px"><span class="badge b-brand">${escHtml(e.courses.title)}</span></div>`).join('')
-      : '<span class="muted">—</span>';
-
-    // A group that is missing says so, rather than leaving a blank that
-    // reads the same as a student nobody has got to yet.
-    const groupCell = rows.length
-      ? rows.map(e => {
-          const g = groups.find(x => x.id === e.group_id);
-          if (!g) return '<div style="margin-bottom:2px"><span class="badge b-yellow">No group</span></div>';
-          const when = groupWhen(g);
-          return `<div style="margin-bottom:2px">${escHtml(g.name)}`
-            + `${when ? `<span class="muted"> · ${escHtml(when)}</span>` : ''}</div>`;
-        }).join('')
-      : '<span class="muted">—</span>';
-
-    return `<tr data-id="${s.id}"${picked.has(s.id) ? ' class="is-sel"' : ''}>
-      <td class="sel-col"><input type="checkbox" aria-label="Select ${escHtml(s.full_name)}" ${picked.has(s.id) ? 'checked' : ''} onclick="pickRow(event, '${s.id}')"></td>
-      <td>
-        <button class="link-name" onclick="openStudent('${s.id}')">${escHtml(s.full_name)}</button>
-        <div class="small muted">${escHtml(s.email || '')}</div>
-      </td>
-      <td class="small">${courseCell}</td>
-      <td class="small">${groupCell}</td>
-      <td class="small muted">${escHtml(s.phone || s.parent_phone || '—')}</td>
-      <!-- Whether they have taken the account over from the password you
-           handed them. Yellow is a to-do, not an error. -->
-      <td class="small">${s.must_change_pw
-        ? '<span class="badge b-yellow">Not set up</span>'
-        : '<span class="badge b-green">Set their own</span>'}</td>
-      <td><span class="badge ${s.is_active ? 'b-green' : 'b-gray'}">${s.is_active ? 'Active' : 'Paused'}</span></td>
-      <td style="text-align:right;white-space:nowrap">
-        <!-- A forgotten password is the thing a teacher is asked for most
-             often, and usually mid-lesson. Both answers to it sit on the
-             row rather than two clicks inside the student. -->
+  tbody.innerHTML = list.map((s, r) => `<tr data-id="${s.id}">
+      <td class="rn" data-r="${r}"><span class="rn-n">${r + 1}</span><button type="button" class="rn-open" title="Open ${escHtml(s.full_name)}" onclick="openStudent('${s.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button></td>
+      ${COLS.map((c, ci) => `<td class="c${c.key === 'name' ? ' name' : ''}" data-r="${r}" data-c="${ci}" title="${escHtml(c.text(s))}">${c.html(s)}</td>`).join('')}
+      <td class="acts">
         ${s.must_change_pw ? `<button class="btn btn-outline btn-xs" onclick="remindPassword('${s.id}')">Send link</button>` : ''}
         <button class="btn btn-outline btn-xs" onclick="resetPassword('${s.id}')">Reset password</button>
-        <button class="btn btn-outline btn-xs" onclick="openStudent('${s.id}')">Open</button>
       </td>
-    </tr>`;
-  }).join('');
+    </tr>`).join('');
+  paintSelection();
+}
+
+// ── The grid's columns ────────────────────────────────────────────
+// Each has the text that is copied and the way it is drawn. Course and
+// group list one entry per enrolment, in the same order in both.
+const COLS = [
+  { key: 'name', label: 'Name', text: s => s.full_name || '', html: s => escHtml(s.full_name || '') },
+  { key: 'email', label: 'Email', text: s => s.email || '', html: s => escHtml(s.email || '') },
+  { key: 'phone', label: 'Phone', text: s => s.phone || '', html: s => escHtml(s.phone || '') },
+  { key: 'pphone', label: 'Parent phone', text: s => s.parent_phone || '', html: s => escHtml(s.parent_phone || '') },
+  { key: 'pemail', label: 'Parent email', text: s => s.parent_email || '', html: s => escHtml(s.parent_email || '') },
+  { key: 'course', label: 'Course', text: s => enrolled(s).map(e => e.courses.title).join(', '),
+    html: s => enrolled(s).map(e => `<span class="chip">${escHtml(e.courses.title)}</span>`).join('') || '<span class="muted">—</span>' },
+  { key: 'group', label: 'Group', text: s => enrolled(s).map(e => groups.find(g => g.id === e.group_id)?.name || 'No group').join(', '),
+    html: s => enrolled(s).map(e => {
+      const g = groups.find(x => x.id === e.group_id);
+      return g ? `<span class="chip n" title="${escHtml(groupWhen(g) || '')}">${escHtml(g.name)}</span>` : '<span class="chip y">No group</span>';
+    }).join('') || '<span class="muted">—</span>' },
+  { key: 'pw', label: 'Password', text: s => s.must_change_pw ? 'Not set up' : 'Set their own',
+    html: s => s.must_change_pw ? '<span class="chip y">Not set up</span>' : '<span class="chip g">Set their own</span>' },
+  { key: 'status', label: 'Status', text: s => s.is_active ? 'Active' : 'Paused',
+    html: s => s.is_active ? '<span class="chip g">Active</span>' : '<span class="chip n">Paused</span>' },
+  { key: 'added', label: 'Added', text: s => s.created_at ? String(s.created_at).slice(0, 10) : '', html: s => escHtml(s.created_at ? fmtDate(s.created_at) : '') },
+];
+const enrolled = s => enrolmentsSorted(s).filter(e => e.courses?.title);
+
+function drawGridHead() {
+  document.querySelector("#grid-thead tr").innerHTML = '<th class="rn"></th>'
+    + COLS.map((c, ci) => `<th data-c="${ci}" title="Select the ${escHtml(c.label)} column">${escHtml(c.label)}</th>`).join('')
+    + '<th style="cursor:default"></th>';
 }
 
 // ── Filters menu ──────────────────────────────────────────────────
@@ -1474,82 +1490,140 @@ function clearFilters() {
   render();
 }
 
-// ── Picking rows and copying them ─────────────────────────────────
-let shown = [];            // the rows on screen, in order
-const picked = new Set();  // student ids ticked
-let lastPicked = null;     // for shift-click ranges
+// ── Selecting cells and copying them ──────────────────────────────
+// A selection is a block from `anchor` to `focus` (row and column
+// indexes into the rows on screen and COLS). A whole column is rows 0…
+// last; a whole row is columns 0…last.
+let shown = [];
+let anchor = null, focus = null, dragging = false;
 
-function pickRow(e, id) {
-  const on = e.target.checked;
-  if (e.shiftKey && lastPicked) {
-    const a = shown.findIndex(s => s.id === lastPicked), b = shown.findIndex(s => s.id === id);
-    if (a > -1 && b > -1) shown.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(s => on ? picked.add(s.id) : picked.delete(s.id));
+function selBox() {
+  if (!anchor || !focus || !shown.length) return null;
+  const last = shown.length - 1;
+  const r0 = Math.min(anchor.r, focus.r), r1 = Math.min(Math.max(anchor.r, focus.r), last);
+  const c0 = Math.min(anchor.c, focus.c), c1 = Math.max(anchor.c, focus.c);
+  return r0 > last ? null : { r0, r1, c0, c1 };
+}
+function paintSelection() {
+  const b = selBox();
+  document.querySelectorAll('#grid td.c').forEach(td => {
+    const r = +td.dataset.r, c = +td.dataset.c;
+    td.classList.toggle('sel', !!b && r >= b.r0 && r <= b.r1 && c >= b.c0 && c <= b.c1);
+    td.classList.toggle('act', !!anchor && r === anchor.r && c === anchor.c);
+  });
+  const fullCols = b && b.r0 === 0 && b.r1 === shown.length - 1;
+  const fullRows = b && b.c0 === 0 && b.c1 === COLS.length - 1;
+  document.querySelectorAll('#grid thead th[data-c]').forEach(th => {
+    const c = +th.dataset.c; th.classList.toggle('col-sel', !!fullCols && c >= b.c0 && c <= b.c1);
+  });
+  document.querySelectorAll('#grid td.rn').forEach(td => {
+    const r = +td.dataset.r; td.classList.toggle('row-sel', !!fullRows && r >= b.r0 && r <= b.r1);
+  });
+  const bar = document.getElementById('sel-bar');
+  if (!b) { bar.classList.remove('on'); return; }
+  const rows = b.r1 - b.r0 + 1, cols = b.c1 - b.c0 + 1;
+  document.getElementById('sel-n').textContent = rows * cols === 1
+    ? '1 cell'
+    : fullRows && !fullCols ? `${rows} row${rows === 1 ? '' : 's'}`
+    : fullCols && !fullRows ? `${cols} column${cols === 1 ? '' : 's'} · ${rows} rows`
+    : `${rows} × ${cols} cells`;
+  bar.classList.add('on');
+}
+function clearCells() { anchor = focus = null; paintSelection(); }
+
+// Mouse: a cell, a drag, shift to extend; a header for its column; a row
+// number for its row.
+document.addEventListener('mousedown', e => {
+  const grid = document.getElementById('grid');
+  if (!grid || !grid.contains(e.target) || e.button !== 0) return;
+  if (e.target.closest('button, a, input')) return;
+  const td = e.target.closest('td.c'), th = e.target.closest('thead th[data-c]'), rn = e.target.closest('tbody td.rn');
+  const last = shown.length - 1, lastC = COLS.length - 1;
+  if (td) {
+    const at = { r: +td.dataset.r, c: +td.dataset.c };
+    if (e.shiftKey && anchor) focus = at; else { anchor = at; focus = { ...at }; }
+    dragging = true;
+  } else if (th && shown.length) {
+    const c = +th.dataset.c;
+    if (e.shiftKey && anchor && anchor.r === 0 && focus.r === last) focus = { r: last, c };
+    else { anchor = { r: 0, c }; focus = { r: last, c }; }
+  } else if (rn) {
+    const r = +rn.dataset.r;
+    if (e.shiftKey && anchor && anchor.c === 0 && focus.c === lastC) focus = { r, c: lastC };
+    else { anchor = { r, c: 0 }; focus = { r, c: lastC }; }
+    dragging = 'rows';
+  } else return;
+  e.preventDefault();
+  paintSelection();
+});
+document.addEventListener('mouseover', e => {
+  if (!dragging) return;
+  if (dragging === 'rows') {
+    const rn = e.target.closest?.('#grid tbody td.rn'); if (!rn) return;
+    focus = { r: +rn.dataset.r, c: COLS.length - 1 };
+  } else {
+    const td = e.target.closest?.('#grid td.c'); if (!td) return;
+    focus = { r: +td.dataset.r, c: +td.dataset.c };
   }
-  on ? picked.add(id) : picked.delete(id);
-  lastPicked = id;
-  syncSelection();
-}
-function selectAllShown(on) {
-  shown.forEach(s => on ? picked.add(s.id) : picked.delete(s.id));
-  syncSelection();
-}
-function clearSelection() { picked.clear(); lastPicked = null; syncSelection(); }
-// Ticks, row colour, the header box and the bar, from `picked`.
-function syncSelection() {
-  document.querySelectorAll('#rows tr[data-id]').forEach(tr => {
-    const on = picked.has(tr.dataset.id);
-    tr.classList.toggle('is-sel', on);
-    const box = tr.querySelector('.sel-col input'); if (box) box.checked = on;
-  });
-  const inView = shown.filter(s => picked.has(s.id)).length;
-  const all = document.getElementById('sel-all');
-  all.checked = !!shown.length && inView === shown.length;
-  all.indeterminate = inView > 0 && inView < shown.length;
-  document.getElementById('sel-n').textContent = `${picked.size} selected`;
-  document.getElementById('sel-bar').classList.toggle('on', picked.size > 0);
-}
+  paintSelection();
+});
+document.addEventListener('mouseup', () => { dragging = false; });
+// Clicking anywhere outside the grid (and its Copy bar) lets go.
+document.addEventListener('click', e => {
+  if (!anchor || e.target.closest?.('#grid, #sel-bar, .modal-backdrop')) return;
+  clearCells();
+});
+document.addEventListener('dblclick', e => {
+  const tr = e.target.closest?.('#grid tbody tr[data-id]');
+  if (tr && e.target.closest('td.c')) openStudent(tr.dataset.id);
+});
 
-// Tab between columns and a new line between rows: what Sheets, Excel
-// and Airtable all read as a block of cells. A header row first, so a
-// paste into an empty sheet is labelled.
-function rowsAsText(list) {
-  const cell = v => String(v ?? '').replace(/[\t\r\n]+/g, ' ').trim();
-  const head = ['Name', 'Email', 'Phone', 'Parent phone', 'Parent email', 'Course', 'Group', 'Password', 'Status'];
-  const lines = list.map(s => {
-    const en = enrolmentsSorted(s).filter(e => e.courses?.title);
-    return [
-      s.full_name, s.email, s.phone, s.parent_phone, s.parent_email,
-      en.map(e => e.courses.title).join(', '),
-      en.map(e => groups.find(g => g.id === e.group_id)?.name || 'No group').join(', '),
-      s.must_change_pw ? 'Not set up' : 'Set their own',
-      s.is_active ? 'Active' : 'Paused',
-    ].map(cell).join('\t');
-  });
-  return [head.join('\t'), ...lines].join('\n');
+// Keyboard: arrows move, shift+arrows grow the block, Cmd/Ctrl+A takes
+// every cell, Cmd/Ctrl+C copies, Esc lets go.
+document.addEventListener('keydown', e => {
+  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+  if (document.querySelector('.modal-backdrop.open')) return;
+  const mod = e.metaKey || e.ctrlKey;
+  if (mod && e.key.toLowerCase() === 'a' && shown.length && document.getElementById('grid')?.matches(':hover')) {
+    e.preventDefault(); anchor = { r: 0, c: 0 }; focus = { r: shown.length - 1, c: COLS.length - 1 }; paintSelection(); return;
+  }
+  if (!anchor) return;
+  if (mod && e.key.toLowerCase() === 'c') {
+    if (String(window.getSelection() || '').trim()) return;
+    e.preventDefault(); copyCells(); return;
+  }
+  if (e.key === 'Escape') { clearCells(); return; }
+  const move = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+  if (!move) return;
+  e.preventDefault();
+  const from = e.shiftKey ? focus : anchor;
+  const to = { r: Math.max(0, Math.min(shown.length - 1, from.r + move[0])), c: Math.max(0, Math.min(COLS.length - 1, from.c + move[1])) };
+  if (e.shiftKey) focus = to; else { anchor = to; focus = { ...to }; }
+  paintSelection();
+  document.querySelector(`#grid td.c[data-r="${focus.r}"][data-c="${focus.c}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+});
+
+// Tabs between cells, new lines between rows: what Sheets, Excel and
+// Airtable read as a block. A whole-column selection brings its header
+// with it, so a pasted column is still labelled.
+function cellsAsText() {
+  const b = selBox(); if (!b) return '';
+  const clean = v => String(v ?? '').replace(/[\t\r\n]+/g, ' ').trim();
+  const cols = COLS.slice(b.c0, b.c1 + 1);
+  const lines = shown.slice(b.r0, b.r1 + 1).map(s => cols.map(c => clean(c.text(s))).join('\t'));
+  const fullCols = b.r0 === 0 && b.r1 === shown.length - 1 && shown.length > 1;
+  return (fullCols ? [cols.map(c => c.label).join('\t'), ...lines] : lines).join('\n');
 }
-async function copySelected() {
-  // In the order they appear in the table, then any picked but filtered out.
-  const list = [...shown.filter(s => picked.has(s.id)), ...students.filter(s => picked.has(s.id) && !shown.includes(s))];
-  if (!list.length) return;
-  const text = rowsAsText(list);
+async function copyCells() {
+  const text = cellsAsText(); if (!text) return;
   try { await navigator.clipboard.writeText(text); }
   catch (_) {
     const ta = Object.assign(document.createElement('textarea'), { value: text });
     ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select();
     document.execCommand('copy'); ta.remove();
   }
-  showToast(`Copied ${list.length} row${list.length === 1 ? '' : 's'} — paste into a sheet.`, 'success');
+  showToast('Copied — paste it into a sheet.', 'success');
 }
-// Cmd/Ctrl+C copies the picked rows, unless the teacher is copying text
-// they selected or typing in a box.
-document.addEventListener('keydown', e => {
-  if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'c' || !picked.size) return;
-  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
-  if (String(window.getSelection() || '').trim()) return;
-  if (document.querySelector('.modal-backdrop.open, .modal.open')) return;
-  e.preventDefault();
-  copySelected();
-});
 
 // ── One student ───────────────────────────────────────────────────
 // Opening a student is meant to answer every question about them at
