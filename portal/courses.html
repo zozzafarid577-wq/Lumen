@@ -144,6 +144,23 @@
     font-family: 'Manrope', sans-serif; font-weight: 800; color: var(--primary);
     font-size: 1.25rem; letter-spacing: -.02em; margin-bottom: 16px;
   }
+  /* Videos: a picture with a play button, never a plain row. */
+  .vid-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; padding: 12px 14px 6px; }
+  .vid-card { display: block; text-decoration: none; color: inherit; min-width: 0; }
+  .vid-thumb { position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden;
+    background: radial-gradient(circle at 30% 20%, #3b2a6b, #120c24 70%); box-shadow: 0 4px 14px rgba(20, 10, 50, .18); }
+  .vid-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .25s; }
+  .vid-thumb.has-img::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 55%, rgba(0,0,0,.45)); }
+  .vid-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1; width: 48px; height: 48px; border-radius: 50%;
+    display: grid; place-items: center; background: rgba(255,255,255,.92); color: var(--primary); box-shadow: 0 4px 16px rgba(0,0,0,.3); transition: transform .2s; }
+  .vid-play svg { width: 20px; height: 20px; margin-left: 3px; fill: currentColor; }
+  .vid-card:hover .vid-play { transform: translate(-50%, -50%) scale(1.1); }
+  .vid-card:hover .vid-thumb img { transform: scale(1.04); }
+  .vid-len { position: absolute; right: 7px; bottom: 7px; z-index: 1; padding: 1px 7px; border-radius: 5px; font-size: .7rem; font-weight: 700;
+    background: rgba(0,0,0,.72); color: #fff; }
+  .vid-title { margin-top: 7px; font-size: .84rem; font-weight: 700; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .vid-kind { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: .72rem; color: var(--muted); font-weight: 600; }
+  .vid-kind svg { width: 10px; height: 10px; fill: currentColor; }
   .help-video {
     position: relative; width: 100%; max-width: 560px; aspect-ratio: 16 / 9;
     border-radius: 8px; overflow: hidden; background: #1B1519;
@@ -655,11 +672,17 @@ function drawUnits(host, visible, byUnit, byLesson) {
     const unitTests = byUnit.get(u.id) || [];
     // Only what a student opens: the PDFs and the recordings. A lesson
     // with neither has nothing to click, so it is not shown.
-    const mats = lessons.flatMap(l => l.lesson_materials || []);
-    const videos = lessons.filter(l => l.video_url);
+    const allMats = lessons.flatMap(l => l.lesson_materials || []);
+    const mats = allMats.filter(m => !isVideoMat(m));
+    // Every video in the unit, from a lesson's recording or attached as a
+    // material, shown as a video rather than as one more row.
+    const videos = [
+      ...lessons.filter(l => l.video_url).map(l => ({ url: l.video_url, title: l.title, min: l.duration_min })),
+      ...allMats.filter(isVideoMat).map(m => ({ url: m.file_url, title: m.title, mat: m })),
+    ];
 
     const counts = [];
-    if (mats.length) counts.push(`${mats.length} PDF${mats.length === 1 ? '' : 's'}`);
+    if (mats.length) counts.push(`${mats.length} file${mats.length === 1 ? '' : 's'}`);
     if (videos.length) counts.push(`${videos.length} video${videos.length === 1 ? '' : 's'}`);
     const testCount = unitTests.length + lessons.reduce((n, l) => n + (byLesson.get(l.id) || []).length, 0);
     if (testCount) counts.push(`${testCount} test${testCount === 1 ? '' : 's'}`);
@@ -691,8 +714,8 @@ function drawUnits(host, visible, byUnit, byLesson) {
                   ...lessons.flatMap(l => (byLesson.get(l.id) || []).map(t => ({ t, section: l.title, many: (byLesson.get(l.id) || []).length > 1 }))),
                   ...unitTests.map(t => ({ t, section: 'Whole unit', many: true })),
                 ])
-              + lessons.map(l => l.video_url ? videoRow(l) : '').join('')
-              + materialGrid(lessons.flatMap(l => l.lesson_materials || []))
+              + videoShelf(videos)
+              + materialGrid(mats)
             : '<div class="locked-card">Nothing in this unit yet.</div>')
         : `<div class="locked-card">${icon(ICONS.lock, 'lock-big')}This unit opens ${escHtml(u.open_at ? fmtDateTime(u.open_at) : 'when your teacher is ready')}.</div>`}
     </details>`;
@@ -884,6 +907,44 @@ function videoRow(l) {
     </div>
     ${watchLink(l.video_url, l.title, 'btn btn-outline btn-xs')}
   </div>`;
+}
+
+// ── Videos look like videos ───────────────────────────────────────
+// A picture with a play button, so nobody mistakes a lesson video for
+// one more handout. YouTube gives its own picture; anything else gets a
+// dark frame with the play button.
+function isVideoMat(m) {
+  const url = m.file_url || '';
+  if (isLessonFile(url)) return lessonFileLabel(url) === 'Video';
+  if (m.kind === 'recording') return true;
+  let host = '';
+  try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (_) { return false; }
+  return ['youtu.be', 'youtube.com', 'm.youtube.com', 'vimeo.com', 'player.vimeo.com'].includes(host);
+}
+function youtubeId(url) {
+  const e = embedUrl(url) || '';
+  return (e.match(/youtube-nocookie\.com\/embed\/([\w-]{6,})/) || [])[1] || null;
+}
+function videoShelf(videos) {
+  if (!videos.length) return '';
+  return `<div class="vid-shelf">${videos.map(videoCard).join('')}</div>`;
+}
+function videoCard(v) {
+  const uploaded = isLessonFile(v.url);
+  const yt = uploaded ? null : youtubeId(v.url);
+  const href = uploaded ? materialHref(v.mat) : v.url;
+  const play = !uploaded && embedUrl(v.url)
+    ? ` data-title="${escHtml(v.title || '')}" onclick="return playRecording(this)"` : '';
+  const out = uploaded || play ? '' : ' target="_blank" rel="noopener"';
+  return `<a class="vid-card" href="${escHtml(href)}"${out}${play} title="Watch ${escHtml(v.title || 'video')}">
+    <div class="vid-thumb${yt ? ' has-img' : ''}">
+      ${yt ? `<img src="https://i.ytimg.com/vi/${yt}/hqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}
+      <span class="vid-play">${icon(ICONS.play)}</span>
+      ${v.min ? `<span class="vid-len">${v.min} min</span>` : ''}
+    </div>
+    <div class="vid-title">${escHtml(v.title || 'Video')}</div>
+    <div class="vid-kind">${icon(ICONS.play)}Video</div>
+  </a>`;
 }
 
 // Recordings play inside Lumen. The link underneath is the way out for
