@@ -78,7 +78,6 @@ const NAVS = {
     { href: '/portal/scores.html',          icon: 'award',     label: 'My scores' },
     { section: 'More' },
     { href: '/portal/messages.html',        icon: 'chat',      label: 'Messages' },
-    { href: '/portal/announcements.html',   icon: 'bell',      label: 'Announcements' },
     { href: '/portal/settings.html',        icon: 'cog',       label: 'Settings' },
   ],
   admin: [
