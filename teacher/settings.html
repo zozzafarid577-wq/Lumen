@@ -318,6 +318,63 @@
       </div>
     </div>
 
+    <!-- ── INTEGRATIONS ─────────────────────────────────────── -->
+    <div class="card mb24" id="integrations-card">
+      <div class="card-header"><span class="card-title">Integrations</span></div>
+      <div class="card-body">
+        <p class="small muted" style="margin:0 0 16px">Connect the apps you already use. Once something is connected, Lumen does the work in it by itself.</p>
+    <div class="int-card" id="int-zoom">
+      <div class="int-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#2D8CFF"/><rect x="5.5" y="8.3" width="9" height="7.4" rx="1.6" fill="#fff"/><path d="m15.3 11 3.4-2.3v6.6L15.3 13z" fill="#fff"/></svg></div>
+      <div class="int-main">
+        <div class="int-top"><b>Zoom</b><span class="badge b-gray" id="zoom-state">Checking…</span></div>
+        <p class="small muted int-sub">Teach your live classes on your own Zoom. Lumen makes the meetings, gives each student their own link and takes attendance.</p>
+        <div class="int-body small" id="zoom-body"></div>
+      </div>
+    </div>
+    <div class="int-card" id="int-telegram">
+      <div class="int-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#29A9EB"/><path d="M5.4 11.8l11.6-4.5c.5-.2 1 .1.8.9l-2 9.3c-.1.6-.5.8-1 .5l-2.9-2.1-1.4 1.4c-.2.2-.3.3-.6.3l.2-3 5.4-4.9c.2-.2 0-.3-.3-.1l-6.7 4.2-2.9-.9c-.6-.2-.6-.6.1-.9z" fill="#fff"/></svg></div>
+      <div class="int-main">
+        <div class="int-top"><b>Telegram</b><span class="badge b-gray" id="telegram-state">Checking…</span></div>
+        <p class="small muted int-sub">Parents get daily and weekly reports from Lumen on Telegram, in Arabic, without you sending anything.</p>
+        <div class="int-body small" id="telegram-body"></div>
+      </div>
+    </div>
+    <div class="int-card" id="int-whatsapp">
+      <div class="int-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#25D366"/><path d="M12 5.6a6.3 6.3 0 0 0-5.4 9.6l-.9 3.2 3.3-.9A6.3 6.3 0 1 0 12 5.6z" fill="none" stroke="#fff" stroke-width="1.4"/><path d="M9.7 9.2c.2-.4.4-.4.6-.4h.4c.1 0 .3 0 .4.3l.6 1.3c0 .1 0 .3-.1.4l-.4.5c-.1.1-.1.2 0 .4.3.6 1.2 1.6 2.2 2 .2.1.3.1.4 0l.5-.6c.1-.2.3-.2.4-.1l1.3.6c.2.1.3.2.3.3 0 .5-.2 1-.6 1.2-.5.3-1.2.4-2.3-.1-1.5-.6-2.6-2-3-2.7-.4-.6-.6-1.6-.2-2.6z" fill="#fff"/></svg></div>
+      <div class="int-main">
+        <div class="int-top"><b>WhatsApp</b><span class="badge b-gray" id="whatsapp-state">Checking…</span></div>
+        <p class="small muted int-sub">Reports and reminders to parents on WhatsApp.</p>
+        <div class="int-body small" id="whatsapp-body"></div>
+      </div>
+    </div>
+    <div class="int-card" id="int-email">
+      <div class="int-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#7B3FE4"/><rect x="6" y="8" width="12" height="8.5" rx="1.5" fill="none" stroke="#fff" stroke-width="1.5"/><path d="m6.5 9 5.5 4 5.5-4" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
+      <div class="int-main">
+        <div class="int-top"><b>Email</b><span class="badge b-gray" id="email-state">Checking…</span></div>
+        <p class="small muted int-sub">Test results to parents the moment a test is finished, and each group’s marks to you before class.</p>
+        <div class="int-body small" id="email-body"></div>
+      </div>
+    </div>
+    <div class="int-card" id="int-lumen">
+      <div class="int-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#3B2163"/><circle cx="12" cy="12" r="3.2" fill="#F2C230"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9" fill="none" stroke="#fff" stroke-width="1.5"/></svg></div>
+      <div class="int-main">
+        <div class="int-top"><b>Lumen live classes</b><span class="badge b-gray" id="lumen-state">Checking…</span></div>
+        <p class="small muted int-sub">Live classes inside Lumen: nothing to install, with recording, a whiteboard and attendance.</p>
+        <div class="int-body small" id="lumen-body"></div>
+      </div>
+    </div>
+      </div>
+    </div>
+    <style>
+      .int-card { display: flex; gap: 14px; padding: 16px 0; border-top: 1px solid var(--border); align-items: flex-start; }
+      .int-ic svg { width: 38px; height: 38px; display: block; }
+      .int-main { flex: 1; min-width: 0; }
+      .int-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: .95rem; }
+      .int-sub { margin: 4px 0 10px; }
+      .int-body p { margin: 0 0 10px; }
+      .int-body .row { gap: 8px; flex-wrap: wrap; }
+    </style>
+
     <div class="card">
       <div class="card-header"><span class="card-title">Session</span></div>
       <div class="card-body">
@@ -381,8 +438,93 @@ let me = null;
   const mustPw = document.getElementById('first-notice')?.style.display === 'flex';
   if (mustPw) { try { history.replaceState(null, '', '#password'); } catch (_) {} }
   makeSettingsTabs();
+  loadIntegrations();
   if (mustPw) document.getElementById('pw1')?.focus();
 })();
+
+// Integrations: every app Lumen works with, and whether it is on for this
+// space. Zoom is the teacher's own account (cloudflare/meetings/src/zoom.js);
+// Telegram is Lumen's bot (extras.js); WhatsApp is not available yet.
+// Shown as the Integrations section of Settings (teacher/settings.html).
+const $i = (id) => document.getElementById(id);
+function state(key, label, tone) { const b = $i(key + '-state'); b.textContent = label; b.className = 'badge ' + tone; }
+function loadIntegrations() {
+  zoomBack();
+  return Promise.allSettled([loadZoom(), loadTelegram(), loadWhatsApp(), loadEmail(), loadLumen()]);
+}
+
+// ── Zoom ─────────────────────────────────────────────────────────
+function zoomBack() {
+  const q = new URLSearchParams(location.search).get('zoom');
+  if (!q) return;
+  const msg = { connected: ['Zoom connected.', 'success'], cancelled: ['Zoom was not connected.', 'info'],
+    expired: ['That took too long. Press Connect Zoom again.', 'error'], failed: ['Zoom did not connect. Try again.', 'error'] }[q];
+  if (msg) showToast(msg[0], msg[1]);
+  history.replaceState(null, '', location.pathname + '#integrations');
+}
+async function loadZoom() {
+  let st;
+  try { st = await meetingsApi('/zoom/status'); }
+  catch (err) { state('zoom', 'Unavailable', 'b-gray'); $i('zoom-body').innerHTML = `<p class="muted">${escHtml(err.message)}</p>`; return; }
+  if (!st.configured) {
+    state('zoom', 'Coming soon', 'b-yellow');
+    $i('zoom-body').innerHTML = '<p class="muted">Zoom is being switched on for Lumen. Until then, teach on Lumen live classes: attendance is already taken for you there.</p>';
+    return;
+  }
+  if (st.connected) {
+    state('zoom', 'Connected', 'b-green');
+    $i('zoom-body').innerHTML = `<p>Connected${st.email ? ' as <b>' + escHtml(st.email) + '</b>' : ''}. When you schedule a class on <a href="/teacher/meetings.html">Live classes</a>, choose <b>On Zoom</b>.</p>
+      <div class="row"><a class="btn btn-outline btn-sm" href="/teacher/meetings.html">Schedule a class</a><button class="btn btn-ghost btn-sm" onclick="zoomDisconnect()">Disconnect</button></div>`;
+  } else {
+    state('zoom', 'Not connected', 'b-gray');
+    $i('zoom-body').innerHTML = '<p>Sign in to your Zoom account once. Lumen never sees your Zoom password.</p><button class="btn btn-primary btn-sm" onclick="zoomConnect()">Connect Zoom</button>';
+  }
+}
+async function zoomConnect() {
+  try { location.href = (await meetingsApi('/zoom/connect', { method: 'POST', body: { back: 'integrations' } })).url; }
+  catch (err) { showToast(err.message, 'error'); }
+}
+async function zoomDisconnect() {
+  if (!confirm('Disconnect Zoom? Classes already on Zoom stay there, but Lumen will stop taking their attendance.')) return;
+  try { await meetingsApi('/zoom/disconnect', { method: 'POST' }); showToast('Zoom disconnected.', 'success'); loadZoom(); }
+  catch (err) { showToast(err.message, 'error'); }
+}
+
+// ── Telegram ─────────────────────────────────────────────────────
+async function loadTelegram() {
+  let st;
+  try { st = await meetingsApi('/telegram/status'); }
+  catch (err) { state('telegram', 'Unavailable', 'b-gray'); $i('telegram-body').innerHTML = `<p class="muted">${escHtml(err.message)}</p>`; return; }
+  if (!st.ready) { state('telegram', 'Coming soon', 'b-yellow'); $i('telegram-body').innerHTML = '<p class="muted">The Lumen Telegram bot is being set up.</p>'; return; }
+  state('telegram', 'Connected', 'b-green');
+  $i('telegram-body').innerHTML = `<p>Sent by ${st.bot ? '<b>@' + escHtml(st.bot) + '</b>' : 'the Lumen bot'}. <b>${st.linked}</b> student${st.linked === 1 ? ' has a parent' : 's have parents'} following on Telegram.
+    To add a parent, open the student on <a href="/teacher/students.html">Students</a> and send the parent their Telegram link.</p>
+    <div class="row"><a class="btn btn-outline btn-sm" href="/teacher/students.html">Students</a><a class="btn btn-ghost btn-sm" href="#reports">Report settings</a></div>`;
+}
+
+// ── WhatsApp ─────────────────────────────────────────────────────
+// Automatic messages need an approved WhatsApp Business number (Meta),
+// which Lumen does not have yet: said plainly, with a way to ask.
+async function loadWhatsApp() {
+  state('whatsapp', 'Coming soon', 'b-yellow');
+  $i('whatsapp-body').innerHTML = `<p class="muted">WhatsApp only allows automatic messages from an approved business number. Lumen is getting one; until then parents get the same reports on Telegram and email.</p>
+    <a class="btn btn-outline btn-sm" href="https://wa.me/201130052584?text=${encodeURIComponent('I would like WhatsApp reports for my students on Lumen.')}" target="_blank" rel="noopener">Tell us you want it</a>`;
+}
+
+// ── Email ────────────────────────────────────────────────────────
+async function loadEmail() {
+  const rp = me.teacher?.parent_reports || {};
+  const on = [rp.daily && 'Daily', rp.weekly && 'weekly'].filter(Boolean);
+  state('email', 'On', 'b-green');
+  $i('email-body').innerHTML = `<p>Test results go to each student's parent email by themselves.${on.length ? ` ${on.join(' and ')} reports are on.`.replace(' weekly reports', on.length === 1 ? ' Weekly reports' : ' weekly reports') : ' Daily and weekly reports are off.'}</p>
+    <a class="btn btn-ghost btn-sm" href="#reports">Report settings</a>`;
+}
+
+// ── Lumen live classes ───────────────────────────────────────────
+async function loadLumen() {
+  state('lumen', 'Built in', 'b-brand');
+  $i('lumen-body').innerHTML = '<a class="btn btn-ghost btn-sm" href="/teacher/meetings.html">Live classes</a>';
+}
 
 async function savePassword() {
   const p1 = document.getElementById('pw1').value;

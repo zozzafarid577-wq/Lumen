@@ -15,6 +15,7 @@
 //             Start, Telegram tells /telegram/webhook, and the chat is kept
 //             in parent_telegram. "/stop" unlinks it.
 //               GET  /telegram/setup     points Telegram at the webhook (safe any time)
+//               GET  /telegram/status    staff: { ready, bot, linked } for the Integrations page
 //               POST /telegram/webhook   Telegram, with its secret header
 //               POST /telegram/link      signed in: staff { student_id }, a student their own
 //               POST /telegram/linked    the site's server: { teacher_id } → students with a parent linked
@@ -336,6 +337,17 @@ export function extras({ HttpError, json, whoIs, supa, isStaff, bearer, checkPla
       const url = `${new URL(req.url).origin}/telegram/webhook`;
       await tg(env, 'setWebhook', { url, secret_token: await webhookSecret(env), allowed_updates: ['message'] });
       return json({ ready: true, bot: await botUsername(env), url });
+    }
+
+    // The Integrations page: is the bot on, and how many students have a
+    // parent following on Telegram.
+    if (what === 'status' && req.method === 'GET') {
+      const me = await whoIs(env, bearer(req));
+      if (!isStaff(me)) throw new HttpError(403, 'Only the teacher can do that.');
+      if (!ready) return json({ ready: false, linked: 0 });
+      const row = await env.DB.prepare('SELECT COUNT(DISTINCT student_id) n FROM parent_telegram WHERE teacher_id = ?').bind(me.teacherId).first();
+      let bot = null; try { bot = await botUsername(env); } catch (_) {}
+      return json({ ready: true, bot, linked: row?.n || 0 });
     }
 
     if (what === 'webhook' && req.method === 'POST') {

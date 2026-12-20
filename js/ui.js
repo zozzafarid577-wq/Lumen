@@ -899,11 +899,15 @@ const SETTINGS_ICONS = {
   sections: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   teacher: '<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>',
   session: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+  integrations: '<path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/>',
+  reports: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
   other: '<circle cx="12" cy="12" r="3"/>',
 };
 
 function settingsKey(title) {
   const t = title.toLowerCase();
+  if (/integration/.test(t)) return 'integrations';
+  if (/report/.test(t)) return 'reports';
   if (/password/.test(t)) return 'password';
   if (/detail/.test(t)) return 'details';
   if (/space/.test(t)) return 'space';
@@ -940,9 +944,16 @@ function makeSettingsTabs() {
       @media (prefers-reduced-motion: reduce) { .set-pane > .card { animation: none; } }
       @media (max-width: 860px) {
         .set-layout { grid-template-columns: 1fr; gap: 14px; }
-        .set-nav { position: static; display: flex; overflow-x: auto; gap: 4px; padding: 6px; }
-        .set-nav button { width: auto; white-space: nowrap; flex-shrink: 0; }
-      }`;
+        .set-nav { position: static; padding: 0; border: 0; background: none; }
+        .set-nav button { display: none; }
+        .set-pick { display: block !important; }
+      }
+      /* On a phone the menu is one dropdown, not a row to scroll sideways. */
+      .set-pick { display: none; position: relative; }
+      .set-pick select { width: 100%; appearance: none; -webkit-appearance: none; font: inherit; font-size: .95rem; font-weight: 700;
+        color: var(--primary); background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+        padding: 13px 44px 13px 16px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+      .set-pick svg { position: absolute; right: 16px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); color: var(--primary); pointer-events: none; }`;
     document.head.appendChild(st);
   }
 
@@ -951,6 +962,12 @@ function makeSettingsTabs() {
   const nav = document.createElement('nav');
   nav.className = 'set-nav';
   nav.setAttribute('aria-label', 'Settings');
+  const pick = document.createElement('label');
+  pick.className = 'set-pick';
+  pick.innerHTML = '<select aria-label="Settings section"></select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>';
+  const sel = pick.querySelector('select');
+  sel.onchange = () => open(sel.value, true);
+  nav.appendChild(pick);
   const pane = document.createElement('div');
   pane.className = 'set-pane';
   shown[0].before(layout);
@@ -965,6 +982,7 @@ function makeSettingsTabs() {
     btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${SETTINGS_ICONS[key] || SETTINGS_ICONS.other}</svg>${escHtml(title)}`;
     btn.onclick = () => open(key, true);
     nav.appendChild(btn);
+    sel.add(new Option(title, key));
     return { key, card, btn };
   });
   // Cards left hidden (not for this person) stay out of the way entirely.
@@ -973,6 +991,7 @@ function makeSettingsTabs() {
   function open(key, user) {
     const it = items.find(x => x.key === key) || items[0];
     items.forEach(x => { x.card.style.display = x === it ? '' : 'none'; x.btn.classList.toggle('on', x === it); });
+    sel.value = it.key;
     if (user) {
       try { history.replaceState(null, '', '#' + it.key); } catch (_) {}
       if (window.innerWidth <= 860) layout.scrollIntoView({ block: 'start', behavior: 'smooth' });

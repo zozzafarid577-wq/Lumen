@@ -115,10 +115,10 @@ export function zoom({ HttpError, json, whoIs, supa, isStaff, bearer }) {
 
   // ── Connecting ──────────────────────────────────────────────────
   async function callback(env, url) {
-    const back = (q) => Response.redirect(`${site(env)}/teacher/meetings.html?zoom=${q}`, 302);
+    const [t, u, exp, page, sig] = String(url.searchParams.get('state') || '').split('.');
+    const back = (q) => Response.redirect(`${site(env)}/teacher/${page === 'i' ? 'settings.html?zoom=' + q + '#integrations' : 'meetings.html?zoom=' + q}`, 302);
     if (!configured(env)) return back('off');
-    const [t, u, exp, sig] = String(url.searchParams.get('state') || '').split('.');
-    if (!sig || !(Number(exp) > Date.now()) || sig !== await hmacHex(env.ZOOM_CLIENT_SECRET, `${t}.${u}.${exp}`)) return back('expired');
+    if (!sig || !(Number(exp) > Date.now()) || sig !== await hmacHex(env.ZOOM_CLIENT_SECRET, `${t}.${u}.${exp}.${page}`)) return back('expired');
     const code = url.searchParams.get('code');
     if (!code) return back('cancelled');
     try {
@@ -206,7 +206,8 @@ export function zoom({ HttpError, json, whoIs, supa, isStaff, bearer }) {
     if (what === 'connect' && req.method === 'POST') {
       if (!configured(env)) throw new HttpError(400, 'Zoom is not switched on for Lumen yet.');
       const exp = Date.now() + 15 * 60_000;
-      const data = `${me.teacherId}.${me.id}.${exp}`;
+      const body = await req.json().catch(() => ({}));
+      const data = `${me.teacherId}.${me.id}.${exp}.${body.back === 'integrations' ? 'i' : 'm'}`;
       const state = `${data}.${await hmacHex(env.ZOOM_CLIENT_SECRET, data)}`;
       return json({ url: `${OAUTH}/authorize?response_type=code&client_id=${encodeURIComponent(env.ZOOM_CLIENT_ID)}`
         + `&redirect_uri=${encodeURIComponent(url.origin + '/zoom/callback')}&state=${encodeURIComponent(state)}` });
