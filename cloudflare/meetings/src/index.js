@@ -585,11 +585,21 @@ async function route(req, env) {
     // credentials, made per person. Without the TURN secrets set, STUN
     // only, as before.
     if (parts[3] === 'ice' && req.method === 'GET') return json({ iceServers: await iceServers(env) });
-    // What one person's call is sending and receiving, every few seconds,
-    // into the worker's log (wrangler tail): for finding out which side
-    // of a call is failing. Nothing is stored.
+    // What one person's call is sending and receiving, every few seconds:
+    // for finding out which side of a call is failing (no sound, no
+    // picture). Into the worker's log, and kept in D1 (call_diag) for two
+    // weeks, one line per person per 30 seconds, so a class can be looked
+    // at after it is over.
     if (parts[3] === 'diag' && req.method === 'POST') {
-      console.log('DIAG ' + JSON.stringify({ m: id.slice(0, 8), who: String(me.id).slice(0, 14), role: me.role, ...body }).slice(0, 3000));
+      const line = JSON.stringify({ role: me.role, name: me.name, ...body }).slice(0, 3000);
+      console.log('DIAG ' + JSON.stringify({ m: id.slice(0, 8), who: String(me.id).slice(0, 14) }) + ' ' + line);
+      const at = new Date();
+      try {
+        await env.DB.prepare('INSERT OR IGNORE INTO call_diag (meeting_id, user_id, bucket, at, data) VALUES (?, ?, ?, ?, ?)')
+          .bind(id, String(me.id), Math.floor(at.getTime() / 30000), at.toISOString(), line).run();
+        if (Math.random() < 0.01)
+          await env.DB.prepare('DELETE FROM call_diag WHERE at < ?').bind(new Date(Date.now() - 14 * 86400_000).toISOString()).run();
+      } catch (_) { /* never let this break a call */ }
       return json({ ok: true });
     }
     if (parts[3] === 'new' && req.method === 'POST') {

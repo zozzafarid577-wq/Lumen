@@ -169,3 +169,16 @@ CREATE TABLE IF NOT EXISTS zoom_registrants (
 );
 CREATE INDEX IF NOT EXISTS idx_zoom_reg ON zoom_registrants (meeting_id, registrant_id);
 CREATE INDEX IF NOT EXISTS idx_meetings_zoom ON meetings (zoom_id);
+
+-- What each person's call reported (meet.html, every few seconds), one
+-- line per person per 30 seconds, kept two weeks: for finding out after a
+-- class why someone had no sound or picture. Added 2026-12-20.
+CREATE TABLE IF NOT EXISTS call_diag (
+  meeting_id TEXT NOT NULL,
+  user_id    TEXT NOT NULL,
+  bucket     INTEGER NOT NULL,
+  at         TEXT NOT NULL,
+  data       TEXT NOT NULL,
+  PRIMARY KEY (meeting_id, user_id, bucket)
+);
+CREATE INDEX IF NOT EXISTS idx_call_diag_at ON call_diag (at);
