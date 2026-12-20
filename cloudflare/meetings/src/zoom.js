@@ -85,11 +85,12 @@ export function zoom({ HttpError, json, whoIs, supa, isStaff, bearer }) {
     return String(z.id);
   }
   async function updateFor(env, m) {
-    if (!m.zoom_id) return;
+    if (!m.zoom_id || m.zoom_id.startsWith('u:')) return;
     await api(env, m.teacher_id, 'PATCH', `/meetings/${m.zoom_id}`, { topic: m.title, start_time: zoomTime(m.starts_at), duration: m.duration_min });
   }
   async function removeFor(env, m) {
     if (!m.zoom_id) return;
+    if (m.zoom_id.startsWith('u:')) return;   // the teacher's own Zoom meeting: Lumen only forgets it
     try { await api(env, m.teacher_id, 'DELETE', `/meetings/${m.zoom_id}`); } catch (_) {}
     await env.DB.prepare('DELETE FROM zoom_registrants WHERE meeting_id = ?').bind(m.id).run();
   }
@@ -97,6 +98,7 @@ export function zoom({ HttpError, json, whoIs, supa, isStaff, bearer }) {
   // registering them the first time.
   async function joinFor(env, token, me, m) {
     if (!m.zoom_id) throw new HttpError(400, 'This class is not on Zoom.');
+    if (m.zoom_id.startsWith('u:')) throw new HttpError(400, 'This meeting was started in Zoom. Open it in your Zoom app.');
     if (isStaff(me)) {
       const z = await api(env, m.teacher_id, 'GET', `/meetings/${m.zoom_id}`);
       return json({ url: z.start_url });
@@ -147,6 +149,33 @@ export function zoom({ HttpError, json, whoIs, supa, isStaff, bearer }) {
     const name = String(p.user_name || 'Someone on Zoom').slice(0, 60);
     return { id: 'zoom:' + String(p.email || p.user_name || p.id || 'someone').toLowerCase().slice(0, 80), name, role: 'guest' };
   }
+  // Which Lumen meeting a Zoom event is about. A class scheduled in Lumen
+  // has the Zoom meeting's id. Any other meeting a connected teacher holds
+  // (their own room, one made in Zoom) is tracked too: it is added to
+  // Lumen the first time Zoom tells us about it, keyed by that sitting's
+  // uuid (a personal room keeps its id for ever, a sitting does not), with
+  // no course until the teacher says which group it was.
+  async function meetingFor(env, o, event) {
+    const zid = String(o.id || '');
+    if (zid) {
+      const m = await env.DB.prepare("SELECT * FROM meetings WHERE zoom_id = ? AND created_by <> 'zoom'").bind(zid).first();
+      if (m) return m;
+    }
+    if (!o.uuid) return null;
+    const key = 'u:' + String(o.uuid);
+    const seen = await env.DB.prepare('SELECT * FROM meetings WHERE zoom_id = ?').bind(key).first();
+    if (seen || event === 'meeting.ended' || event === 'meeting.participant_left') return seen || null;
+    const acct = o.host_id && await env.DB.prepare('SELECT teacher_id FROM zoom_accounts WHERE zoom_user_id = ?').bind(String(o.host_id)).first();
+    if (!acct) return null;
+    const row = { id: crypto.randomUUID(), teacher_id: acct.teacher_id, course_id: '', group_id: null,
+      title: String(o.topic || 'Zoom meeting').slice(0, 120), starts_at: o.start_time || now(),
+      duration_min: Math.min(300, Math.max(10, Number(o.duration) || 60)), created_by: 'zoom', created_at: now(), zoom_id: key };
+    await env.DB.prepare(`INSERT INTO meetings (id, teacher_id, course_id, group_id, title, starts_at, duration_min, created_by, created_at, zoom_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(row.id, row.teacher_id, row.course_id, row.group_id, row.title, row.starts_at,
+      row.duration_min, row.created_by, row.created_at, row.zoom_id).run();
+    return row;
+  }
+
   async function webhook(req, env) {
     const secret = env.ZOOM_WEBHOOK_SECRET;
     if (!secret) throw new HttpError(404, 'Not found.');
@@ -164,8 +193,7 @@ export function zoom({ HttpError, json, whoIs, supa, isStaff, bearer }) {
       throw new HttpError(401, 'Bad signature.');
     }
     const o = body.payload?.object || {};
-    const zid = String(o.id || '');
-    const m = zid && await env.DB.prepare('SELECT * FROM meetings WHERE zoom_id = ?').bind(zid).first();
+    const m = await meetingFor(env, o, body.event);
     if (!m) return json({ ok: true });
     const p = o.participant || {};
     if (body.event === 'meeting.started') {

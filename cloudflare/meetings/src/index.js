@@ -128,9 +128,29 @@ async function meetingFor(env, me, id) {
 }
 // The guest key is the teacher's to share; nobody else is sent it.
 function view(m, me) {
-  const out = { ...m, open: isOpen(m), live: !!m.started_at && !m.ended_at && isOpen(m), on_zoom: !!m.zoom_id };
+  const out = { ...m, open: isOpen(m), live: !!m.started_at && !m.ended_at && isOpen(m), on_zoom: !!m.zoom_id,
+    from_zoom: String(m.zoom_id || '').startsWith('u:') };
   if (!me || !isStaff(me)) { delete out.guest_key; delete out.zoom_id; }
   return out;
+}
+
+// A Zoom name or email to one of the teacher's students: the email if Zoom
+// has it, else the whole name, else a name that is the first two words of
+// exactly one student's. "iPhone" matches nobody and stays as it is.
+const norm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '')
+  .replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+function matchStudent(roster, key, name) {
+  if (key.includes('@')) {
+    const byMail = roster.filter(r => String(r.email || '').toLowerCase() === key);
+    if (byMail.length === 1) return byMail[0];
+  }
+  const n = norm(name);
+  if (n.split(' ').length < 2) return null;
+  const whole = roster.filter(r => norm(r.full_name) === n);
+  if (whole.length === 1) return whole[0];
+  if (whole.length > 1) return null;
+  const start = roster.filter(r => norm(r.full_name).startsWith(n + ' ') || n.startsWith(norm(r.full_name) + ' '));
+  return start.length === 1 ? start[0] : null;
 }
 
 // ── Attendance ────────────────────────────────────────────────────
@@ -144,6 +164,27 @@ async function attendanceOf(env, token, m) {
     const end = r.left_at ? new Date(r.left_at) : (m.ended_at ? new Date(m.ended_at) : new Date());
     p.minutes += Math.max(0, (end - new Date(r.joined_at)) / 60000);
     people.set(r.user_id, p);
+  }
+  // People Zoom could not tie to a student (a meeting started in Zoom, or
+  // someone who joined without their own link): matched now, as the
+  // teacher, by email or by name, and the match kept.
+  const loose = [...people.values()].filter(p => p.user_id.startsWith('zoom:'));
+  if (loose.length) {
+    const roster = (await supa(env, token, `/rest/v1/profiles?teacher_id=eq.${m.teacher_id}&role=eq.student&is_active=eq.true&select=id,full_name,email`)) || [];
+    for (const p of loose) {
+      const hit = matchStudent(roster, p.user_id.slice(5), p.name);
+      if (!hit) continue;
+      await env.DB.prepare("UPDATE attendance SET user_id = ?, name = ?, role = 'student' WHERE meeting_id = ? AND user_id = ?")
+        .bind(hit.id, hit.full_name, m.id, p.user_id).run();
+      people.delete(p.user_id);
+      const had = people.get(hit.id);
+      if (had) { had.minutes += p.minutes; if (p.first < had.first) had.first = p.first; }
+      else people.set(hit.id, { ...p, user_id: hit.id, name: hit.full_name, role: 'student' });
+    }
+  }
+  if (!m.course_id) {
+    const list = [...people.values()].map(p => ({ ...p, minutes: Math.round(p.minutes) }));
+    return { people: list, absent: [], expected: 0, came: list.filter(p => p.role === 'student').length };
   }
   const q = `/rest/v1/enrollments?course_id=eq.${m.course_id}${m.group_id ? `&group_id=eq.${m.group_id}` : ''}&select=student_id,profiles(full_name,is_active)`;
   const enrolled = ((await supa(env, token, q)) || []).filter(e => e.profiles && e.profiles.is_active !== false);
@@ -427,7 +468,7 @@ async function route(req, env) {
       await checkPlace(env, token, me, next);
       await env.DB.prepare('UPDATE meetings SET title = ?, starts_at = ?, duration_min = ?, course_id = ?, group_id = ? WHERE id = ?')
         .bind(next.title, next.starts_at, next.duration_min, next.course_id, next.group_id, id).run();
-      await zm().updateFor(env, { ...m, ...next });
+      if (next.title !== m.title || next.starts_at !== m.starts_at || next.duration_min !== m.duration_min) await zm().updateFor(env, { ...m, ...next });
       return json(view({ ...m, ...next }, me));
     }
     if (req.method === 'DELETE') {

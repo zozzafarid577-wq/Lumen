@@ -304,6 +304,7 @@ async function remove(id) {
 }
 
 function who(m) {
+  if (!m.course_id) return 'Started in Zoom · group not chosen';
   const c = courses.find(x => x.id === m.course_id);
   const g = groups.find(x => x.id === m.group_id);
   return g ? groupPlace(c?.title, g) : `${c?.title || 'A course'} · everyone`;
@@ -315,7 +316,7 @@ function row(m, past) {
   const day = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   const state = m.live ? '<span class="live-dot"></span><b style="color:#E5484D">Live</b> · '
     : m.ended_at ? 'Ended · ' : '';
-  const go = past || m.ended_at ? ''
+  const go = past || m.ended_at || m.from_zoom ? ''
     : m.on_zoom ? `<button class="btn ${m.open ? 'btn-primary' : 'btn-outline'} btn-xs" onclick="openZoom('${m.id}')">${m.live ? 'Rejoin' : 'Start'} on Zoom</button>`
     : `<a class="btn ${m.open ? 'btn-primary' : 'btn-outline'} btn-xs" href="/meet.html?id=${encodeURIComponent(m.id)}">${m.live ? 'Rejoin' : 'Start'}</a>`;
   return `<div class="mt-row${past ? ' mt-past' : ''}">
@@ -440,6 +441,17 @@ function waParent(phone, name, title, came) {
     <svg viewBox="0 0 24 24" width="14" height="14" style="vertical-align:-2px;margin-right:4px"><circle cx="12" cy="12" r="12" fill="#25D366"/><path d="M12 5.6a6.3 6.3 0 0 0-5.4 9.6l-.9 3.2 3.3-.9A6.3 6.3 0 1 0 12 5.6z" fill="none" stroke="#fff" stroke-width="1.6"/></svg>${came ? 'Not answering' : 'Tell parent'}</a>`;
 }
 
+async function setGroup(id) {
+  const m = meetings.find(x => x.id === id);
+  const [course_id, group_id] = document.getElementById('att-group').value.split('|');
+  try {
+    await meetingsApi('/meetings/' + id, { method: 'PATCH', body: { title: m.title, starts_at: m.starts_at, duration_min: m.duration_min, course_id, group_id: group_id || null } });
+    Object.assign(m, { course_id, group_id: group_id || null });
+    showToast('Saved.', 'success');
+    attendance(id); load();
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
 async function attendance(id) {
   const m = meetings.find(x => x.id === id);
   document.getElementById('att-title').textContent = 'Attendance · ' + (m?.title || '');
@@ -461,7 +473,18 @@ async function attendance(id) {
     const head = expected
       ? `<b>${came} of ${expected}</b> came${absent.length ? `, <b style="color:var(--danger)">${absent.length} absent</b>` : ', nobody absent'}.`
       : `${students.length} student${students.length === 1 ? '' : 's'} came.`;
-    document.getElementById('att-body').innerHTML = `<p class="small" style="margin:0 0 10px">${head}${m?.on_zoom ? ' <span class="muted">From Zoom.</span>' : ''}</p>`
+    // A meeting started in Zoom has no group until the teacher says which:
+    // then Lumen knows who should have come, and lists who did not.
+    const pickGroup = m && !m.course_id
+      ? `<div class="alert alert-info" style="margin:0 0 12px;display:block">
+          <p class="small" style="margin:0 0 8px">This meeting was started in Zoom. Which group was it? Then Lumen can list who was absent.</p>
+          <div class="row" style="gap:8px;flex-wrap:wrap"><select class="form-select" id="att-group" style="max-width:300px">
+            ${courses.map(c => `<option value="${c.id}|">${escHtml(c.title)} · whole course</option>`
+              + groups.filter(g => g.course_id === c.id).sort((a, b) => compareNames(a.name, b.name))
+                  .map(g => `<option value="${c.id}|${g.id}">${escHtml(c.title)} · ${escHtml(groupLabel(g))}</option>`).join('')).join('')}
+          </select><button class="btn btn-primary btn-sm" onclick="setGroup('${m.id}')">Save</button></div></div>`
+      : '';
+    document.getElementById('att-body').innerHTML = pickGroup + `<p class="small" style="margin:0 0 10px">${head}${m?.on_zoom ? ' <span class="muted">From Zoom.</span>' : ''}</p>`
       + (students.length
         ? `<table class="tbl" style="width:100%"><thead><tr><th>Came</th><th>In at</th><th>Minutes</th><th></th></tr></thead><tbody>
            ${students.map(p => `<tr><td>${escHtml(p.name)}${p.role === 'guest' ? ' <span class="muted small">(not matched to a student)</span>' : ''}</td><td>${escHtml(t(p.first))}</td><td>${p.minutes}</td><td style="text-align:right">${p.role === 'student' ? wa(p.user_id, p.name, true) : ''}</td></tr>`).join('')}
