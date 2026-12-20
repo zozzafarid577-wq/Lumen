@@ -307,6 +307,29 @@
 
 <div class="toast-wrap" id="toasts"></div>
 
+<div class="modal-backdrop" id="play-modal" onclick="if (event.target === this) closeRecording()">
+  <div class="modal" style="max-width:960px;width:96vw">
+    <div class="modal-head">
+      <span class="modal-title" id="play-title">Recording</span>
+      <button class="modal-close" onclick="closeRecording()" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" style="padding:0">
+      <div id="play-frame" class="play-frame"></div>
+      <div class="play-foot">
+        <span>Video not playing?</span>
+        <a id="play-out" class="btn btn-outline btn-sm" target="_blank" rel="noopener" href="#">Open in Google Drive</a>
+      </div>
+    </div>
+  </div>
+</div>
+<style>
+  .play-frame { position: relative; aspect-ratio: 16 / 9; background: #000; }
+  .play-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .play-foot { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 12px 18px; font-size: .85rem; color: var(--muted); flex-wrap: wrap; }
+</style>
+
 <script src="/assets/vendor/supabase-2.117.0.js"></script>
 <script src="/js/config.js"></script>
 <script src="/js/ui.js"></script>
@@ -578,8 +601,11 @@ function embedUrl(raw) {
     return id ? `https://player.vimeo.com/video/${id}` : null;
   }
   if (host === 'drive.google.com') {
-    const id = (u.pathname.match(/\/d\/([\w-]{10,})/) || [])[1];
-    return id ? `https://drive.google.com/file/d/${id}/preview` : null;
+    // /file/d/ID/view, /open?id=ID and /uc?id=ID all name one file;
+    // a folder cannot play in a frame, so it stays a link.
+    const id = (u.pathname.match(/\/d\/([\w-]{10,})/) || [])[1]
+      || (/^\/(open|uc)$/.test(u.pathname) ? (u.searchParams.get('id') || '') : '');
+    return /^[\w-]{10,}$/.test(id || '') ? `https://drive.google.com/file/d/${id}/preview` : null;
   }
   return null;
 }
@@ -670,7 +696,9 @@ function materialRow(m) {
     <div style="flex:1;min-width:0">
       <div class="lr-title">${escHtml(m.title)}</div>
     </div>
-    <a href="${escHtml(materialHref(m))}"${isLessonFile(m.file_url) ? '' : ' target="_blank" rel="noopener"'} class="row-btn again">View</a>
+    ${!isLessonFile(m.file_url) && embedUrl(m.file_url || '')
+      ? watchLink(m.file_url, m.title, 'row-btn again', 'View')
+      : `<a href="${escHtml(materialHref(m))}"${isLessonFile(m.file_url) ? '' : ' target="_blank" rel="noopener"'} class="row-btn again">View</a>`}
   </div>`;
 }
 
@@ -843,8 +871,44 @@ function videoRow(l) {
       <div class="lr-title">${escHtml(l.title)}</div>
       <div class="lr-sub">Video${l.duration_min ? ' · ' + l.duration_min + ' min' : ''}</div>
     </div>
-    <a href="${escHtml(l.video_url)}" target="_blank" rel="noopener" class="btn btn-outline btn-xs">Watch</a>
+    ${watchLink(l.video_url, l.title, 'btn btn-outline btn-xs')}
   </div>`;
+}
+
+// Recordings play inside Lumen. The link underneath is the way out for
+// a student whose phone or school network will not load the player: it
+// opens the same file in Google Drive (or YouTube) itself. A link we
+// cannot play in a frame just opens in a new tab, as before.
+function watchLink(url, title, cls, label = 'Watch') {
+  const can = !!embedUrl(url);
+  return `<a href="${escHtml(url)}" target="_blank" rel="noopener" class="${cls}"${can
+    ? ` data-title="${escHtml(title || '')}" onclick="return playRecording(this)"` : ''}>${label}</a>`;
+}
+
+function playRecording(a) {
+  const url = a.getAttribute('href');
+  const src = embedUrl(url);
+  if (!src) return true;
+  const host = new URL(url).hostname.replace(/^www\./, '');
+  document.getElementById('play-title').textContent = a.dataset.title || 'Recording';
+  document.getElementById('play-frame').innerHTML = `<iframe src="${escHtml(src)}" title="${escHtml(a.dataset.title || 'Recording')}"
+    allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen
+    referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  const out = document.getElementById('play-out');
+  out.href = url;
+  out.textContent = host === 'drive.google.com' ? 'Open in Google Drive'
+    : host === 'vimeo.com' || host === 'player.vimeo.com' ? 'Open in Vimeo' : 'Open in YouTube';
+  openModal('play-modal');
+  return false;
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { const f = document.getElementById('play-frame'); if (f) f.innerHTML = ''; }
+});
+
+function closeRecording() {
+  closeModal('play-modal');
+  document.getElementById('play-frame').innerHTML = '';   // stops the sound
 }
 
 function lessonRow(l) {
@@ -857,7 +921,7 @@ function lessonRow(l) {
       <div class="lr-sub">${l.duration_min ? l.duration_min + ' min' : 'Lesson'}${l.description ? ' · ' + escHtml(l.description) : ''}</div>
     </div>
     ${done ? '<span class="badge b-green">Done</span>' : ''}
-    ${l.video_url ? `<a href="${escHtml(l.video_url)}" target="_blank" rel="noopener" class="btn btn-outline btn-xs">Watch</a>` : ''}
+    ${l.video_url ? watchLink(l.video_url, l.title, 'btn btn-outline btn-xs') : ''}
     <button class="btn ${done ? 'btn-ghost' : 'btn-primary'} btn-xs" onclick="toggleDone('${l.id}')">
       ${done ? 'Done ✓' : 'Mark done'}
     </button>
