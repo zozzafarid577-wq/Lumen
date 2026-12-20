@@ -144,10 +144,19 @@ function fail(title, detail) {
     url = view.data?.signedUrl || null; downloadUrl = save.data?.signedUrl || null;
   }
   if (!url) { fail('We could not open this file.', 'Try again in a moment. If it keeps happening, let your teacher know.'); return; }
+  // A student's PDFs carry their own name and email on every page, on the
+  // screen and in the copy they download, so a shared copy says whose it was.
+  if (ext === 'pdf' && (me.role === 'student' || me.preview)) wmFor = me;
   if (downloadUrl) {
     const dl = document.getElementById('f-download');
     dl.href = downloadUrl;
     dl.style.display = '';
+    if (wmFor) {
+      const name = m.title.replace(/\.pdf$/i, '') + '.pdf';
+      dl.removeAttribute('href');
+      dl.style.cursor = 'pointer';
+      dl.onclick = (e) => { e.preventDefault(); downloadMarked(url, name, dl); };
+    }
   }
 
   const body = document.getElementById('f-body');
@@ -167,6 +176,69 @@ function fail(title, detail) {
     document.getElementById('f-download').style.display = downloadUrl ? '' : 'none';
   }
 })();
+
+// ── The watermark ─────────────────────────────────────────────────
+// One tile: the name, and the email (and phone) under it, at a slant,
+// drawn by the browser so Arabic names come out right, then repeated
+// across each page.
+let wmFor = null, wmTileCache = null;
+function wmTile() {
+  if (wmTileCache) return wmTileCache;
+  const c = document.createElement('canvas');
+  c.width = 640; c.height = 360;
+  const x = c.getContext('2d');
+  x.translate(320, 180); x.rotate(-27 * Math.PI / 180);
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillStyle = 'rgba(85, 76, 83, 0.2)';
+  x.strokeStyle = 'rgba(255, 255, 255, 0.16)'; x.lineWidth = 2;
+  x.font = '800 46px Inter, system-ui, "Segoe UI", Tahoma, sans-serif';
+  const top = wmFor.full_name || wmFor.email || 'Lumen';
+  x.strokeText(top, 0, -20, 600); x.fillText(top, 0, -20, 600);
+  const sub = [wmFor.email, wmFor.phone].filter(Boolean).join('  ·  ');
+  if (sub) { x.font = '700 28px Inter, system-ui, "Segoe UI", Tahoma, sans-serif'; x.strokeText(sub, 0, 30, 600); x.fillText(sub, 0, 30, 600); }
+  return (wmTileCache = c);
+}
+// Tiles across a w × h area, a tile about 42% of the page wide.
+function wmSpots(w, h) {
+  const tw = w * 0.5, th = tw * 360 / 640, out = [];
+  for (let y = -th * 0.3, row = 0; y < h; y += th * 0.9, row++)
+    for (let x = (row % 2 ? -tw / 2 : 0) - tw * 0.1; x < w; x += tw) out.push([x, y, tw, th]);
+  return out;
+}
+function wmCanvas(canvas) {
+  if (!wmFor) return;
+  const ctx = canvas.getContext('2d'), tile = wmTile();
+  wmSpots(canvas.width, canvas.height).forEach(([x, y, w, h]) => ctx.drawImage(tile, x, y, w, h));
+}
+// The downloaded copy: the same tiles written into every page of the PDF.
+async function downloadMarked(url, name, btn) {
+  const was = btn.textContent;
+  btn.textContent = 'Preparing…'; btn.style.pointerEvents = 'none';
+  try {
+    if (!window.PDFLib) await new Promise((ok, no) => {
+      const sc = document.createElement('script');
+      sc.src = '/assets/vendor/pdf-lib-1.17.1.min.js'; sc.onload = ok; sc.onerror = no;
+      document.head.appendChild(sc);
+    });
+    const bytes = await (await fetch(url)).arrayBuffer();
+    const pdf = await PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true });
+    const png = await pdf.embedPng(await new Promise(r => wmTile().toBlob(b => b.arrayBuffer().then(r), 'image/png')));
+    pdf.getPages().forEach(page => {
+      const { width, height } = page.getSize();
+      // PDF space starts at the bottom; the tiles are laid out from the top.
+      wmSpots(width, height).forEach(([x, y, w, h]) => page.drawImage(png, { x, y: height - y - h, width: w, height: h }));
+    });
+    pdf.setProducer('Lumen'); pdf.setSubject('For ' + (wmFor.full_name || '') + ' ' + (wmFor.email || ''));
+    const blob = new Blob([await pdf.save()], { type: 'application/pdf' });
+    const href = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 60_000);
+  } catch (err) {
+    console.error('marked download failed:', err);
+    showToast('We could not prepare the download. Try again in a moment.', 'error');
+  } finally { btn.textContent = was; btn.style.pointerEvents = ''; }
+}
 
 // Every page gets a box of the right shape at once, so the scroll bar is
 // honest; a page is drawn when it comes near the screen, so a 60-page
@@ -204,6 +276,7 @@ async function showPdf(body, url) {
     box.style.aspectRatio = `${vp.width} / ${vp.height}`;
     box.appendChild(canvas);
     await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+    wmCanvas(canvas);
   };
 
   if ('IntersectionObserver' in window) {

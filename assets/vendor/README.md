@@ -29,6 +29,7 @@ What is here is the real published artifact.)
 | --- | --- | --- |
 | `supabase-2.117.0.js` | `@supabase/supabase-js` | 2.117.0 |
 | `pdfjs-4.10.38/pdf.min.mjs`, `pdf.worker.min.mjs` | `pdfjs-dist` (legacy build) | 4.10.38 |
+| `pdf-lib-1.17.1.min.js` | `pdf-lib` (MIT, `dist/pdf-lib.min.js`) | 1.17.1 |
 
 Taken from `node_modules`, which npm installed and integrity-checked
 against `package-lock.json`, and verified byte-for-byte against the
@@ -54,3 +55,9 @@ still runs in older Android web views. Upgrade by installing the new
 `pdfjs-dist`, copying both files from `node_modules/pdfjs-dist/legacy/build/`
 into a folder named for the new version, and changing `PDFJS` in
 `portal/file.html`.
+
+pdf-lib writes the student's name and email into every page of a lesson
+PDF they download from `portal/file.html` (loaded there on demand, only
+when they press Download). Upgrade by copying `dist/pdf-lib.min.js` from
+the new release into a file named for its version and changing the path
+in `downloadMarked`.
