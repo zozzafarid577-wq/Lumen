@@ -109,7 +109,7 @@ async function loadRecs() {
     return `<div class="mt-row">
       <div style="flex:1;min-width:0">
         <div class="mt-t">${escHtml(r.title)}</div>
-        <div class="mt-s">${escHtml(when)}${busy ? ' · <b style="color:#E5484D">Recording or unfinished</b>' : ` · ${recLen(r.duration_s)}`}</div>
+        <div class="mt-s">${escHtml(when)}${busy ? ' · <b style="color:#E5484D">Recording or unfinished</b>' : ` · ${r.link ? 'Link' : recLen(r.duration_s)}`}</div>
       </div>
       <div style="white-space:nowrap;display:flex;gap:4px">
         ${busy ? (typeof IS_TEACHER !== 'undefined' ? `<button class="btn btn-outline btn-xs" onclick="finishRec('${r.id}')" title="If the class is over and this was not saved, save what was recorded">Finish</button>` : '')
@@ -121,15 +121,55 @@ async function loadRecs() {
 }
 async function watchRec(id) {
   try {
-    const { url, title } = await meetingsApi(`/recordings/${id}/url`);
+    const { url, title, link } = await meetingsApi(`/recordings/${id}/url`);
+    if (link) return playLink(url, title);
     document.getElementById('rec-title').textContent = title;
     const v = document.getElementById('rec-video');
+    v.hidden = false; document.getElementById('rec-frame').hidden = true; document.getElementById('rec-out').hidden = true;
     v.src = url;
     openModal('rec-modal');
     v.play().catch(() => {});
   } catch (err) { showToast(err.message, 'error'); }
 }
-function closeRec() { const v = document.getElementById('rec-video'); v.pause(); v.removeAttribute('src'); v.load(); closeModal('rec-modal'); }
+function closeRec() {
+  const v = document.getElementById('rec-video'); v.pause(); v.removeAttribute('src'); v.load();
+  const f = document.getElementById('rec-frame'); f.removeAttribute('src');
+  closeModal('rec-modal');
+}
+// A recording kept on Google Drive, YouTube or Vimeo plays here in a
+// frame; anything else (a Zoom share link) opens in a new tab.
+function linkEmbed(raw) {
+  let u; try { u = new URL(raw); } catch (_) { return null; }
+  const host = u.hostname.replace(/^www\./, '');
+  if (host === 'drive.google.com') {
+    const id = (u.pathname.match(/\/d\/([\w-]{10,})/) || [])[1] || (/^\/(open|uc)$/.test(u.pathname) ? u.searchParams.get('id') : '');
+    return /^[\w-]{10,}$/.test(id || '') ? `https://drive.google.com/file/d/${id}/preview` : null;
+  }
+  if (host === 'youtu.be') return `https://www.youtube-nocookie.com/embed/${u.pathname.slice(1)}`;
+  if (host === 'youtube.com' || host === 'm.youtube.com') { const v = u.searchParams.get('v'); return v ? `https://www.youtube-nocookie.com/embed/${v}` : null; }
+  if (host === 'vimeo.com') { const id = (u.pathname.match(/(\d{6,})/) || [])[1]; return id ? `https://player.vimeo.com/video/${id}` : null; }
+  return null;
+}
+// However the player is closed (X, Escape, a click outside), nothing
+// keeps playing behind it.
+document.addEventListener('DOMContentLoaded', () => {
+  const box = document.getElementById('rec-modal');
+  if (box) new MutationObserver(() => {
+    if (box.classList.contains('open')) return;
+    const v = document.getElementById('rec-video'); if (!v.paused) v.pause();
+    const f = document.getElementById('rec-frame'); if (f.getAttribute('src')) f.removeAttribute('src');
+  }).observe(box, { attributes: true, attributeFilter: ['class'] });
+});
+function playLink(url, title) {
+  const src = linkEmbed(url);
+  if (!src) { window.open(url, '_blank', 'noopener'); return; }
+  document.getElementById('rec-title').textContent = title;
+  const v = document.getElementById('rec-video'), f = document.getElementById('rec-frame');
+  v.hidden = true; f.hidden = false; f.src = src;
+  const out = document.getElementById('rec-out'); out.href = url; out.hidden = false;
+  openModal('rec-modal');
+}
+
 
 // A class on Zoom: the student's own join link, so Zoom knows who they are
 // and their attendance is taken.
@@ -169,7 +209,9 @@ async function load() {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
-    <div class="modal-body" style="padding:0;background:#000"><video id="rec-video" controls playsinline preload="metadata" style="display:block;width:100%;max-height:75vh;background:#000"></video></div>
+    <div class="modal-body" style="padding:0;background:#000"><video id="rec-video" controls playsinline preload="metadata" style="display:block;width:100%;max-height:75vh;background:#000"></video>
+      <iframe id="rec-frame" hidden allow="autoplay; fullscreen" allowfullscreen style="display:block;width:100%;aspect-ratio:16/9;border:0;background:#000"></iframe>
+      <a id="rec-out" hidden target="_blank" rel="noopener" style="display:block;padding:10px 16px;background:var(--surface);font-size:.82rem;font-weight:600">Video not playing? Open the link</a></div>
   </div>
 </div>
 </body>

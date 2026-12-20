@@ -347,9 +347,31 @@ async function recordingsRoute(req, env, url, parts) {
   if (rid && parts[2] === 'watch' && ['GET', 'HEAD'].includes(req.method)) return watch(req, env, rid, url);
   const me = await whoIs(env, bearer(req));
   if (me.role === 'guest') throw new HttpError(403, 'Sign in to Lumen to see recordings.');
+  // A recording kept somewhere else (Google Drive, Zoom, YouTube): the
+  // teacher puts its link on a day in the calendar for a course or group.
+  // It is stored as a finished class with a link in place of a video in R2.
+  if (!rid && req.method === 'POST') {
+    if (!isStaff(me)) throw new HttpError(403, 'Only the teacher can add recordings.');
+    const body = await req.json().catch(() => ({}));
+    const m = cleanMeeting({ ...body, duration_min: body.duration_min || 60 });
+    let link;
+    try { link = new URL(String(body.link || '').trim()); } catch (_) { throw new HttpError(400, 'Paste the link to the recording.'); }
+    if (link.protocol !== 'https:') throw new HttpError(400, 'The link should start with https://');
+    await checkPlace(env, bearer(req), me, m);
+    const mid = crypto.randomUUID(), rid2 = crypto.randomUUID(), now = new Date().toISOString();
+    await env.DB.batch([
+      env.DB.prepare(`INSERT INTO meetings (id, teacher_id, course_id, group_id, title, starts_at, duration_min, created_by, created_at, started_at, ended_at, kind)
+                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'link')`)
+        .bind(mid, me.teacherId, m.course_id, m.group_id, m.title, m.starts_at, m.duration_min, me.id, now, m.starts_at, m.starts_at),
+      env.DB.prepare(`INSERT INTO recordings (id, meeting_id, teacher_id, r2_key, upload_id, mime, status, started_at, ended_at, duration_s, created_by, link)
+                      VALUES (?, ?, ?, '', '', 'link', 'ready', ?, ?, NULL, ?, ?)`)
+        .bind(rid2, mid, me.teacherId, m.starts_at, m.starts_at, me.id, link.href),
+    ]);
+    return json({ recording: { id: rid2, meeting_id: mid, link: link.href } });
+  }
   if (!rid && req.method === 'GET') {
     const { results } = await env.DB.prepare(
-      `SELECT r.id, r.meeting_id, r.status, r.started_at, r.ended_at, r.duration_s, r.size,
+      `SELECT r.id, r.meeting_id, r.status, r.started_at, r.ended_at, r.duration_s, r.size, r.link,
               m.title, m.course_id, m.group_id, m.teacher_id
          FROM recordings r JOIN meetings m ON m.id = r.meeting_id
         WHERE r.teacher_id = ? ORDER BY r.started_at DESC LIMIT 300`).bind(me.teacherId).all();
@@ -360,6 +382,7 @@ async function recordingsRoute(req, env, url, parts) {
   const m = await meetingFor(env, me, rec.meeting_id);
   if (!isStaff(me) && rec.status !== 'ready') throw new HttpError(404, 'That recording was not found.');
   if (parts[2] === 'url' && req.method === 'GET') {
+    if (rec.link) return json({ url: rec.link, link: true, title: m.title });
     const exp = Date.now() + 6 * 3600_000;
     return json({ url: `${url.origin}/recordings/${rid}/watch?exp=${exp}&sig=${await recSig(env, rid, exp)}`, title: m.title, mime: rec.mime });
   }
@@ -369,11 +392,14 @@ async function recordingsRoute(req, env, url, parts) {
     return json({ recording: await finishRec(env, rec, 0) });
   }
   if (!parts[2] && req.method === 'DELETE') {
-    if (rec.status === 'recording') { try { await env.REC.resumeMultipartUpload(rec.r2_key, rec.upload_id).abort(); } catch (_) {} }
+    if (rec.link) { /* nothing in R2 */ }
+    else if (rec.status === 'recording') { try { await env.REC.resumeMultipartUpload(rec.r2_key, rec.upload_id).abort(); } catch (_) {} }
     else await env.REC.delete(rec.r2_key);
     await env.DB.batch([
       env.DB.prepare('DELETE FROM rec_parts WHERE recording_id = ?').bind(rid),
       env.DB.prepare('DELETE FROM recordings WHERE id = ?').bind(rid),
+      // A link has no class of its own behind it: it goes too.
+      ...(rec.link ? [env.DB.prepare("DELETE FROM meetings WHERE id = ? AND kind = 'link'").bind(rec.meeting_id)] : []),
     ]);
     return json({ ok: true });
   }

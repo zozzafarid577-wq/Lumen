@@ -14,8 +14,10 @@ CREATE TABLE IF NOT EXISTS meetings (
   created_at   TEXT NOT NULL,
   started_at   TEXT,                   -- when the teacher first came in
   ended_at     TEXT,                   -- when the teacher ended it for everyone
-  guest_key    TEXT                    -- set while a guest link is on (added 2026-12-05:
+  guest_key    TEXT,                   -- set while a guest link is on (added 2026-12-05:
                                        -- ALTER TABLE meetings ADD COLUMN guest_key TEXT)
+  kind         TEXT                    -- 'link': only holds a recording link (added 2026-12-20:
+                                       -- ALTER TABLE meetings ADD COLUMN kind TEXT)
 );
 CREATE INDEX IF NOT EXISTS idx_meetings_teacher ON meetings (teacher_id, starts_at);
 
@@ -55,7 +57,9 @@ CREATE TABLE IF NOT EXISTS recordings (
   ended_at    TEXT,
   duration_s  INTEGER,
   size        INTEGER,
-  created_by  TEXT NOT NULL
+  created_by  TEXT NOT NULL,
+  link        TEXT                    -- a recording kept elsewhere (Drive, Zoom); added 2026-12-20:
+                                      -- ALTER TABLE recordings ADD COLUMN link TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_recordings_meeting ON recordings (meeting_id);
 CREATE INDEX IF NOT EXISTS idx_recordings_teacher ON recordings (teacher_id, started_at);
