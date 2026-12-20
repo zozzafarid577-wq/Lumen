@@ -52,11 +52,18 @@
   }
   .welcome-banner::before { top: -110px; right: -60px; width: 340px; height: 340px; }
   .welcome-banner.has-pic::before { display: none; }
-  /* With a picture: the picture first, whole and untinted, like a cover
-     photo; the greeting on the brand colour under it. */
-  .welcome-banner.has-pic { flex-direction: column; align-items: stretch; }
+  /* With a picture: the picture is the banner, whole and untinted, like a
+     cover photo, and the greeting sits under it on the page itself in
+     dark type. One banner, not a picture stacked on a purple block. */
+  .welcome-banner.has-pic { flex-direction: column; align-items: stretch; background: transparent !important; box-shadow: none; min-height: 0; overflow: visible; }
   .hero-cover { display: block; width: 100%; height: auto; max-height: 320px; object-fit: cover; object-position: center; background: var(--primary); }
-  .welcome-banner.has-pic .hero-inner { padding-top: 26px; padding-bottom: 28px; }
+  .welcome-banner.has-pic .hero-inner { padding-top: 22px; padding-bottom: 6px; }
+  .welcome-banner.has-pic .hero-hi { color: var(--text); text-shadow: none; font-size: clamp(1.4rem, 3.6vw, 2.2rem); }
+  .welcome-banner.has-pic .hero-chip { background: var(--primary-soft, #F1ECFD); border-color: transparent; color: var(--primary); }
+  .welcome-banner.has-pic .hero-prog-label { color: var(--muted); }
+  .welcome-banner.has-pic .hero-bar { background: var(--border); }
+  .hero-text { margin: 10px 0 0; color: rgba(255,255,255,.9); font-size: 1rem; max-width: 640px; line-height: 1.5; position: relative; z-index: 1; }
+  .welcome-banner.has-pic .hero-text { color: var(--text-2, #4A4352); }
   /* The same column the units sit in, so "Hi ..." starts where they do. */
   .hero-inner { width: 100%; max-width: 1240px; margin: 0 auto; padding: 40px 28px; }
   @media (max-width: 768px) { .welcome-banner { min-height: 0; } .hero-inner { padding: 28px 16px; } }
@@ -520,7 +527,7 @@ function heroWords(first, course) {
   const head = title
     ? `<div class="hero-hi">${fill(title)}</div>`
     : `<div class="hero-hi">Hi ${escHtml(first || 'there')},<br><span class="thin">Welcome to</span> ${escHtml(course || 'your course')}&nbsp;!</div>`;
-  return head + (text ? `<p style="margin:10px 0 0;color:rgba(255,255,255,.9);font-size:1rem;max-width:640px;line-height:1.5">${fill(text)}</p>` : '');
+  return head + (text ? `<p class="hero-text">${fill(text)}</p>` : '');
 }
 
 function drawCourseCard(c, units, openTests) {
