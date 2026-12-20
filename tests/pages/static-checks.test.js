@@ -10,6 +10,7 @@ import vm from 'node:vm';
 // in for the compiler the project does not have.
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const rootRewrite = (JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8')).rewrites || []).some(r => r.source === '/');
 const SKIP_DIRS = new Set(['node_modules', '.git', '.vercel', 'tests', 'coverage']);
 
 function htmlFiles(dir = ROOT, found = []) {
@@ -74,6 +75,8 @@ describe.each(PAGES)('$rel', ({ rel, html }) => {
     const hrefs = [...html.matchAll(/\b(?:href|src)=["'](\/[^"'#?]*)["']/g)].map(m => m[1]);
     for (const href of hrefs) {
       const path = href.split('?')[0];   // "View as student" carries ?preview=1
+      // "/" is the sign-in page, served by a rewrite in vercel.json.
+      if (path === '/' && rootRewrite) continue;
       const target = path.endsWith('/') ? join(ROOT, path, 'index.html') : join(ROOT, path);
       expect(existsSync(target), `${rel} → ${href}`).toBe(true);
     }

@@ -2,6 +2,10 @@
   "cleanUrls": true,
   "rewrites": [
     {
+      "source": "/",
+      "destination": "/login"
+    },
+    {
       "source": "/join/:token",
       "destination": "/api/join?page=:token"
     },

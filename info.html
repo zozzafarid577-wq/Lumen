@@ -41,44 +41,17 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="/css/home.css">
-<script>
-// Somebody who is already signed in has no use for the front door: a
-// student who types lumenlearn.site should land on their courses, not on
-// a page with a "Sign in" button that reads as being signed out. Run
-// before anything is drawn, so the public page never flashes up first.
-// Only the presence of a session is read here; whether it still works is
-// the portal's guard's business, and a dead one is sent to sign in from
-// there. ?site keeps the public page reachable for whoever wants it.
-(function () {
-  try {
-    if (/[?&]site\b/.test(location.search)) return;
-    var signedIn = false;
-    for (var i = 0; i < localStorage.length; i++) {
-      if (/^sb-.+-auth-token$/.test(localStorage.key(i))) { signedIn = true; break; }
-    }
-    // The server keeps a copy of the sign-in too (api/_lib/session.js), and
-    // says so in this cookie — still there after Safari has wiped
-    // localStorage, which is exactly when it matters.
-    var kept = (document.cookie.match(/(?:^|;\s*)lumen_in=([a-z]+)/) || [])[1];
-    if (!signedIn && !kept) return;
-    var home = { student: '/portal/courses.html', teacher: '/teacher/', assistant: '/teacher/', owner: '/admin/' };
-    // No remembered role: the sign-in page works out where they belong
-    // and forwards them without asking for anything.
-    location.replace(home[localStorage.getItem('lumen_role')] || home[kept] || '/login.html');
-  } catch (e) { /* storage blocked: show the public page as before */ }
-})();
-</script>
 </head>
 <body class="home">
 
 <!-- ── NAV ────────────────────────────────────────────────────── -->
 <header class="nav">
   <div class="wrap nav-inner">
-    <a href="/" class="nav-brand" aria-label="Lumen home"><img src="/assets/lumen-logo.png" alt="Lumen" class="logo-img logo-nav"></a>
+    <a href="/info.html" class="nav-brand" aria-label="Lumen home"><img src="/assets/lumen-logo.png" alt="Lumen" class="logo-img logo-nav"></a>
     <nav class="nav-links" id="nav-links">
-      <a href="/#features">How you study</a>
-      <a href="/#start">Getting started</a>
-      <a href="/#faq">FAQ</a>
+      <a href="/info.html#features">How you study</a>
+      <a href="/info.html#start">Getting started</a>
+      <a href="/info.html#faq">FAQ</a>
       <a href="/for-teachers.html">For teachers</a>
     </nav>
     <div class="nav-cta">
@@ -106,7 +79,7 @@
       <p class="h-lead">Your teacher's course, all in one place: lessons and recordings, practice that never repeats, mock exams that feel like the real thing, and a clear picture of where you stand in every unit.</p>
       <div class="h-actions">
         <a href="/login.html" class="btn btn-sun btn-lg">Sign in</a>
-        <a href="/#features" class="btn btn-ghost-white btn-lg">See how it works</a>
+        <a href="/info.html#features" class="btn btn-ghost-white btn-lg">See how it works</a>
       </div>
       <p class="h-student">New here? Open the registration link your teacher sent you to make your account.</p>
     </div>
@@ -345,9 +318,9 @@
       <div>
         <h4>Studying</h4>
         <ul>
-          <li><a href="/#features">How you study</a></li>
-          <li><a href="/#start">Getting started</a></li>
-          <li><a href="/#faq">FAQ</a></li>
+          <li><a href="/info.html#features">How you study</a></li>
+          <li><a href="/info.html#start">Getting started</a></li>
+          <li><a href="/info.html#faq">FAQ</a></li>
           <li><a href="/features.html">Everything inside</a></li>
         </ul>
       </div>
