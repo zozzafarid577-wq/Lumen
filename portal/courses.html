@@ -52,16 +52,16 @@
   }
   .welcome-banner::before { top: -110px; right: -60px; width: 340px; height: 340px; }
   .welcome-banner.has-pic::before { display: none; }
-  /* With a picture: the picture is the banner, whole and untinted, like a
-     cover photo, and the greeting sits under it on the page itself in
-     dark type. One banner, not a picture stacked on a purple block. */
-  .welcome-banner.has-pic { flex-direction: column; align-items: stretch; background: transparent !important; box-shadow: none; min-height: 0; overflow: visible; }
-  .hero-cover { display: block; width: 100%; height: auto; max-height: 320px; object-fit: cover; object-position: center; background: var(--primary); }
-  .welcome-banner.has-pic .hero-inner { padding-top: 22px; padding-bottom: 6px; }
-  .welcome-banner.has-pic .hero-hi { color: var(--text); text-shadow: none; font-size: clamp(1.4rem, 3.6vw, 2.2rem); }
-  .welcome-banner.has-pic .hero-chip { background: var(--primary-soft, #F1ECFD); border-color: transparent; color: var(--primary); }
-  .welcome-banner.has-pic .hero-prog-label { color: var(--muted); }
-  .welcome-banner.has-pic .hero-bar { background: var(--border); }
+  /* With a picture: the picture is the banner, shown untinted on the
+     right, and the greeting sits inside it on the left over a light shade
+     that only darkens behind the words. */
+  .welcome-banner.has-pic { position: relative; overflow: hidden; min-height: 0; aspect-ratio: 4 / 1; background: var(--primary); }
+  .hero-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; z-index: 0; }
+  .welcome-banner.has-pic::after { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background: linear-gradient(90deg, rgba(20,12,30,.5) 0%, rgba(20,12,30,.28) 35%, rgba(20,12,30,0) 62%); }
+  .welcome-banner.has-pic .hero-inner { position: relative; z-index: 1; }
+  .welcome-banner.has-pic .hero-hi, .welcome-banner.has-pic .hero-text { text-shadow: 0 1px 12px rgba(0,0,0,.35); }
+  @media (max-width: 768px) { .welcome-banner.has-pic { aspect-ratio: auto; min-height: 200px; } }
   .hero-text { margin: 10px 0 0; color: rgba(255,255,255,.9); font-size: 1rem; max-width: 640px; line-height: 1.5; position: relative; z-index: 1; }
   .welcome-banner.has-pic .hero-text { color: var(--text-2, #4A4352); }
   /* The same column the units sit in, so "Hi ..." starts where they do. */
