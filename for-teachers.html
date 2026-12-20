@@ -121,6 +121,44 @@
   </div>
 </section>
 
+<!-- ── SEE LUMEN ── the overview video (on Google Drive, played here) and
+     the teacher offer PDF, for a teacher who wants to see more before a call. -->
+<section class="h-section" id="see-lumen" style="padding-top:0">
+  <div class="wrap">
+    <div class="h-head"><span class="tag">See Lumen</span><h2>Watch it, then <em>read the details</em></h2></div>
+    <div class="see-grid">
+      <div class="see-video">
+        <iframe src="https://drive.google.com/file/d/1D-xWvnKUaX5HjdAMjMhCCbffJDiDXkOb/preview" title="Lumen overview video"
+                allow="autoplay; fullscreen" allowfullscreen loading="lazy"></iframe>
+      </div>
+      <a class="see-pdf" href="/assets/lumen-teacher-offer.pdf" target="_blank" rel="noopener">
+        <img src="/assets/lumen-teacher-offer-cover.jpg" alt="Lumen for teachers: the offer" loading="lazy">
+        <div>
+          <b>Lumen for teachers (PDF)</b>
+          <span>Every feature with screenshots, the monthly support and the prices by number of students.</span>
+          <em>Open the PDF &rarr;</em>
+        </div>
+      </a>
+    </div>
+    <p class="see-more"><a href="https://drive.google.com/file/d/1D-xWvnKUaX5HjdAMjMhCCbffJDiDXkOb/view" target="_blank" rel="noopener">Video not playing? Watch it on Google Drive</a></p>
+  </div>
+</section>
+<style>
+  .see-grid { display: grid; grid-template-columns: 1.7fr 1fr; gap: 22px; align-items: stretch; }
+  .see-video { position: relative; padding-top: 56.25%; border-radius: 18px; overflow: hidden; background: #120C1A; box-shadow: 0 18px 40px -18px rgba(59,33,99,.45); }
+  .see-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .see-pdf { display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: 18px; background: var(--card, #fff);
+    border: 1px solid var(--border, #E7E1EA); text-decoration: none; color: inherit; transition: transform .15s, box-shadow .15s; }
+  .see-pdf:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -16px rgba(59,33,99,.35); }
+  .see-pdf img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: top; border-radius: 12px; background: #3B2163; }
+  .see-pdf b { display: block; font-size: 1.05rem; margin-bottom: 4px; }
+  .see-pdf span { display: block; font-size: .9rem; color: var(--muted, #6B6473); }
+  .see-pdf em { display: inline-block; margin-top: 10px; font-style: normal; font-weight: 700; color: var(--primary, #7B3FE4); }
+  .see-more { margin-top: 12px; font-size: .85rem; text-align: center; }
+  .see-more a { color: var(--muted, #6B6473); }
+  @media (max-width: 860px) { .see-grid { grid-template-columns: 1fr; } .see-pdf { flex-direction: row; align-items: center; } .see-pdf img { width: 110px; aspect-ratio: 3 / 4; flex: none; } }
+</style>
+
 <!-- ── FEATURES ───────────────────────────────────────────────── -->
 <section class="h-section h-alt" id="features">
   <div class="wrap">

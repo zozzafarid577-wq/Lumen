@@ -126,7 +126,7 @@
 </div>
 
 <div class="modal-backdrop" id="att-modal">
-  <div class="modal" style="max-width:520px">
+  <div class="modal" style="max-width:600px">
     <div class="modal-head">
       <span class="modal-title" id="att-title">Attendance</span>
       <button class="modal-close" onclick="closeModal('att-modal')" aria-label="Close">
@@ -328,7 +328,7 @@ function row(m, past) {
       ${go}
       ${!past && !m.ended_at && !m.on_zoom ? `<button class="btn btn-ghost btn-xs" onclick="guestLink('${m.id}')" title="Anyone with this link can join: on their Lumen account if signed in, otherwise by typing their name.">Copy link</button>` : ''}
       ${!past && !m.ended_at && m.guest_key ? `<button class="btn btn-ghost btn-xs" onclick="stopGuests('${m.id}')" title="The link stops working. Your students still see the class in Lumen; a new Copy link makes a new one.">Turn off link</button>` : ''}
-      ${m.started_at ? `<button class="btn btn-ghost btn-xs" onclick="attendance('${m.id}')">Attendance</button>` : ''}
+      ${m.started_at ? `<button class="btn ${m.live ? 'btn-outline' : 'btn-ghost'} btn-xs" onclick="attendance('${m.id}')">${m.live ? 'Track attendance' : 'Attendance'}</button>` : ''}
       ${!past && !m.started_at ? `<button class="btn btn-ghost btn-xs" onclick="edit('${m.id}')">Edit</button>` : ''}
       <button class="btn btn-ghost btn-xs" style="color:var(--danger)" onclick="remove('${m.id}')">Delete</button>
     </div>
@@ -426,6 +426,20 @@ async function load() {
     : '<div class="card-body muted small">No classes in the past 30 days.</div>';
 }
 
+// One tap to tell a parent, in Arabic, on WhatsApp: their child has not
+// joined, or has joined but is not answering. Opens WhatsApp with the
+// message written; the teacher presses send.
+function waParent(phone, name, title, came) {
+  const num = String(phone || '').replace(/[^0-9]/g, '').replace(/^0(?=1)/, '20');
+  if (!num) return '<span class="muted small">No parent number</span>';
+  const msg = came
+    ? `السلام عليكم، ${name} موجود في حصة "${title}" الآن ولكن لا يوجد رد على المدرس. برجاء التواصل معه/معها للرد. شكراً.`
+    : `السلام عليكم، لم يتم انضمام ${name} إلى حصة "${title}" حتى الآن. برجاء التواصل معه/معها للانضمام. شكراً.`;
+  return `<a class="btn btn-ghost btn-xs" style="color:#128C4A;white-space:nowrap" target="_blank" rel="noopener"
+    href="https://wa.me/${num}?text=${encodeURIComponent(msg)}" title="${came ? 'Not answering' : 'Not here'}: message the parent on WhatsApp">
+    <svg viewBox="0 0 24 24" width="14" height="14" style="vertical-align:-2px;margin-right:4px"><circle cx="12" cy="12" r="12" fill="#25D366"/><path d="M12 5.6a6.3 6.3 0 0 0-5.4 9.6l-.9 3.2 3.3-.9A6.3 6.3 0 1 0 12 5.6z" fill="none" stroke="#fff" stroke-width="1.6"/></svg>${came ? 'Not answering' : 'Tell parent'}</a>`;
+}
+
 async function attendance(id) {
   const m = meetings.find(x => x.id === id);
   document.getElementById('att-title').textContent = 'Attendance · ' + (m?.title || '');
@@ -436,17 +450,26 @@ async function attendance(id) {
     const students = people.filter(p => p.role === 'student' || p.role === 'guest')
       .sort((a, b) => compareNames(a.name, b.name));
     const t = (iso) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    // Each parent's WhatsApp number, for the button beside each name.
+    const ids = [...students.filter(p => p.role === 'student').map(p => p.user_id), ...absent.map(a => a.user_id)];
+    const phones = {};
+    if (ids.length) {
+      const { data } = await sb.from('profiles').select('id, parent_phone').in('id', ids);
+      (data || []).forEach(r => { phones[r.id] = r.parent_phone; });
+    }
+    const wa = (id, name, came) => waParent(phones[id], name, m?.title || '', came);
     const head = expected
       ? `<b>${came} of ${expected}</b> came${absent.length ? `, <b style="color:var(--danger)">${absent.length} absent</b>` : ', nobody absent'}.`
       : `${students.length} student${students.length === 1 ? '' : 's'} came.`;
     document.getElementById('att-body').innerHTML = `<p class="small" style="margin:0 0 10px">${head}${m?.on_zoom ? ' <span class="muted">From Zoom.</span>' : ''}</p>`
       + (students.length
-        ? `<table class="tbl" style="width:100%"><thead><tr><th>Came</th><th>In at</th><th>Minutes</th></tr></thead><tbody>
-           ${students.map(p => `<tr><td>${escHtml(p.name)}${p.role === 'guest' ? ' <span class="muted small">(not matched to a student)</span>' : ''}</td><td>${escHtml(t(p.first))}</td><td>${p.minutes}</td></tr>`).join('')}
+        ? `<table class="tbl" style="width:100%"><thead><tr><th>Came</th><th>In at</th><th>Minutes</th><th></th></tr></thead><tbody>
+           ${students.map(p => `<tr><td>${escHtml(p.name)}${p.role === 'guest' ? ' <span class="muted small">(not matched to a student)</span>' : ''}</td><td>${escHtml(t(p.first))}</td><td>${p.minutes}</td><td style="text-align:right">${p.role === 'student' ? wa(p.user_id, p.name, true) : ''}</td></tr>`).join('')}
            </tbody></table>`
         : '<p class="muted small">No students came to this class.</p>')
       + (absent.length
-        ? `<h4 style="margin:16px 0 6px;font-size:14px">Absent</h4><p class="small" style="margin:0">${absent.map(a => escHtml(a.name)).join(', ')}</p>`
+        ? `<h4 style="margin:16px 0 6px;font-size:14px">Absent</h4>
+           <table class="tbl" style="width:100%"><tbody>${absent.map(a => `<tr><td>${escHtml(a.name)}</td><td style="text-align:right">${wa(a.user_id, a.name, false)}</td></tr>`).join('')}</tbody></table>`
         : '');
   } catch (err) { document.getElementById('att-body').innerHTML = `<p style="color:var(--danger)">${escHtml(err.message)}</p>`; }
 }
