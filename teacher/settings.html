@@ -235,6 +235,18 @@
                   </div>
                 </div>
                 <div class="pic-row">
+                  <span class="pic-thumb wide" id="lk-banner_url-thumb"></span>
+                  <div>
+                    <div class="pic-name">Students’ page banner</div>
+                    <div class="small muted">The wide picture across the top of your students’ page, like a cover photo. 1600 × 400 works best; the welcome words sit on its left.</div>
+                    <div class="row" style="gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">
+                      <label class="btn btn-outline btn-sm" style="cursor:pointer">Upload<input type="file" accept="image/png,image/jpeg,image/webp" onchange="uploadPic(this, 'banner_url')" hidden></label>
+                      <button type="button" class="btn btn-ghost btn-sm" id="lk-banner_url-clear" onclick="clearPic('banner_url')" style="display:none">Remove</button>
+                      <span class="small muted" id="lk-banner_url-note"></span>
+                    </div>
+                  </div>
+                </div>
+                <div class="pic-row">
                   <span class="pic-thumb" id="lk-cover_url-thumb"></span>
                   <div>
                     <div class="pic-name">Sign-in page picture</div>
@@ -497,9 +509,25 @@ async function loadTelegram() {
   catch (err) { state('telegram', 'Unavailable', 'b-gray'); $i('telegram-body').innerHTML = `<p class="muted">${escHtml(err.message)}</p>`; return; }
   if (!st.ready) { state('telegram', 'Coming soon', 'b-yellow'); $i('telegram-body').innerHTML = '<p class="muted">The Lumen Telegram bot is being set up.</p>'; return; }
   state('telegram', 'Connected', 'b-green');
-  $i('telegram-body').innerHTML = `<p>Sent by ${st.bot ? '<b>@' + escHtml(st.bot) + '</b>' : 'the Lumen bot'}. <b>${st.linked}</b> student${st.linked === 1 ? ' has a parent' : 's have parents'} following on Telegram.
-    To add a parent, open the student on <a href="/teacher/students.html">Students</a> and send the parent their Telegram link.</p>
-    <div class="row"><a class="btn btn-outline btn-sm" href="/teacher/students.html">Students</a><a class="btn btn-ghost btn-sm" href="#reports">Report settings</a></div>`;
+  const bot = st.bot || 'LumenLearnBot';
+  tgLink = `https://t.me/${bot}`;
+  $i('telegram-body').innerHTML = `<p><b>One link for all your parents:</b> <a href="${tgLink}" target="_blank" rel="noopener">t.me/${escHtml(bot)}</a>.
+    A parent opens it, taps <b>Share my phone number</b>, and Lumen finds their children by the parent number saved on each student. Nothing to send one by one.</p>
+    <p class="muted"><b>${st.linked}</b> student${st.linked === 1 ? ' has a parent' : 's have parents'} following so far.</p>
+    <div class="row"><button class="btn btn-primary btn-sm" onclick="copyTgInvite()">Copy message for parents</button>
+      <button class="btn btn-ghost btn-sm" onclick="copyTgLink()">Copy link</button>
+      <a class="btn btn-ghost btn-sm" href="#reports">Report settings</a></div>`;
+}
+let tgLink = '';
+// Written in Arabic, to paste once into the class WhatsApp group.
+async function copyTgInvite() {
+  const msg = `السلام عليكم أولياء الأمور 🌸\nلمتابعة درجات أبنائكم وتقارير الحضور والواجبات يوميًا على تليجرام:\n1) افتحوا الرابط: ${tgLink}\n2) اضغطوا Start ثم «📱 مشاركة رقم هاتفي»\nوسيتم ربطكم تلقائيًا برقم ولي الأمر المسجّل لدينا.`;
+  try { await navigator.clipboard.writeText(msg); showToast('Copied. Paste it in your class WhatsApp group.', 'success'); }
+  catch (_) { prompt('Copy this message:', msg); }
+}
+async function copyTgLink() {
+  try { await navigator.clipboard.writeText(tgLink); showToast('Link copied.', 'success'); }
+  catch (_) { prompt('Copy this link:', tgLink); }
 }
 
 // ── WhatsApp ─────────────────────────────────────────────────────
@@ -805,7 +833,7 @@ function drawPreview() {
         <div class="lp-item">Messages</div><div class="lp-item">Assignments</div><div class="lp-item">My scores</div>
       </div>
       <div>
-        <div class="lp-banner" style="background:var(--primary)">
+        <div class="lp-banner" style="${look.banner_url ? `background:linear-gradient(90deg, rgba(18,12,26,.72), rgba(18,12,26,.15) 75%), url('${escHtml(look.banner_url)}') center / cover, var(--primary)` : 'background:var(--primary)'}">
           <div style="font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;opacity:.8;font-weight:700">English course</div>
           <div class="lp-hi">${title ? fill(title) : 'Hi Ahmed,<br>Welcome to Senior 2 !'}</div>
           ${text ? `<div style="font-size:.78rem;opacity:.92;margin-top:6px">${fill(text)}</div>` : ''}
@@ -817,7 +845,7 @@ function drawPreview() {
   drawPics();
 }
 
-const PIC_KEYS = ['logo_url', 'favicon_url', 'share_image_url', 'cover_url'];
+const PIC_KEYS = ['logo_url', 'favicon_url', 'share_image_url', 'cover_url', 'banner_url'];
 
 async function uploadPic(input, key) {
   const f = input.files?.[0];

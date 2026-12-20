@@ -476,11 +476,7 @@
       <div class="form-group" id="sd-tg" hidden>
         <label class="form-label">Parent on Telegram <span class="muted">(free)</span></label>
         <div class="small muted" id="sd-tg-state" style="margin-bottom:8px"></div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button class="btn btn-ghost btn-sm" type="button" id="sd-tg-copy">Copy link for the parent</button>
-          <a class="btn btn-ghost btn-sm" id="sd-tg-wa" target="_blank" rel="noopener" hidden>Send the link on WhatsApp</a>
-        </div>
-        <p class="form-hint">The parent opens the link and presses Start. After that, results and reports arrive in Telegram.</p>
+        <p class="form-hint">Parents join with the one link for everyone, in <a href="/teacher/settings.html#integrations">Settings → Integrations</a>. They share their phone number and Lumen matches it to the parent phone saved here.</p>
       </div>
 
       <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:16px;margin-top:4px">
@@ -1411,13 +1407,6 @@ async function loadTelegram(s) {
   document.getElementById('sd-tg-state').textContent = out.linked
     ? `✅ ${out.linked === 1 ? 'A parent is' : out.linked + ' parents are'} connected.`
     : 'Not connected yet.';
-  const msg = `Get ${s.full_name}'s results from Lumen on Telegram (free): open this link and press Start\n${out.link}`;
-  document.getElementById('sd-tg-copy').onclick = () => navigator.clipboard.writeText(msg)
-    .then(() => showToast('Copied. Send it to the parent.', 'success'), () => prompt('Copy this for the parent:', msg));
-  const wa = document.getElementById('sd-tg-wa');
-  const phone = String(s.parent_phone || '').replace(/[^0-9]/g, '').replace(/^0(?=1)/, '20');
-  wa.hidden = !phone;
-  if (phone) wa.href = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
 }
 
 function openStudent(id) {
