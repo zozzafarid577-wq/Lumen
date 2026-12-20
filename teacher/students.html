@@ -87,6 +87,11 @@
   .grid td.acts { overflow: visible; }
   .grid td.acts .btn { margin-right: 4px; }
   .grid .muted { color: var(--muted); }
+  .grid td.editing { padding: 0; overflow: visible; box-shadow: inset 0 0 0 2px var(--primary); }
+  .grid td.editing input, .grid td.editing select { width: 100%; height: 34px; border: 0; padding: 0 10px; font: inherit; color: var(--text);
+    background: var(--card); outline: none; user-select: text; -webkit-user-select: text; }
+  .grid td.saving { opacity: .55; }
+  .grid thead th .ro { opacity: .5; font-weight: 500; margin-left: 4px; }
   /* Floats over the page rather than sitting above the grid: a bar that
      appears on the first click would push the rows down mid-drag. */
   .sel-bar { display: none; align-items: center; gap: 10px; flex-wrap: wrap; padding: 9px 16px; font-size: .82rem; font-weight: 700;
@@ -209,7 +214,7 @@
       <div class="sel-bar" id="sel-bar">
         <span id="sel-n">—</span>
         <button type="button" class="btn btn-primary btn-xs" onclick="copyCells()">Copy</button>
-        <span class="small muted">or ⌘/Ctrl+C · paste into Sheets, Excel or Airtable · Esc to clear</span>
+        <span class="small muted">⌘/Ctrl+C copy · ⌘/Ctrl+V paste · type or double-click to edit · Esc to clear</span>
       </div>
 
       <div class="grid-wrap" id="grid-wrap">
@@ -1435,21 +1440,21 @@ function render() {
 // Each has the text that is copied and the way it is drawn. Course and
 // group list one entry per enrolment, in the same order in both.
 const COLS = [
-  { key: 'name', label: 'Name', text: s => s.full_name || '', html: s => escHtml(s.full_name || '') },
-  { key: 'email', label: 'Email', text: s => s.email || '', html: s => escHtml(s.email || '') },
-  { key: 'phone', label: 'Phone', text: s => s.phone || '', html: s => escHtml(s.phone || '') },
-  { key: 'pphone', label: 'Parent phone', text: s => s.parent_phone || '', html: s => escHtml(s.parent_phone || '') },
-  { key: 'pemail', label: 'Parent email', text: s => s.parent_email || '', html: s => escHtml(s.parent_email || '') },
-  { key: 'course', label: 'Course', text: s => enrolled(s).map(e => e.courses.title).join(', '),
+  { key: 'name', label: 'Name', field: 'full_name', required: true, text: s => s.full_name || '', html: s => escHtml(s.full_name || '') },
+  { key: 'email', label: 'Email', field: 'email', required: true, noPaste: true, text: s => s.email || '', html: s => escHtml(s.email || '') },
+  { key: 'phone', label: 'Phone', field: 'phone', text: s => s.phone || '', html: s => escHtml(s.phone || '') },
+  { key: 'pphone', label: 'Parent phone', field: 'parent_phone', text: s => s.parent_phone || '', html: s => escHtml(s.parent_phone || '') },
+  { key: 'pemail', label: 'Parent email', field: 'parent_email', text: s => s.parent_email || '', html: s => escHtml(s.parent_email || '') },
+  { key: 'course', label: 'Course', opens: true, text: s => enrolled(s).map(e => e.courses.title).join(', '),
     html: s => enrolled(s).map(e => `<span class="chip">${escHtml(e.courses.title)}</span>`).join('') || '<span class="muted">—</span>' },
-  { key: 'group', label: 'Group', text: s => enrolled(s).map(e => groups.find(g => g.id === e.group_id)?.name || 'No group').join(', '),
+  { key: 'group', label: 'Group', opens: true, text: s => enrolled(s).map(e => groups.find(g => g.id === e.group_id)?.name || 'No group').join(', '),
     html: s => enrolled(s).map(e => {
       const g = groups.find(x => x.id === e.group_id);
       return g ? `<span class="chip n" title="${escHtml(groupWhen(g) || '')}">${escHtml(g.name)}</span>` : '<span class="chip y">No group</span>';
     }).join('') || '<span class="muted">—</span>' },
   { key: 'pw', label: 'Password', text: s => s.must_change_pw ? 'Not set up' : 'Set their own',
     html: s => s.must_change_pw ? '<span class="chip y">Not set up</span>' : '<span class="chip g">Set their own</span>' },
-  { key: 'status', label: 'Status', text: s => s.is_active ? 'Active' : 'Paused',
+  { key: 'status', label: 'Status', choice: true, text: s => s.is_active ? 'Active' : 'Paused',
     html: s => s.is_active ? '<span class="chip g">Active</span>' : '<span class="chip n">Paused</span>' },
   { key: 'added', label: 'Added', text: s => s.created_at ? String(s.created_at).slice(0, 10) : '', html: s => escHtml(s.created_at ? fmtDate(s.created_at) : '') },
 ];
@@ -1574,8 +1579,10 @@ document.addEventListener('click', e => {
   clearCells();
 });
 document.addEventListener('dblclick', e => {
-  const tr = e.target.closest?.('#grid tbody tr[data-id]');
-  if (tr && e.target.closest('td.c')) openStudent(tr.dataset.id);
+  const td = e.target.closest?.('#grid td.c');
+  if (!td || td.classList.contains('editing')) return;
+  anchor = { r: +td.dataset.r, c: +td.dataset.c }; focus = { ...anchor }; paintSelection();
+  startEdit();
 });
 
 // Keyboard: arrows move, shift+arrows grow the block, Cmd/Ctrl+A takes
@@ -1593,6 +1600,11 @@ document.addEventListener('keydown', e => {
     e.preventDefault(); copyCells(); return;
   }
   if (e.key === 'Escape') { clearCells(); return; }
+  if (e.key === 'Enter') { e.preventDefault(); startEdit(); return; }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && !mod) { e.preventDefault(); clearSelectedCells(); return; }
+  // Typing on a cell starts editing it with what was typed, as in a sheet.
+  if (!mod && !e.altKey && e.key.length === 1 && COLS[anchor.c]?.field) { e.preventDefault(); startEdit(e.key); return; }
+  if (e.key === 'Tab') { e.preventDefault(); moveActive(0, e.shiftKey ? -1 : 1); return; }
   const move = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
   if (!move) return;
   e.preventDefault();
@@ -1601,6 +1613,154 @@ document.addEventListener('keydown', e => {
   if (e.shiftKey) focus = to; else { anchor = to; focus = { ...to }; }
   paintSelection();
   document.querySelector(`#grid td.c[data-r="${focus.r}"][data-c="${focus.c}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+});
+
+// ── Editing cells ─────────────────────────────────────────────────
+// Double-click, Enter or just start typing on a cell to change it. Enter
+// saves and goes down, Tab saves and goes right, Esc puts it back.
+// Name, email, phones and parent email are typed; Status is picked;
+// Course and Group open the student, where enrolments are changed.
+// Each change is one small save (api/students.js "update" takes only
+// the fields sent), so nothing else on the row is touched.
+function moveActive(dr, dc) {
+  if (!anchor) return;
+  const to = { r: Math.max(0, Math.min(shown.length - 1, anchor.r + dr)), c: Math.max(0, Math.min(COLS.length - 1, anchor.c + dc)) };
+  anchor = to; focus = { ...to }; paintSelection();
+  document.querySelector(`#grid td.c[data-r="${to.r}"][data-c="${to.c}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+function cellAt(r, c) { return document.querySelector(`#grid td.c[data-r="${r}"][data-c="${c}"]`); }
+
+function startEdit(typed) {
+  if (!anchor) return;
+  const col = COLS[anchor.c], s = shown[anchor.r], td = cellAt(anchor.r, anchor.c);
+  if (!col || !s || !td) return;
+  if (col.opens) { openStudent(s.id); return; }
+  if (col.choice) {
+    td.classList.add('editing');
+    td.innerHTML = `<select aria-label="Status"><option value="1"${s.is_active ? ' selected' : ''}>Active</option><option value="0"${s.is_active ? '' : ' selected'}>Paused</option></select>`;
+    const sel = td.querySelector('select');
+    let done = false;
+    const finish = async (save) => {
+      if (done) return; done = true;
+      const on = sel.value === '1';
+      td.classList.remove('editing');
+      if (save && on !== s.is_active) await saveStatus(s, on, td); else td.innerHTML = col.html(s);
+    };
+    sel.addEventListener('change', () => finish(true));
+    sel.addEventListener('blur', () => finish(true));
+    sel.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { finish(false); } if (e.key === 'Enter') { e.preventDefault(); finish(true); } });
+    sel.focus();
+    return;
+  }
+  if (!col.field) { showToast(`${col.label} can't be changed here.`, ''); return; }
+  const before = s[col.field] || '';
+  td.classList.add('editing');
+  td.innerHTML = `<input type="text" aria-label="${escHtml(col.label)}" spellcheck="false">`;
+  const input = td.querySelector('input');
+  input.value = typed !== undefined ? typed : before;
+  input.focus();
+  if (typed === undefined) input.select();
+  let done = false;
+  const finish = async (save, then) => {
+    if (done) return; done = true;
+    td.classList.remove('editing');
+    const value = input.value.trim();
+    if (save && value !== before) await saveCells([{ s, col, value }]);
+    else td.innerHTML = col.html(s);
+    if (then) moveActive(...then);
+  };
+  input.addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.key === 'Enter') { e.preventDefault(); finish(true, [1, 0]); }
+    else if (e.key === 'Tab') { e.preventDefault(); finish(true, [0, e.shiftKey ? -1 : 1]); }
+    else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+  });
+  input.addEventListener('blur', () => finish(true));
+  input.addEventListener('paste', e => e.stopPropagation());
+  input.addEventListener('copy', e => e.stopPropagation());
+}
+
+// Writes cell changes: one call per student, with only their changed
+// fields. The grid shows the new values at once and puts any it could
+// not save back, with the reason.
+async function saveCells(changes) {
+  const byStudent = new Map();
+  for (const ch of changes) {
+    if (ch.col.required && !ch.value) { showToast(`${ch.s.full_name}: ${ch.col.label.toLowerCase()} can't be empty.`, 'error'); continue; }
+    if (!byStudent.has(ch.s.id)) byStudent.set(ch.s.id, { s: ch.s, fields: {}, before: {} });
+    const b = byStudent.get(ch.s.id);
+    b.before[ch.col.field] = ch.s[ch.col.field];
+    b.fields[ch.col.field] = ch.value;
+    ch.s[ch.col.field] = ch.value || null;
+  }
+  if (!byStudent.size) { render(); return; }
+  render();
+  document.querySelectorAll('#grid td.c').forEach(td => {
+    const s = shown[+td.dataset.r], col = COLS[+td.dataset.c];
+    if (s && col.field && byStudent.get(s.id)?.fields[col.field] !== undefined) td.classList.add('saving');
+  });
+  let ok = 0, failed = 0, mailed = 0;
+  await Promise.all([...byStudent.values()].map(async b => {
+    try {
+      const out = await apiPost('/api/students', { action: 'update', student_id: b.s.id, ...b.fields });
+      ok++; if (out.email_sent) mailed++;
+    } catch (err) {
+      failed++;
+      Object.assign(b.s, b.before);
+      showToast(`${b.s.full_name}: ${friendlyError(err.message)}`, 'error');
+    }
+  }));
+  render();
+  if (ok && !failed) showToast(ok === 1 ? `Saved${mailed ? ' · they were emailed their new sign-in address' : ''}.` : `Saved ${ok} students.`, 'success');
+}
+
+async function saveStatus(s, on, td) {
+  td.classList.add('saving');
+  try {
+    await apiPost('/api/students', { action: 'set_active', student_id: s.id, is_active: on });
+    s.is_active = on;
+    showToast(on ? `${s.full_name} is active again.` : `${s.full_name} is paused.`, 'success');
+  } catch (err) { showToast(friendlyError(err.message), 'error'); }
+  render();
+}
+
+// Delete or Backspace empties the selected cells that may be empty
+// (phones, parent email). Name and email are never emptied.
+function clearSelectedCells() {
+  const b = selBox(); if (!b) return;
+  const changes = [];
+  for (let r = b.r0; r <= b.r1; r++) for (let c = b.c0; c <= b.c1; c++) {
+    const col = COLS[c], s = shown[r];
+    if (col.field && !col.required && s[col.field]) changes.push({ s, col, value: '' });
+  }
+  if (changes.length) saveCells(changes);
+}
+
+// Pasting from a sheet fills cells from the active one, right and down,
+// as Airtable does. Columns that cannot be typed into are skipped, and
+// so is Email: a pasted block should not move anybody's sign-in.
+document.addEventListener('paste', e => {
+  if (!anchor || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+  if (document.querySelector('.modal-backdrop.open')) return;
+  const text = e.clipboardData?.getData('text/plain'); if (!text) return;
+  e.preventDefault();
+  const rows = text.replace(/\r/g, '').replace(/\n$/, '').split('\n').map(l => l.split('\t'));
+  // One value pasted over a block fills the whole block.
+  const b = selBox();
+  const grid = rows.length === 1 && rows[0].length === 1 && b
+    ? Array.from({ length: b.r1 - b.r0 + 1 }, () => Array(b.c1 - b.c0 + 1).fill(rows[0][0]))
+    : rows;
+  const r0 = b ? b.r0 : anchor.r, c0 = b ? b.c0 : anchor.c;
+  const changes = []; let skipped = 0;
+  grid.forEach((line, i) => line.forEach((v, j) => {
+    const s = shown[r0 + i], col = COLS[c0 + j];
+    if (!s || !col) return;
+    if (!col.field || col.noPaste) { skipped++; return; }
+    const value = String(v).trim();
+    if (value !== (s[col.field] || '')) changes.push({ s, col, value });
+  }));
+  if (skipped) showToast(`${skipped} cell${skipped === 1 ? '' : 's'} skipped (email, course, group, password, status and dates aren't pasted into).`, '');
+  if (changes.length) saveCells(changes);
 });
 
 // Tabs between cells, new lines between rows: what Sheets, Excel and
