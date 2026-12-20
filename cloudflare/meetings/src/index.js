@@ -325,6 +325,13 @@ async function watch(req, env, rid, url) {
   headers.set('etag', obj.httpEtag);
   headers.set('accept-ranges', 'bytes');
   headers.set('cache-control', 'private, max-age=3600');
+  // ?dl=1: saved as a file rather than played (the calendar's Download).
+  if (url.searchParams.get('dl')) {
+    const m = await env.DB.prepare('SELECT title FROM meetings WHERE id = ?').bind(rec.meeting_id).first();
+    const ext = /mp4/.test(rec.mime || '') ? 'mp4' : 'webm';
+    const name = `${String(m?.title || 'Lumen class').replace(/[^\p{L}\p{N} ._-]+/gu, '').trim().slice(0, 80) || 'Lumen class'} ${String(rec.started_at || '').slice(0, 10)}.${ext}`;
+    headers.set('content-disposition', `attachment; filename="recording.${ext}"; filename*=UTF-8''${encodeURIComponent(name)}`);
+  }
   if (req.headers.has('range') && obj.range) {
     const off = 'suffix' in obj.range ? obj.size - obj.range.suffix : (obj.range.offset || 0);
     const len = obj.range.length ?? obj.size - off;

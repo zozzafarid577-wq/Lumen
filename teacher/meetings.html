@@ -40,8 +40,15 @@
 <link rel="stylesheet" href="/css/portal.css">
 <script>try{if(localStorage.getItem('lumen_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 <style>
-  .mt-grid { display: grid; grid-template-columns: 340px 1fr; gap: 20px; align-items: start; }
-  @media (max-width: 900px) { .mt-grid { grid-template-columns: 1fr; } }
+  .mt-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .mt-actions { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+  .icon-btn { padding: 6px 8px; }
+  .hist-h { padding: 12px 16px 6px; font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); background: var(--bg); }
+  .mt-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+  #up .mt-row { flex-wrap: wrap; align-items: flex-start; }
+  #up .mt-row > div:nth-child(2) { flex: 1 1 0; }
+  #up .mt-row > div:last-child { flex-basis: 100%; margin-left: 70px; flex-wrap: wrap; white-space: normal !important; }
+  @media (max-width: 1000px) { .mt-grid { grid-template-columns: 1fr; } }
   .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .mt-row { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--border); }
   .mt-row:last-child { border-bottom: 0; }
@@ -71,8 +78,17 @@
   </header>
 
   <main class="content">
-    <p class="small muted" style="margin:0 0 16px;max-width:720px">Schedule a live class for a course or one group. Its students see a Join button
-      across the top of Lumen from 15 minutes before it starts. The call happens inside Lumen — nobody needs Zoom or a Google account.</p>
+    <div class="mt-top">
+      <p class="small muted" style="margin:0;max-width:620px">Students see a Join button across the top of Lumen from 15 minutes before a class starts.</p>
+      <div class="mt-actions">
+        <button class="btn btn-ghost btn-sm icon-btn" onclick="openModal('hist-modal')" title="History: past classes and recordings" aria-label="History">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/><polyline points="12 7 12 12 15 14"/></svg>
+        </button>
+        <button class="btn btn-outline btn-sm" onclick="openSched('now')">Start now</button>
+        <button class="btn btn-primary btn-sm" onclick="openSched('later')">+ Schedule</button>
+      </div>
+    </div>
+    <div class="mt-grid">
     <div class="card cal-card">
       <div class="card-header" style="gap:8px;flex-wrap:wrap">
         <span class="card-title" id="cal-month">Calendar</span>
@@ -88,10 +104,29 @@
       <div class="cal-grid" id="cal-grid"></div>
       <div class="cal-list" id="cal-list"></div>
     </div>
-    <div class="mt-grid">
-      <div class="card">
-        <div class="card-header"><span class="card-title" id="f-head">Schedule a class</span></div>
-        <div class="card-body">
+      <div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Coming up</span></div>
+          <div id="up"><div class="card-body muted small">Loading…</div></div>
+        </div>
+        <div class="card" style="margin-top:16px" id="zoom-card" hidden>
+          <div class="card-header"><span class="card-title">Zoom</span></div>
+          <div class="card-body small" id="zoom-body"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="sched-modal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-head">
+      <span class="modal-title" id="f-head">Schedule a class</span>
+      <button class="modal-close" onclick="closeSched()" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
           <div class="alert alert-error" id="f-alert" style="display:none;margin-bottom:12px"></div>
           <label class="form-label" for="f-title">Title</label>
           <input class="form-input" id="f-title" maxlength="120" placeholder="Unit 4 revision">
@@ -99,7 +134,7 @@
             <div><label class="form-label" for="f-course">Course</label><select class="form-select" id="f-course" onchange="fillGroups()"></select></div>
             <div><label class="form-label" for="f-group">Who</label><select class="form-select" id="f-group"></select></div>
           </div>
-          <div class="form-row" style="margin-top:12px">
+          <div class="form-row f-when" style="margin-top:12px">
             <div><label class="form-label" for="f-start">Starts</label><input class="form-input" type="datetime-local" id="f-start"></div>
             <div><label class="form-label" for="f-dur">Length</label>
               <select class="form-select" id="f-dur"><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60" selected>1 hour</option><option value="90">1½ hours</option><option value="120">2 hours</option></select></div>
@@ -113,31 +148,28 @@
           </div>
           <div class="row" style="margin-top:16px;gap:10px">
             <button class="btn btn-primary" id="f-save" onclick="save()">Schedule</button>
-            <button class="btn btn-outline" onclick="startNow()" title="Make a class that starts now and go straight in">Start one now</button>
-            <button class="btn btn-ghost" id="f-cancel" onclick="resetForm()" style="display:none">Cancel</button>
+            <button class="btn btn-primary" id="f-now" onclick="startNow()">Start now</button>
+            <button class="btn btn-ghost" id="f-cancel" onclick="closeSched()">Cancel</button>
           </div>
-        </div>
-      </div>
-      <div>
-        <div class="card" style="margin-bottom:16px">
-          <div class="card-header"><span class="card-title">Coming up</span></div>
-          <div id="up"><div class="card-body muted small">Loading…</div></div>
-        </div>
-        <div class="card">
-          <div class="card-header"><span class="card-title">Past 30 days</span></div>
-          <div id="past"><div class="card-body muted small">Loading…</div></div>
-        </div>
-        <div class="card" style="margin-top:16px" id="zoom-card" hidden>
-          <div class="card-header"><span class="card-title">Zoom</span></div>
-          <div class="card-body small" id="zoom-body"></div>
-        </div>
-        <div class="card" style="margin-top:16px">
-          <div class="card-header"><span class="card-title">Recordings</span></div>
-          <div id="recs"><div class="card-body muted small">Loading…</div></div>
-        </div>
-      </div>
     </div>
-  </main>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="hist-modal">
+  <div class="modal" style="max-width:720px;width:96vw">
+    <div class="modal-head">
+      <span class="modal-title">History</span>
+      <button class="modal-close" onclick="closeModal('hist-modal')" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" style="padding:0;max-height:75vh;overflow:auto">
+      <div class="hist-h">Past 30 days</div>
+      <div id="past"><div class="card-body muted small">Loading…</div></div>
+      <div class="hist-h">Recordings</div>
+      <div id="recs"><div class="card-body muted small">Loading…</div></div>
+    </div>
+  </div>
 </div>
 
 <div class="modal-backdrop" id="att-modal">
@@ -167,22 +199,34 @@
 <style>
   /* The month at a glance: each day a box with its classes and the
      recordings made in them. Weeks start on Saturday, as the school week does. */
-  .cal-card { margin-bottom: 16px; }
+  .cal-card { margin: 0; }
   .cal-head, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-  .cal-head span { padding: 8px 10px; font-size: .72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
-  .cal-day { min-height: 108px; padding: 6px 6px 8px; border-top: 1px solid var(--border); border-left: 1px solid var(--border); min-width: 0; }
+  .cal-head span { padding: 6px 8px; font-size: .72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .cal-day { min-height: 74px; padding: 4px 4px 6px; border-top: 1px solid var(--border); border-left: 1px solid var(--border); min-width: 0; }
   .cal-day:nth-child(7n+1) { border-left: 0; }
   .cal-day.out { background: var(--bg); }
   .cal-day.out .cal-n { opacity: .4; }
   .cal-n { font-size: .78rem; font-weight: 700; color: var(--muted); margin: 0 0 4px 2px; }
   .cal-day.today .cal-n { color: #fff; background: var(--primary); display: inline-block; min-width: 22px; text-align: center; border-radius: 99px; padding: 1px 6px; }
-  .cal-ev { display: block; width: 100%; text-align: left; border: 0; cursor: pointer; font: inherit; font-size: .72rem; line-height: 1.3;
-    padding: 4px 6px; margin-top: 3px; border-radius: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cal-ev { display: block; width: 100%; text-align: left; border: 0; cursor: pointer; font: inherit; font-size: .68rem; line-height: 1.25;
+    padding: 2px 5px; margin-top: 2px; border-radius: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cal-ev.c { background: var(--primary-soft, #F1ECFD); color: var(--primary); font-weight: 600; }
   .cal-ev.c.live { background: #FDE8E9; color: #C9353C; }
   .cal-ev.r { background: var(--primary); color: #fff; font-weight: 600; }
   .cal-ev.r.busy { background: #E5484D; }
   .cal-ev:hover { filter: brightness(.96); }
+  .cal-box { position: fixed; z-index: 400; width: 300px; background: var(--surface, #fff); color: var(--text);
+    box-shadow: 0 14px 40px -8px rgba(27,18,64,.28), 0 0 0 1px var(--border); border-radius: 10px; padding: 14px 16px; }
+  .cb-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .cb-t { font-weight: 800; font-size: .95rem; line-height: 1.3; }
+  .cb-s { font-size: .78rem; color: var(--muted); margin-top: 3px; }
+  .cb-rows { margin: 10px 0 2px; }
+  .cb-row { display: flex; justify-content: space-between; gap: 10px; font-size: .82rem; padding: 6px 0; border-top: 1px solid var(--border); }
+  .cb-row span { color: var(--muted); }
+  .cb-absent { font-size: .75rem; color: var(--muted); line-height: 1.45; margin: -2px 0 4px; }
+  .cb-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .cb-del:empty { display: none; }
+  .cb-del { margin-top: 6px; }
   .cal-list { display: none; }
   .cal-key { font-size: .72rem; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; }
   .cal-key i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
@@ -242,6 +286,19 @@ function localInput(d) {
   const p = n => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
+// Schedule and Start now open the same form in a window: Start now needs
+// only the title, course and who; Schedule also asks when and how long.
+function openSched(mode) {
+  resetForm();
+  const now = mode === 'now';
+  document.getElementById('f-head').textContent = now ? 'Start a class now' : 'Schedule a class';
+  document.getElementById('f-save').style.display = now ? 'none' : '';
+  document.getElementById('f-now').style.display = now ? '' : 'none';
+  document.querySelectorAll('.f-when').forEach(x => x.style.display = now ? 'none' : '');
+  openModal('sched-modal');
+}
+function closeSched() { closeModal('sched-modal'); resetForm(); }
+
 function resetForm() {
   editing = null;
   const next = new Date(Date.now() + 3600000); next.setMinutes(0, 0, 0);
@@ -250,7 +307,6 @@ function resetForm() {
   document.getElementById('f-dur').value = '60';
   document.getElementById('f-head').textContent = 'Schedule a class';
   document.getElementById('f-save').textContent = 'Schedule';
-  document.getElementById('f-cancel').style.display = 'none';
   document.getElementById('f-alert').style.display = 'none';
 }
 function form() {
@@ -313,7 +369,7 @@ async function save() {
     if (editing) await meetingsApi('/meetings/' + editing, { method: 'PATCH', body });
     else await meetingsApi('/meetings', { method: 'POST', body });
     showToast(editing ? 'Class updated.' : 'Class scheduled. Its students will see it on Lumen.', 'success');
-    resetForm();
+    closeSched();
     await load();
   } catch (err) { fail(err.message); }
   btn.disabled = false;
@@ -332,8 +388,9 @@ async function startNow() {
 }
 
 function edit(id) {
-  const m = meetings.find(x => x.id === id);
+  const m = findMeeting(id);
   if (!m) return;
+  openSched('later');
   editing = id;
   document.getElementById('f-title').value = m.title;
   document.getElementById('f-course').value = m.course_id;
@@ -342,12 +399,13 @@ function edit(id) {
   document.getElementById('f-dur').value = String(m.duration_min);
   document.getElementById('f-head').textContent = 'Change this class';
   document.getElementById('f-save').textContent = 'Save changes';
-  document.getElementById('f-cancel').style.display = '';
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+
 }
 
+const findMeeting = id => meetings.find(x => x.id === id) || (calMeetings || []).find(x => x.id === id);
+
 async function remove(id) {
-  const m = meetings.find(x => x.id === id);
+  const m = findMeeting(id);
   if (!m || !confirm(`Delete “${m.title}”? Its attendance goes with it.`)) return;
   try { await meetingsApi('/meetings/' + id, { method: 'DELETE' }); showToast('Deleted.', 'success'); await load(); }
   catch (err) { showToast(err.message, 'error'); }
@@ -501,13 +559,12 @@ function calDraw() {
   [...seen.values()].sort((a, b) => a.starts_at.localeCompare(b.starts_at)).forEach(m => {
     const d = new Date(m.starts_at);
     const t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    const open = m.started_at ? `attendance('${m.id}')` : m.ended_at ? '' : `edit('${m.id}')`;
-    put(d, `<button class="cal-ev c${m.live ? ' live' : ''}" ${open ? `onclick="${open}"` : 'disabled'} title="${escHtml(`${t} · ${m.title} · ${who(m)}`)}">${escHtml(t)} ${escHtml(m.title)}</button>`);
+    put(d, `<button class="cal-ev c${m.live ? ' live' : ''}" ${calHoverAttrs('m', m.id)}>${escHtml(t)} ${escHtml(m.title)}</button>`);
   });
   calRecs.forEach(r => {
     const d = new Date(r.started_at);
     const busy = r.status === 'recording';
-    put(d, `<button class="cal-ev r${busy ? ' busy' : ''}" ${busy ? 'disabled' : `onclick="watchRec('${r.id}')"`} title="${escHtml(r.title + (busy ? ' · recording or saving' : ' · ' + recLen(r.duration_s)))}">▶ ${escHtml(r.title)}</button>`);
+    put(d, `<button class="cal-ev r${busy ? ' busy' : ''}" ${calHoverAttrs('r', r.id)}>▶ ${escHtml(r.title)}</button>`);
   });
   // Saturday-first weeks, six rows at most, only as many as the month needs.
   const first = new Date(calAt);
@@ -526,6 +583,150 @@ function calDraw() {
   calDays = byDay;
   calPick(calPicked && grid.querySelector(`[data-k="${calPicked}"]`) ? calPicked
     : grid.querySelector(`[data-k="${today}"]`) ? today : dayKey(calAt));
+}
+
+
+// ── The box over a calendar entry ─────────────────────────────────
+// Hovering a class or a recording (tapping, on a phone) opens a box with
+// what there is to know about it: when, who, attendance, its recording,
+// and Preview, Print, Download and Delete. It stays open while the mouse
+// is over it, and a click pins it until the next click elsewhere.
+const attCache = new Map();
+let calBoxFor = null, calBoxTimer = null, calPinned = false;
+
+function calHoverAttrs(kind, id) {
+  return `data-kind="${kind}" data-id="${id}" onmouseenter="calOpen(this)" onmouseleave="calLater()" onclick="calOpen(this, true); event.stopPropagation()"`;
+}
+
+function calLater() { if (!calPinned) { clearTimeout(calBoxTimer); calBoxTimer = setTimeout(() => calClose(), 250); } }
+function calClose(force) {
+  if (calPinned && !force) return;
+  calPinned = false; calBoxFor = null;
+  const box = document.getElementById('cal-box'); if (box) box.hidden = true;
+}
+document.addEventListener('click', e => { if (!e.target.closest('#cal-box') && !e.target.closest('.cal-ev')) calClose(true); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') calClose(true); });
+
+function calOpen(el, pin) {
+  clearTimeout(calBoxTimer);
+  // On a phone a tap on the day lists it; the box is for a pointer.
+  if (window.matchMedia('(max-width: 700px)').matches && !el.closest('.cal-list')) return;
+  const key = el.dataset.kind + ':' + el.dataset.id;
+  if (pin) calPinned = true;
+  let box = document.getElementById('cal-box');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'cal-box'; box.className = 'cal-box';
+    box.onmouseenter = () => clearTimeout(calBoxTimer);
+    box.onmouseleave = () => calLater();
+    document.body.appendChild(box);
+  }
+  if (calBoxFor !== key) { calBoxFor = key; box.innerHTML = calBoxHtml(el.dataset.kind, el.dataset.id); calFillAttendance(el.dataset.kind, el.dataset.id); }
+  box.hidden = false;
+  // Beside the entry, kept on screen.
+  const r = el.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight;
+  let x = r.right + 8, y = r.top - 6;
+  if (x + w > innerWidth - 8) x = Math.max(8, r.left - w - 8);
+  if (window.matchMedia('(max-width: 700px)').matches) x = Math.max(8, (innerWidth - w) / 2);
+  y = Math.min(Math.max(8, y), innerHeight - h - 8);
+  box.style.left = x + 'px'; box.style.top = y + 'px';
+}
+
+// The class an entry is about, and its recording, whichever was hovered.
+function calPair(kind, id) {
+  const rec = kind === 'r' ? calRecs.find(r => r.id === id) : null;
+  const m = kind === 'm' ? findMeeting(id) : rec && findMeeting(rec.meeting_id);
+  const recs = m ? calRecs.filter(r => r.meeting_id === m.id) : rec ? [rec] : [];
+  return { m, rec: rec || recs.find(r => r.status !== 'recording') || recs[0] || null };
+}
+
+function calBoxHtml(kind, id) {
+  const { m, rec } = calPair(kind, id);
+  const at = new Date(m?.starts_at || rec?.started_at);
+  const when = at.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' + at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const state = !m ? '' : m.live ? '<span class="badge b-red">Live</span>' : m.ended_at || m.started_at ? '<span class="badge">Held</span>' : '<span class="badge b-brand">Coming up</span>';
+  const ready = rec && rec.status !== 'recording';
+  const recLine = rec ? `<div class="cb-row"><span>Recording</span><b>${ready ? escHtml(recLen(rec.duration_s)) : '<span style="color:#E5484D">Saving…</span>'}</b></div>`
+    : m?.started_at ? '<div class="cb-row"><span>Recording</span><b class="muted">None</b></div>' : '';
+  const delRec = ready ? `<button class="btn btn-ghost btn-xs" style="color:var(--danger)" onclick="calClose(true);deleteRec('${rec.id}')">Delete recording</button>` : '';
+  const delClass = m ? `<button class="btn btn-ghost btn-xs" style="color:var(--danger)" onclick="calClose(true);remove('${m.id}')">Delete class</button>` : '';
+  return `<div class="cb-head"><div class="cb-t">${escHtml(m?.title || rec?.title || 'Class')}</div>${state}</div>
+    <div class="cb-s">${escHtml(when)}${m ? ` · ${m.duration_min} min` : ''}</div>
+    ${m ? `<div class="cb-s">${escHtml(who(m))}${m.on_zoom ? ' · Zoom' : ''}</div>` : ''}
+    <div class="cb-rows">
+      ${m?.started_at ? '<div class="cb-row"><span>Attendance</span><b id="cb-att">Loading…</b></div><div class="cb-absent" id="cb-absent"></div>' : ''}
+      ${recLine}
+    </div>
+    <div class="cb-btns">
+      ${ready ? `<button class="btn btn-primary btn-xs" onclick="calClose(true);watchRec('${rec.id}')">▶ Preview</button>` : ''}
+      ${m?.started_at ? `<button class="btn btn-outline btn-xs" onclick="printAttendance('${m.id}')">Print</button>` : ''}
+      ${ready ? `<button class="btn btn-outline btn-xs" onclick="downloadRec('${rec.id}')">Download</button>` : ''}
+      ${m?.started_at ? `<button class="btn btn-ghost btn-xs" onclick="attendance('${m.id}')">Full attendance</button>` : ''}
+      ${m && !m.started_at && !m.ended_at ? `<button class="btn btn-outline btn-xs" onclick="calClose(true);edit('${m.id}')">Edit</button>` : ''}
+    </div>
+    <div class="cb-btns cb-del">${delRec}${delClass}</div>`;
+}
+
+async function attFor(id) {
+  if (!attCache.has(id)) attCache.set(id, meetingsApi(`/meetings/${id}/attendance`).catch(err => { attCache.delete(id); throw err; }));
+  return attCache.get(id);
+}
+
+async function calFillAttendance(kind, id) {
+  const { m } = calPair(kind, id);
+  if (!m?.started_at) return;
+  const key = calBoxFor;
+  try {
+    const { people = [], absent = [], expected = 0, came = 0 } = await attFor(m.id);
+    if (calBoxFor !== key) return;
+    const n = people.filter(p => p.role === 'student' || p.role === 'guest').length;
+    document.getElementById('cb-att').innerHTML = expected
+      ? `${came} of ${expected} came${absent.length ? ` · <span style="color:var(--danger)">${absent.length} absent</span>` : ''}`
+      : `${n} came`;
+    if (absent.length) document.getElementById('cb-absent').textContent = 'Absent: ' + absent.slice(0, 8).map(a => a.name).join(', ') + (absent.length > 8 ? ` and ${absent.length - 8} more` : '');
+  } catch (err) {
+    if (calBoxFor === key) document.getElementById('cb-att').textContent = 'Could not load';
+  }
+}
+
+async function downloadRec(id) {
+  try {
+    const { url } = await meetingsApi(`/recordings/${id}/url`);
+    const a = document.createElement('a');
+    a.href = url + '&dl=1'; a.rel = 'noopener';
+    document.body.appendChild(a); a.click(); a.remove();
+    showToast('Download started.', 'success');
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
+// A plain attendance sheet: who came, when and for how long, and who
+// was absent, ready for the printer or to save as PDF.
+async function printAttendance(id) {
+  const m = findMeeting(id);
+  const win = window.open('', '_blank');
+  if (!win) { showToast('Allow pop-ups for Lumen to print.', 'error'); return; }
+  win.document.write('<p style="font-family:sans-serif">Loading…</p>');
+  try {
+    const { people = [], absent = [], expected = 0, came = 0 } = await attFor(id);
+    const students = people.filter(p => p.role === 'student' || p.role === 'guest').sort((a, b) => compareNames(a.name, b.name));
+    const t = iso => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const d = new Date(m?.starts_at);
+    win.document.open();
+    win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Attendance · ${escHtml(m?.title || '')}</title>
+      <style>body{font-family:Manrope,system-ui,sans-serif;color:#1B1240;margin:32px}h1{font-size:20px;margin:0 0 4px}p{margin:0 0 16px;color:#555}
+      table{width:100%;border-collapse:collapse;margin-bottom:22px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid #ddd;font-size:13px}th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#777}
+      h2{font-size:15px;margin:0 0 6px}</style></head><body>
+      <h1>${escHtml(m?.title || 'Live class')}</h1>
+      <p>${escHtml(d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}, ${escHtml(t(m?.starts_at))} · ${escHtml(m ? who(m) : '')}<br>
+      ${expected ? `${came} of ${expected} came, ${absent.length} absent` : `${students.length} came`}</p>
+      <h2>Came</h2>
+      <table><thead><tr><th>#</th><th>Name</th><th>In at</th><th>Minutes</th></tr></thead><tbody>
+      ${students.map((p, i) => `<tr><td>${i + 1}</td><td>${escHtml(p.name)}</td><td>${escHtml(t(p.first))}</td><td>${p.minutes}</td></tr>`).join('') || '<tr><td colspan="4">Nobody</td></tr>'}
+      </tbody></table>
+      ${absent.length ? `<h2>Absent</h2><table><tbody>${absent.map((a, i) => `<tr><td style="width:30px">${i + 1}</td><td>${escHtml(a.name)}</td></tr>`).join('')}</tbody></table>` : ''}
+      <script>onload = () => print();<\/script></body></html>`);
+    win.document.close();
+  } catch (err) { win.close(); showToast(err.message, 'error'); }
 }
 
 // On a phone the boxes only show coloured marks; the day tapped is
@@ -553,7 +754,7 @@ async function load() {
   const past = meetings.filter(m => !up.includes(m)).reverse();
   if (calMeetings === null) calLoad(); else calDraw();
   document.getElementById('up').innerHTML = up.length ? up.map(m => row(m, false)).join('')
-    : `<div class="empty-state"><h3>Nothing scheduled</h3><p class="small muted">Schedule a class on the left, or start one now.</p></div>`;
+    : `<div class="empty-state"><h3>Nothing scheduled</h3><p class="small muted">Press Schedule or Start now at the top.</p></div>`;
   document.getElementById('past').innerHTML = past.length ? past.map(m => row(m, true)).join('')
     : '<div class="card-body muted small">No classes in the past 30 days.</div>';
 }
@@ -584,7 +785,8 @@ async function setGroup(id) {
 }
 
 async function attendance(id) {
-  const m = meetings.find(x => x.id === id);
+  calClose(true);
+  const m = findMeeting(id);
   document.getElementById('att-title').textContent = 'Attendance · ' + (m?.title || '');
   document.getElementById('att-body').innerHTML = '<p class="muted small">Loading…</p>';
   openModal('att-modal');
