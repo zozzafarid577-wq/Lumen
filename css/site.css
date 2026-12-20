@@ -429,10 +429,10 @@ svg { stroke-linecap: round; stroke-linejoin: round; }
 }
 
 /* The teacher's picture on the left of the registration and sign-in
-   pages. The whole panel takes the picture's own colour (the picture,
-   blown up and blurred, behind) and the picture itself sits whole in
-   the upper part, never cropped; the name stays at the top and the
-   three points drop to the bottom on a dark fade. No card, no margin:
+   pages. The picture fills the whole panel, like a real poster (a tall
+   picture loses a little at the top and bottom on a wide screen); the
+   name stays at the top and the three points drop to the bottom on a
+   dark fade. No card, no margin:
    a picture made for this page is the page. */
 .auth-side.has-cover { background: #241C22; color: rgba(255,255,255,.9); }
 .auth-side.has-cover::before {
@@ -442,8 +442,8 @@ svg { stroke-linecap: round; stroke-linejoin: round; }
 .auth-side.has-cover::after {
   content: ''; position: absolute; inset: 0; z-index: 1;
   background:
-    linear-gradient(180deg, rgba(18,12,26,.3) 0%, rgba(18,12,26,0) 20%, rgba(18,12,26,0) 50%, rgba(18,12,26,.8) 100%),
-    var(--cover) center 14% / auto 54% no-repeat;
+    linear-gradient(180deg, rgba(18,12,26,.35) 0%, rgba(18,12,26,0) 18%, rgba(18,12,26,0) 52%, rgba(18,12,26,.88) 100%),
+    var(--cover) center / cover no-repeat;
 }
 .auth-side.has-cover > * { position: relative; z-index: 2; }
 .auth-side.has-cover > div { margin-top: auto; padding-top: 24px; }
