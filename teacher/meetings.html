@@ -89,6 +89,13 @@
             <div><label class="form-label" for="f-dur">Length</label>
               <select class="form-select" id="f-dur"><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60" selected>1 hour</option><option value="90">1½ hours</option><option value="120">2 hours</option></select></div>
           </div>
+          <div id="f-where" style="margin-top:12px;display:none">
+            <label class="form-label">Where</label>
+            <div class="row" style="gap:16px">
+              <label class="small"><input type="radio" name="f-where" value="lumen" checked> On Lumen</label>
+              <label class="small"><input type="radio" name="f-where" value="zoom"> On Zoom</label>
+            </div>
+          </div>
           <div class="row" style="margin-top:16px;gap:10px">
             <button class="btn btn-primary" id="f-save" onclick="save()">Schedule</button>
             <button class="btn btn-outline" onclick="startNow()" title="Make a class that starts now and go straight in">Start one now</button>
@@ -104,6 +111,10 @@
         <div class="card">
           <div class="card-header"><span class="card-title">Past 30 days</span></div>
           <div id="past"><div class="card-body muted small">Loading…</div></div>
+        </div>
+        <div class="card" style="margin-top:16px" id="zoom-card" hidden>
+          <div class="card-header"><span class="card-title">Zoom</span></div>
+          <div class="card-body small" id="zoom-body"></div>
         </div>
         <div class="card" style="margin-top:16px">
           <div class="card-header"><span class="card-title">Recordings</span></div>
@@ -164,6 +175,7 @@ let courses = [], groups = [], meetings = [], editing = null;
   document.getElementById('f-course').innerHTML = courses.map(x => `<option value="${x.id}">${escHtml(x.title)}</option>`).join('');
   fillGroups();
   resetForm();
+  loadZoom();
   await load();
   setInterval(load, 60000);
 })();
@@ -198,8 +210,47 @@ function form() {
     group_id: document.getElementById('f-group').value || null,
     starts_at: new Date(document.getElementById('f-start').value).toISOString(),
     duration_min: Number(document.getElementById('f-dur').value),
+    on_zoom: !editing && zoomOn && document.querySelector('input[name="f-where"]:checked')?.value === 'zoom',
   };
 }
+// Zoom: shown only once Lumen has its Zoom app keys. Connecting is once per
+// space; after that a class can be put "On Zoom", and who came is filled in
+// from Zoom the same way as from a Lumen class.
+let zoomOn = false;
+async function loadZoom() {
+  let st;
+  try { st = await meetingsApi('/zoom/status'); } catch (_) { return; }
+  const q = new URLSearchParams(location.search).get('zoom');
+  if (q) {
+    const msg = { connected: ['Zoom connected.', 'success'], cancelled: ['Zoom was not connected.', 'info'],
+      expired: ['That took too long. Press Connect Zoom again.', 'error'], failed: ['Zoom did not connect. Try again.', 'error'] }[q];
+    if (msg) showToast(msg[0], msg[1]);
+    history.replaceState(null, '', location.pathname);
+  }
+  if (!st.configured) return;
+  zoomOn = st.connected;
+  document.getElementById('zoom-card').hidden = false;
+  document.getElementById('f-where').style.display = st.connected ? '' : 'none';
+  document.getElementById('zoom-body').innerHTML = st.connected
+    ? `<p style="margin:0 0 10px">Connected${st.email ? ' as <b>' + escHtml(st.email) + '</b>' : ''}. Choose <b>On Zoom</b> when you schedule a class: each student gets their own join link in Lumen, and attendance fills itself in.</p>
+       <button class="btn btn-ghost btn-xs" onclick="zoomDisconnect()">Disconnect</button>`
+    : `<p style="margin:0 0 10px">Teach on Zoom instead? Connect your Zoom account once and Lumen will make the meetings, give each student their own link, and take attendance for you.</p>
+       <button class="btn btn-outline btn-sm" onclick="zoomConnect()">Connect Zoom</button>`;
+}
+async function zoomConnect() {
+  try { location.href = (await meetingsApi('/zoom/connect', { method: 'POST' })).url; }
+  catch (err) { showToast(err.message, 'error'); }
+}
+async function zoomDisconnect() {
+  if (!confirm('Disconnect Zoom? Classes already on Zoom stay there, but Lumen will stop taking their attendance.')) return;
+  try { await meetingsApi('/zoom/disconnect', { method: 'POST' }); showToast('Zoom disconnected.', 'success'); loadZoom(); }
+  catch (err) { showToast(err.message, 'error'); }
+}
+async function openZoom(id) {
+  try { window.open((await meetingsApi(`/meetings/${id}/zoom`)).url, '_blank', 'noopener'); }
+  catch (err) { showToast(err.message, 'error'); }
+}
+
 function fail(msg) { const a = document.getElementById('f-alert'); a.textContent = msg; a.style.display = ''; }
 
 async function save() {
@@ -225,7 +276,8 @@ async function startNow() {
   body.starts_at = new Date().toISOString();
   try {
     const m = await meetingsApi('/meetings', { method: 'POST', body });
-    location.href = '/meet.html?id=' + encodeURIComponent(m.id);
+    if (m.on_zoom) { await openZoom(m.id); load(); }
+    else location.href = '/meet.html?id=' + encodeURIComponent(m.id);
   } catch (err) { fail(err.message); }
 }
 
@@ -263,18 +315,18 @@ function row(m, past) {
   const day = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   const state = m.live ? '<span class="live-dot"></span><b style="color:#E5484D">Live</b> · '
     : m.ended_at ? 'Ended · ' : '';
-  const go = !past && !m.ended_at
-    ? `<a class="btn ${m.open ? 'btn-primary' : 'btn-outline'} btn-xs" href="/meet.html?id=${encodeURIComponent(m.id)}">${m.live ? 'Rejoin' : 'Start'}</a>`
-    : '';
+  const go = past || m.ended_at ? ''
+    : m.on_zoom ? `<button class="btn ${m.open ? 'btn-primary' : 'btn-outline'} btn-xs" onclick="openZoom('${m.id}')">${m.live ? 'Rejoin' : 'Start'} on Zoom</button>`
+    : `<a class="btn ${m.open ? 'btn-primary' : 'btn-outline'} btn-xs" href="/meet.html?id=${encodeURIComponent(m.id)}">${m.live ? 'Rejoin' : 'Start'}</a>`;
   return `<div class="mt-row${past ? ' mt-past' : ''}">
     <div class="mt-when"><b>${d.getDate()}</b><span>${d.toLocaleDateString('en-GB', { month: 'short' })}</span></div>
     <div style="flex:1;min-width:0">
-      <div class="mt-t">${escHtml(m.title)}</div>
+      <div class="mt-t">${escHtml(m.title)}${m.on_zoom ? ' <span class="badge b-brand">Zoom</span>' : ''}</div>
       <div class="mt-s">${state}${escHtml(day)}, ${escHtml(time)} · ${m.duration_min} min · ${escHtml(who(m))}</div>
     </div>
     <div style="white-space:nowrap;display:flex;gap:4px">
       ${go}
-      ${!past && !m.ended_at ? `<button class="btn btn-ghost btn-xs" onclick="guestLink('${m.id}')" title="Anyone with this link can join: on their Lumen account if signed in, otherwise by typing their name.">Copy link</button>` : ''}
+      ${!past && !m.ended_at && !m.on_zoom ? `<button class="btn btn-ghost btn-xs" onclick="guestLink('${m.id}')" title="Anyone with this link can join: on their Lumen account if signed in, otherwise by typing their name.">Copy link</button>` : ''}
       ${!past && !m.ended_at && m.guest_key ? `<button class="btn btn-ghost btn-xs" onclick="stopGuests('${m.id}')" title="The link stops working. Your students still see the class in Lumen; a new Copy link makes a new one.">Turn off link</button>` : ''}
       ${m.started_at ? `<button class="btn btn-ghost btn-xs" onclick="attendance('${m.id}')">Attendance</button>` : ''}
       ${!past && !m.started_at ? `<button class="btn btn-ghost btn-xs" onclick="edit('${m.id}')">Edit</button>` : ''}
@@ -380,15 +432,22 @@ async function attendance(id) {
   document.getElementById('att-body').innerHTML = '<p class="muted small">Loading…</p>';
   openModal('att-modal');
   try {
-    const { people } = await meetingsApi(`/meetings/${id}/attendance`);
+    const { people, absent = [], expected = 0, came = 0 } = await meetingsApi(`/meetings/${id}/attendance`);
     const students = people.filter(p => p.role === 'student' || p.role === 'guest')
       .sort((a, b) => compareNames(a.name, b.name));
-    document.getElementById('att-body').innerHTML = students.length
-      ? `<p class="small muted" style="margin:0 0 10px">${students.length} student${students.length === 1 ? '' : 's'} came.</p>
-         <table class="tbl" style="width:100%"><thead><tr><th>Student</th><th>Came in</th><th>Minutes</th></tr></thead><tbody>
-         ${students.map(p => `<tr><td>${escHtml(p.name)}</td><td>${escHtml(new Date(p.first).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}</td><td>${p.minutes}</td></tr>`).join('')}
-         </tbody></table>`
-      : '<p class="muted small">No students came to this class.</p>';
+    const t = (iso) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const head = expected
+      ? `<b>${came} of ${expected}</b> came${absent.length ? `, <b style="color:var(--danger)">${absent.length} absent</b>` : ', nobody absent'}.`
+      : `${students.length} student${students.length === 1 ? '' : 's'} came.`;
+    document.getElementById('att-body').innerHTML = `<p class="small" style="margin:0 0 10px">${head}${m?.on_zoom ? ' <span class="muted">From Zoom.</span>' : ''}</p>`
+      + (students.length
+        ? `<table class="tbl" style="width:100%"><thead><tr><th>Came</th><th>In at</th><th>Minutes</th></tr></thead><tbody>
+           ${students.map(p => `<tr><td>${escHtml(p.name)}${p.role === 'guest' ? ' <span class="muted small">(not matched to a student)</span>' : ''}</td><td>${escHtml(t(p.first))}</td><td>${p.minutes}</td></tr>`).join('')}
+           </tbody></table>`
+        : '<p class="muted small">No students came to this class.</p>')
+      + (absent.length
+        ? `<h4 style="margin:16px 0 6px;font-size:14px">Absent</h4><p class="small" style="margin:0">${absent.map(a => escHtml(a.name)).join(', ')}</p>`
+        : '');
   } catch (err) { document.getElementById('att-body').innerHTML = `<p style="color:var(--danger)">${escHtml(err.message)}</p>`; }
 }
 </script>

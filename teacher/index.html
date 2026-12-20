@@ -103,6 +103,10 @@
          all when there is something waiting. -->
     <div id="help-requests"></div>
 
+    <!-- Live classes in the last two weeks, with who came and who did not
+         (Lumen's own call or Zoom). Only on the page when there are some. -->
+    <div id="class-attendance"></div>
+
     <div class="section-head"><div><h2>Quick actions</h2><div class="sub">Straight into the thing you came to do</div></div></div>
     <div class="qa-grid mb24" id="quick-actions"></div>
 
@@ -181,7 +185,7 @@ const QUICK = [
 
   // One failure should not blank the whole dashboard, so each panel
   // loads and fails on its own.
-  await Promise.allSettled([loadStats(), loadRecentStudents(), loadRecentAttempts(), loadHelp()]);
+  await Promise.allSettled([loadStats(), loadRecentStudents(), loadRecentAttempts(), loadHelp(), loadAttendance()]);
 })();
 
 async function loadStats() {
@@ -223,6 +227,32 @@ async function loadRecentStudents() {
 
 // ── What students have sent through Lumi ──────────────────────────
 const HELP_LABEL = { technical: 'Something is broken', course: 'About their course', other: 'Something else' };
+
+async function loadAttendance() {
+  const box = document.getElementById('class-attendance');
+  let classes = [];
+  try { classes = (await meetingsApi('/meetings/recent-attendance')).classes || []; } catch (_) { return; }
+  if (!classes.length) return;
+  box.innerHTML = `<div class="section-head"><div><h2>Class attendance</h2><div class="sub">Filled in by itself from your live classes, on Lumen or Zoom</div></div>
+      <a href="/teacher/meetings.html" class="btn btn-ghost btn-xs">Live classes</a></div>
+    <div class="card mb24"><div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th>Class</th><th>When</th><th>Came</th><th>Absent</th></tr></thead><tbody>
+      ${classes.map(c => {
+        const d = new Date(c.starts_at);
+        const when = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        const pct = c.expected ? Math.round(100 * c.came / c.expected) : null;
+        const tone = pct == null ? 'b-gray' : pct >= 85 ? 'b-green' : pct >= 60 ? 'b-yellow' : 'b-red';
+        const absent = c.absent.length
+          ? escHtml(c.absent.slice(0, 4).join(', ')) + (c.absent.length > 4 ? ` <span class="muted">+${c.absent.length - 4} more</span>` : '')
+          : (c.expected ? '<span class="muted">Nobody</span>' : '<span class="muted">—</span>');
+        return `<tr>
+          <td><b>${escHtml(c.title)}</b>${c.on_zoom ? ' <span class="badge b-brand">Zoom</span>' : ''}${c.live ? ' <span class="badge b-red">Live</span>' : ''}</td>
+          <td class="muted small" style="white-space:nowrap">${escHtml(when)}</td>
+          <td><span class="badge ${tone}">${c.came}${c.expected ? ' / ' + c.expected : ''}</span></td>
+          <td class="small">${absent}</td></tr>`;
+      }).join('')}
+      </tbody></table></div></div>`;
+}
 
 async function loadHelp() {
   const { data, error } = await sb.from('support_requests')

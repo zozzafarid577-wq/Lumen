@@ -13,6 +13,7 @@
 // one small request per sign-in, cached, and goes away when logins move.
 
 import { extras } from './extras.js';
+import { zoom } from './zoom.js';
 
 const SFU = 'https://rtc.live.cloudflare.com/v1/apps';
 const EARLY_MIN = 15;     // students can come in this long before the start
@@ -127,9 +128,35 @@ async function meetingFor(env, me, id) {
 }
 // The guest key is the teacher's to share; nobody else is sent it.
 function view(m, me) {
-  const out = { ...m, open: isOpen(m), live: !!m.started_at && !m.ended_at && isOpen(m) };
-  if (!me || !isStaff(me)) delete out.guest_key;
+  const out = { ...m, open: isOpen(m), live: !!m.started_at && !m.ended_at && isOpen(m), on_zoom: !!m.zoom_id };
+  if (!me || !isStaff(me)) { delete out.guest_key; delete out.zoom_id; }
   return out;
+}
+
+// ── Attendance ────────────────────────────────────────────────────
+// Who came (from Lumen's own call or from Zoom), and who of the course
+// or group did not: the enrolments are asked of Supabase as the teacher.
+async function attendanceOf(env, token, m) {
+  const { results } = await env.DB.prepare('SELECT * FROM attendance WHERE meeting_id = ? ORDER BY joined_at').bind(m.id).all();
+  const people = new Map();
+  for (const r of results) {
+    const p = people.get(r.user_id) || { user_id: r.user_id, name: r.name, role: r.role, first: r.joined_at, minutes: 0 };
+    const end = r.left_at ? new Date(r.left_at) : (m.ended_at ? new Date(m.ended_at) : new Date());
+    p.minutes += Math.max(0, (end - new Date(r.joined_at)) / 60000);
+    people.set(r.user_id, p);
+  }
+  const q = `/rest/v1/enrollments?course_id=eq.${m.course_id}${m.group_id ? `&group_id=eq.${m.group_id}` : ''}&select=student_id,profiles(full_name,is_active)`;
+  const enrolled = ((await supa(env, token, q)) || []).filter(e => e.profiles && e.profiles.is_active !== false);
+  const ids = new Set(), absent = [];
+  for (const e of enrolled) {
+    if (ids.has(e.student_id)) continue;
+    ids.add(e.student_id);
+    if (!people.has(e.student_id)) absent.push({ user_id: e.student_id, name: e.profiles.full_name || 'Student' });
+  }
+  absent.sort((a, b) => a.name.localeCompare(b.name));
+  const list = [...people.values()].map(p => ({ ...p, minutes: Math.round(p.minutes) }));
+  const came = list.filter(p => ids.has(p.user_id)).length;
+  return { people: list, absent, expected: ids.size, came };
 }
 
 // ── Meetings ──────────────────────────────────────────────────────
@@ -304,6 +331,8 @@ async function recordingsRoute(req, env, url, parts) {
 // Summary notes and parents on Telegram (extras.js).
 let extrasMade = null;
 const more = () => (extrasMade ||= extras({ HttpError, json, whoIs, supa, isStaff, bearer, checkPlace }));
+let zoomMade = null;
+const zm = () => (zoomMade ||= zoom({ HttpError, json, whoIs, supa, isStaff, bearer }));
 
 async function route(req, env) {
   const url = new URL(req.url);
@@ -313,6 +342,7 @@ async function route(req, env) {
   if (parts[0] === 'telegram') return more().telegramRoute(req, env, parts);
   if (parts[0] === 'login') return more().loginRoute(req, env, parts);
   if (parts[0] === 'mydecks') return more().decksRoute(req, env, parts);
+  if (parts[0] === 'zoom') return zm().zoomRoute(req, env, url, parts);
   if (parts[0] !== 'meetings') throw new HttpError(404, 'Not found.');
   const id = parts[1];
 
@@ -358,6 +388,21 @@ async function route(req, env) {
 
   if (!id && req.method === 'GET') return json({ me: { name: me.name, role: me.role }, meetings: await listMeetings(env, me) });
 
+  // The dashboard: the last few classes that have happened, with who came.
+  if (id === 'recent-attendance' && req.method === 'GET') {
+    if (!isStaff(me)) throw new HttpError(403, 'Only the teacher can do that.');
+    const since = new Date(Date.now() - 14 * 86400_000).toISOString();
+    const { results } = await env.DB.prepare(
+      'SELECT * FROM meetings WHERE teacher_id = ? AND started_at IS NOT NULL AND starts_at >= ? ORDER BY starts_at DESC LIMIT 6').bind(me.teacherId, since).all();
+    const out = [];
+    for (const m of results) {
+      const a = await attendanceOf(env, token, m);
+      out.push({ id: m.id, title: m.title, starts_at: m.starts_at, course_id: m.course_id, group_id: m.group_id, on_zoom: !!m.zoom_id,
+        live: !!m.started_at && !m.ended_at && isOpen(m), came: a.came, expected: a.expected, absent: a.absent.map(x => x.name) });
+    }
+    return json({ classes: out });
+  }
+
   if (!id && req.method === 'POST') {
     if (!isStaff(me)) throw new HttpError(403, 'Only the teacher can do that.');
     const m = cleanMeeting(body);
@@ -365,6 +410,10 @@ async function route(req, env) {
     const row = { id: crypto.randomUUID(), teacher_id: me.teacherId, ...m, created_by: me.id, created_at: now() };
     await env.DB.prepare(`INSERT INTO meetings (id, teacher_id, course_id, group_id, title, starts_at, duration_min, created_by, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(row.id, row.teacher_id, row.course_id, row.group_id, row.title, row.starts_at, row.duration_min, row.created_by, row.created_at).run();
+    if (body.on_zoom) {
+      try { row.zoom_id = await zm().createFor(env, row); }
+      catch (err) { await env.DB.prepare('DELETE FROM meetings WHERE id = ?').bind(row.id).run(); throw err; }
+    }
     return json(view(row, me), 201);
   }
 
@@ -378,9 +427,11 @@ async function route(req, env) {
       await checkPlace(env, token, me, next);
       await env.DB.prepare('UPDATE meetings SET title = ?, starts_at = ?, duration_min = ?, course_id = ?, group_id = ? WHERE id = ?')
         .bind(next.title, next.starts_at, next.duration_min, next.course_id, next.group_id, id).run();
+      await zm().updateFor(env, { ...m, ...next });
       return json(view({ ...m, ...next }, me));
     }
     if (req.method === 'DELETE') {
+      await zm().removeFor(env, m);
       await env.DB.batch([
         env.DB.prepare('DELETE FROM attendance WHERE meeting_id = ?').bind(id),
         env.DB.prepare('DELETE FROM sfu_sessions WHERE meeting_id = ?').bind(id),
@@ -399,15 +450,13 @@ async function route(req, env) {
 
   if (parts[2] === 'attendance' && req.method === 'GET') {
     if (!isStaff(me)) throw new HttpError(403, 'Only the teacher can do that.');
-    const { results } = await env.DB.prepare('SELECT * FROM attendance WHERE meeting_id = ? ORDER BY joined_at').bind(id).all();
-    const people = new Map();
-    for (const r of results) {
-      const p = people.get(r.user_id) || { user_id: r.user_id, name: r.name, role: r.role, first: r.joined_at, minutes: 0 };
-      const end = r.left_at ? new Date(r.left_at) : new Date();
-      p.minutes += Math.max(0, (end - new Date(r.joined_at)) / 60000);
-      people.set(r.user_id, p);
-    }
-    return json({ people: [...people.values()].map(p => ({ ...p, minutes: Math.round(p.minutes) })) });
+    return json(await attendanceOf(env, token, m));
+  }
+
+  // A class on Zoom: the teacher's start link, or the student's own join link.
+  if (parts[2] === 'zoom' && req.method === 'GET') {
+    if (!isStaff(me) && !isOpen(m)) throw new HttpError(403, m.ended_at ? 'This class has ended.' : 'This class is not open yet. You can join from 15 minutes before the start.');
+    return zm().joinFor(env, token, me, m);
   }
 
   // Recording, from the teacher's browser: start, send parts, finish.

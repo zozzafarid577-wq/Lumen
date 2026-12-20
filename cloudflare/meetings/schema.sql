@@ -139,3 +139,29 @@ CREATE TABLE IF NOT EXISTS student_decks (
   updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS student_decks_owner ON student_decks (owner_id, updated_at);
+
+-- Zoom (src/zoom.js). A class on Zoom has meetings.zoom_id (added
+-- 2026-12-20: ALTER TABLE meetings ADD COLUMN zoom_id TEXT). One connected
+-- Zoom account per teacher's space, and each student's own registration.
+CREATE TABLE IF NOT EXISTS zoom_accounts (
+  teacher_id    TEXT PRIMARY KEY,
+  zoom_user_id  TEXT,
+  zoom_email    TEXT,
+  access_token  TEXT NOT NULL,
+  refresh_token TEXT NOT NULL,
+  expires_at    TEXT NOT NULL,
+  connected_by  TEXT,
+  connected_at  TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS zoom_registrants (
+  meeting_id    TEXT NOT NULL,
+  user_id       TEXT NOT NULL,
+  name          TEXT NOT NULL,
+  email         TEXT NOT NULL,
+  registrant_id TEXT,
+  join_url      TEXT NOT NULL,
+  created_at    TEXT NOT NULL,
+  PRIMARY KEY (meeting_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_zoom_reg ON zoom_registrants (meeting_id, registrant_id);
+CREATE INDEX IF NOT EXISTS idx_meetings_zoom ON meetings (zoom_id);

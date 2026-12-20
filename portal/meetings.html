@@ -131,6 +131,14 @@ async function watchRec(id) {
 }
 function closeRec() { const v = document.getElementById('rec-video'); v.pause(); v.removeAttribute('src'); v.load(); closeModal('rec-modal'); }
 
+// A class on Zoom: the student's own join link, so Zoom knows who they are
+// and their attendance is taken.
+async function joinZoom(id, btn) {
+  btn.disabled = true;
+  try { location.href = (await meetingsApi(`/meetings/${id}/zoom`)).url; }
+  catch (err) { showToast(err.message, 'error'); btn.disabled = false; }
+}
+
 async function load() {
   loadRecs();
   let list;
@@ -146,7 +154,8 @@ async function load() {
         <div class="mt-t">${escHtml(m.title)}</div>
         <div class="mt-s">${m.live ? '<span class="live-dot"></span><b style="color:#E5484D">Live now</b> · ' : ''}${escHtml(day)}, ${escHtml(time)} · ${m.duration_min} min</div>
       </div>
-      ${m.open ? `<a class="btn btn-primary btn-sm" href="/meet.html?id=${encodeURIComponent(m.id)}">Join</a>`
+      ${m.open && m.on_zoom ? `<button class="btn btn-primary btn-sm" onclick="joinZoom('${m.id}', this)">Join on Zoom</button>`
+       : m.open ? `<a class="btn btn-primary btn-sm" href="/meet.html?id=${encodeURIComponent(m.id)}">Join</a>`
                : '<span class="badge b-gray">Opens 15 min before</span>'}
     </div>`;
   }).join('') : `<div class="empty-state"><h3>No live classes coming up</h3><p class="small muted">When your teacher schedules one, it shows here and across the top of Lumen.</p></div>`;

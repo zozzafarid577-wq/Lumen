@@ -324,6 +324,14 @@ function lobby(title, sub, note) { $('l-title').textContent = title; $('l-sub').
   staff = isStaffRole(me.role);
   document.title = meeting.title + ' | Lumen';
   if (meeting.ended_at) { lobby(meeting.title, 'This class has ended.'); return; }
+  // A class on Zoom (the banner across Lumen links here): off to the
+  // person's own Zoom link, which is how their attendance is taken.
+  if (meeting.on_zoom && me.role !== 'guest' && (staff || meeting.open)) {
+    lobby(meeting.title, 'Opening Zoom…');
+    try { location.replace((await meetingsApi(`/meetings/${encodeURIComponent(meetingId)}/zoom`)).url); }
+    catch (err) { lobby(meeting.title, err.message); }
+    return;
+  }
   if (!staff && !meeting.open) {
     const at = new Date(meeting.starts_at).toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' });
     lobby(meeting.title, `This class starts ${at}. You can come in from 15 minutes before.`); return;
