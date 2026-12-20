@@ -14,7 +14,7 @@
 //   POST /zoom/connect       staff: { url } — Zoom's sign-in page
 //   GET  /zoom/callback      Zoom sends the teacher back here
 //   POST /zoom/disconnect    staff
-//   POST /zoom/webhook       Zoom: meeting.started / ended, participant joined / left
+//   POST /zoom/webhook       Zoom: meeting.started / ended, participant joined / left, app_deauthorized
 
 export function zoom({ HttpError, json, whoIs, supa, isStaff, bearer }) {
   const API = 'https://api.zoom.us/v2';
@@ -191,6 +191,13 @@ export function zoom({ HttpError, json, whoIs, supa, isStaff, bearer }) {
     const sig = req.headers.get('x-zm-signature') || '';
     if (!ts || Math.abs(Date.now() / 1000 - Number(ts)) > 300 || sig !== 'v0=' + await hmacHex(secret, `v0:${ts}:${raw}`)) {
       throw new HttpError(401, 'Bad signature.');
+    }
+    // The teacher removed Lumen from their Zoom account: forget the
+    // connection at once (Zoom's rule, and the privacy page's promise).
+    if (body.event === 'app_deauthorized') {
+      const zu = String(body.payload?.user_id || '');
+      if (zu) await env.DB.prepare('DELETE FROM zoom_accounts WHERE zoom_user_id = ?').bind(zu).run();
+      return json({ ok: true });
     }
     const o = body.payload?.object || {};
     const m = await meetingFor(env, o, body.event);
