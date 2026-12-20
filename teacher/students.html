@@ -39,6 +39,32 @@
 <link rel="apple-touch-startup-image" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/assets/app/splash/splash-640x1136.png">
 <link rel="stylesheet" href="/css/portal.css">
 <script>try{if(localStorage.getItem('lumen_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<style>
+  /* One "Filters" button instead of four selects across the top. */
+  .flt-wrap { position: relative; }
+  .flt-btn { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .flt-n { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--primary); color: #fff;
+    font-size: .7rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+  .flt-n[hidden] { display: none; }
+  .flt-pop { position: absolute; left: 0; top: calc(100% + 8px); z-index: 60; width: 280px; padding: 14px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 16px 40px rgba(30, 20, 60, .16); display: none; }
+  .flt-pop.open { display: block; }
+  .flt-pop label { display: block; font-size: .74rem; font-weight: 700; color: var(--muted); margin: 10px 0 4px; }
+  .flt-pop label:first-child { margin-top: 0; }
+  .flt-pop .form-select { width: 100%; max-width: none !important; }
+  .flt-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
+
+  /* Rows picked like a spreadsheet: tick, shift-tick a range, then Copy
+     (or Cmd/Ctrl+C) puts them on the clipboard as rows and columns that
+     paste straight into Sheets, Excel or Airtable. */
+  .sel-col { width: 34px; padding-right: 0 !important; }
+  .sel-col input { width: 16px; height: 16px; cursor: pointer; accent-color: var(--primary); }
+  tr.is-sel td { background: color-mix(in srgb, var(--primary) 7%, transparent); }
+  .sel-bar { display: none; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 16px; margin: 0 16px 12px;
+    border-radius: 12px; background: color-mix(in srgb, var(--primary) 9%, var(--surface)); font-size: .86rem; font-weight: 700; }
+  .sel-bar.on { display: flex; }
+  .sel-bar .muted { font-weight: 500; }
+</style>
 </head>
 <body>
 <div class="sidebar-overlay" id="overlay" onclick="closeSidebar()"></div>
@@ -99,26 +125,42 @@
       <div class="card-header" style="flex-wrap:wrap;gap:12px">
         <div class="row" style="flex:1;min-width:240px">
           <input type="search" class="form-input" id="q" placeholder="Search by name or email…" style="max-width:320px" aria-label="Search students">
-          <select class="form-select" id="course-filter" style="max-width:220px" aria-label="Filter by course">
+          <div class="flt-wrap">
+            <button type="button" class="btn btn-outline btn-sm flt-btn" id="flt-btn" aria-haspopup="true" aria-expanded="false" onclick="toggleFilters()">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+              Filters <span class="flt-n" id="flt-n" hidden>0</span>
+            </button>
+            <div class="flt-pop" id="flt-pop" role="dialog" aria-label="Filters">
+              <label for="course-filter">Course</label>
+          <select class="form-select" id="course-filter" aria-label="Filter by course">
             <option value="">All courses</option>
           </select>
           <!-- Only worth offering once a course is picked: "Sunday" means
                nothing until you know which course's Sunday. -->
-          <select class="form-select" id="group-filter" style="max-width:190px" aria-label="Filter by group" disabled>
+              <label for="group-filter">Group</label>
+          <select class="form-select" id="group-filter" aria-label="Filter by group" disabled>
             <option value="">All groups</option>
           </select>
-          <select class="form-select" id="status-filter" style="max-width:150px" aria-label="Filter by status">
+              <label for="status-filter">Status</label>
+          <select class="form-select" id="status-filter" aria-label="Filter by status">
             <option value="active">Active</option>
             <option value="paused">Paused</option>
             <option value="">All</option>
           </select>
           <!-- The one question a password column cannot answer on its own:
                show me everybody who still has not done it. -->
-          <select class="form-select" id="pw-filter" style="max-width:190px" aria-label="Filter by password">
+              <label for="pw-filter">Password</label>
+          <select class="form-select" id="pw-filter" aria-label="Filter by password">
             <option value="">Any password</option>
             <option value="temp">Not set up yet</option>
             <option value="own">Set their own</option>
           </select>
+              <div class="flt-foot">
+                <button type="button" class="btn btn-ghost btn-xs" onclick="clearFilters()">Clear filters</button>
+                <button type="button" class="btn btn-primary btn-xs" onclick="toggleFilters(false)">Done</button>
+              </div>
+            </div>
+          </div>
         </div>
         <span class="small muted" id="count">—</span>
       </div>
@@ -134,10 +176,17 @@
         </div>
       </div>
 
+      <div class="sel-bar" id="sel-bar">
+        <span id="sel-n">0 selected</span>
+        <button type="button" class="btn btn-primary btn-xs" onclick="copySelected()">Copy rows</button>
+        <button type="button" class="btn btn-outline btn-xs" onclick="clearSelection()">Clear</button>
+        <span class="small muted">Paste into Google Sheets, Excel or Airtable · ⌘/Ctrl+C works too</span>
+      </div>
+
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Student</th><th>Course</th><th>Group</th><th>Contact</th><th>Password</th><th>Status</th><th></th></tr>
+            <tr><th class="sel-col"><input type="checkbox" id="sel-all" aria-label="Select all shown" onclick="selectAllShown(this.checked)"></th><th>Student</th><th>Course</th><th>Group</th><th>Contact</th><th>Password</th><th>Status</th><th></th></tr>
           </thead>
           <tbody id="rows"></tbody>
         </table>
@@ -592,7 +641,7 @@ let editingInvite = null;     // the link the form above the list is editing
   if (!me) return;
   renderShell('teacher', me, { title: 'Students' });
 
-  document.getElementById('rows').innerHTML = skeletonRows(7, 5);
+  document.getElementById('rows').innerHTML = skeletonRows(8, 5);
 
   // One wave rather than five. These are five independent queries, and
   // awaiting them one after another spent four round trips waiting for
@@ -642,7 +691,7 @@ async function loadStudents() {
     me.teacher_id, await awayStudents(me.teacher_id)).eq('role', 'student')
     .order('created_at', { ascending: false });
 
-  if (error) { document.getElementById('rows').innerHTML = emptyRow(7, friendlyError(error.message)); return; }
+  if (error) { document.getElementById('rows').innerHTML = emptyRow(8, friendlyError(error.message)); return; }
   students = data || [];
   render();
 }
@@ -1326,12 +1375,16 @@ function render() {
 
   document.getElementById('count').textContent =
     `${list.length} of ${students.length} student${students.length === 1 ? '' : 's'}`;
+  shown = list;
+  drawFilterCount();
 
   drawPasswordNudge();
 
   const tbody = document.getElementById('rows');
   if (!list.length) {
-    tbody.innerHTML = emptyRow(7, students.length
+    shown = [];
+    syncSelection();
+    tbody.innerHTML = emptyRow(8, students.length
       ? 'No students match those filters.'
       : 'No students yet — use "Add student" to create the first account.');
     return;
@@ -1365,7 +1418,8 @@ function render() {
         }).join('')
       : '<span class="muted">—</span>';
 
-    return `<tr>
+    return `<tr data-id="${s.id}"${picked.has(s.id) ? ' class="is-sel"' : ''}>
+      <td class="sel-col"><input type="checkbox" aria-label="Select ${escHtml(s.full_name)}" ${picked.has(s.id) ? 'checked' : ''} onclick="pickRow(event, '${s.id}')"></td>
       <td>
         <button class="link-name" onclick="openStudent('${s.id}')">${escHtml(s.full_name)}</button>
         <div class="small muted">${escHtml(s.email || '')}</div>
@@ -1390,6 +1444,112 @@ function render() {
     </tr>`;
   }).join('');
 }
+
+// ── Filters menu ──────────────────────────────────────────────────
+function toggleFilters(open) {
+  const pop = document.getElementById('flt-pop');
+  const on = open === undefined ? !pop.classList.contains('open') : open;
+  pop.classList.toggle('open', on);
+  document.getElementById('flt-btn').setAttribute('aria-expanded', on ? 'true' : 'false');
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('.flt-wrap')) toggleFilters(false);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') toggleFilters(false); });
+// How many filters differ from what the page opens on (Active, the rest
+// "any"), shown on the button so a filtered list never looks like the
+// whole class.
+function drawFilterCount() {
+  const n = ['course-filter', 'group-filter', 'pw-filter'].filter(id => document.getElementById(id).value).length
+    + (document.getElementById('status-filter').value !== 'active' ? 1 : 0);
+  const b = document.getElementById('flt-n');
+  b.textContent = n; b.hidden = !n;
+}
+function clearFilters() {
+  document.getElementById('course-filter').value = '';
+  document.getElementById('status-filter').value = 'active';
+  document.getElementById('pw-filter').value = '';
+  fillGroupFilter();
+  document.getElementById('group-filter').value = '';
+  render();
+}
+
+// ── Picking rows and copying them ─────────────────────────────────
+let shown = [];            // the rows on screen, in order
+const picked = new Set();  // student ids ticked
+let lastPicked = null;     // for shift-click ranges
+
+function pickRow(e, id) {
+  const on = e.target.checked;
+  if (e.shiftKey && lastPicked) {
+    const a = shown.findIndex(s => s.id === lastPicked), b = shown.findIndex(s => s.id === id);
+    if (a > -1 && b > -1) shown.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(s => on ? picked.add(s.id) : picked.delete(s.id));
+  }
+  on ? picked.add(id) : picked.delete(id);
+  lastPicked = id;
+  syncSelection();
+}
+function selectAllShown(on) {
+  shown.forEach(s => on ? picked.add(s.id) : picked.delete(s.id));
+  syncSelection();
+}
+function clearSelection() { picked.clear(); lastPicked = null; syncSelection(); }
+// Ticks, row colour, the header box and the bar, from `picked`.
+function syncSelection() {
+  document.querySelectorAll('#rows tr[data-id]').forEach(tr => {
+    const on = picked.has(tr.dataset.id);
+    tr.classList.toggle('is-sel', on);
+    const box = tr.querySelector('.sel-col input'); if (box) box.checked = on;
+  });
+  const inView = shown.filter(s => picked.has(s.id)).length;
+  const all = document.getElementById('sel-all');
+  all.checked = !!shown.length && inView === shown.length;
+  all.indeterminate = inView > 0 && inView < shown.length;
+  document.getElementById('sel-n').textContent = `${picked.size} selected`;
+  document.getElementById('sel-bar').classList.toggle('on', picked.size > 0);
+}
+
+// Tab between columns and a new line between rows: what Sheets, Excel
+// and Airtable all read as a block of cells. A header row first, so a
+// paste into an empty sheet is labelled.
+function rowsAsText(list) {
+  const cell = v => String(v ?? '').replace(/[\t\r\n]+/g, ' ').trim();
+  const head = ['Name', 'Email', 'Phone', 'Parent phone', 'Parent email', 'Course', 'Group', 'Password', 'Status'];
+  const lines = list.map(s => {
+    const en = enrolmentsSorted(s).filter(e => e.courses?.title);
+    return [
+      s.full_name, s.email, s.phone, s.parent_phone, s.parent_email,
+      en.map(e => e.courses.title).join(', '),
+      en.map(e => groups.find(g => g.id === e.group_id)?.name || 'No group').join(', '),
+      s.must_change_pw ? 'Not set up' : 'Set their own',
+      s.is_active ? 'Active' : 'Paused',
+    ].map(cell).join('\t');
+  });
+  return [head.join('\t'), ...lines].join('\n');
+}
+async function copySelected() {
+  // In the order they appear in the table, then any picked but filtered out.
+  const list = [...shown.filter(s => picked.has(s.id)), ...students.filter(s => picked.has(s.id) && !shown.includes(s))];
+  if (!list.length) return;
+  const text = rowsAsText(list);
+  try { await navigator.clipboard.writeText(text); }
+  catch (_) {
+    const ta = Object.assign(document.createElement('textarea'), { value: text });
+    ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove();
+  }
+  showToast(`Copied ${list.length} row${list.length === 1 ? '' : 's'} — paste into a sheet.`, 'success');
+}
+// Cmd/Ctrl+C copies the picked rows, unless the teacher is copying text
+// they selected or typing in a box.
+document.addEventListener('keydown', e => {
+  if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'c' || !picked.size) return;
+  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+  if (String(window.getSelection() || '').trim()) return;
+  if (document.querySelector('.modal-backdrop.open, .modal.open')) return;
+  e.preventDefault();
+  copySelected();
+});
 
 // ── One student ───────────────────────────────────────────────────
 // Opening a student is meant to answer every question about them at
