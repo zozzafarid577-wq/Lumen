@@ -201,8 +201,13 @@ async function attendanceOf(env, token, m) {
 }
 
 // ── Meetings ──────────────────────────────────────────────────────
-async function listMeetings(env, me) {
-  const since = new Date(Date.now() - 30 * 86400_000).toISOString();
+async function listMeetings(env, me, from) {
+  // Staff may ask further back (?from=YYYY-MM-DD, the calendar's month),
+  // up to a year and a half; everyone else gets the last 30 days.
+  let since = new Date(Date.now() - 30 * 86400_000).toISOString();
+  const asked = from && isStaff(me) ? new Date(from) : null;
+  if (asked && !isNaN(asked) && asked.toISOString() < since)
+    since = new Date(Math.max(asked.getTime(), Date.now() - 550 * 86400_000)).toISOString();
   const { results } = await env.DB.prepare(
     'SELECT * FROM meetings WHERE teacher_id = ? AND starts_at >= ? ORDER BY starts_at').bind(me.teacherId, since).all();
   const mine = results.filter(m => invited(me, m));
@@ -427,7 +432,7 @@ async function route(req, env) {
   const rawPart = parts[2] === 'recordings' && parts[4] === 'parts';      // a piece of video, not JSON
   const body = !rawPart && ['POST', 'PUT', 'PATCH'].includes(req.method) ? await req.json().catch(() => ({})) : {};
 
-  if (!id && req.method === 'GET') return json({ me: { name: me.name, role: me.role }, meetings: await listMeetings(env, me) });
+  if (!id && req.method === 'GET') return json({ me: { name: me.name, role: me.role }, meetings: await listMeetings(env, me, url.searchParams.get('from')) });
 
   // The dashboard: the last few classes that have happened, with who came.
   if (id === 'recent-attendance' && req.method === 'GET') {

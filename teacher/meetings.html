@@ -73,6 +73,21 @@
   <main class="content">
     <p class="small muted" style="margin:0 0 16px;max-width:720px">Schedule a live class for a course or one group. Its students see a Join button
       across the top of Lumen from 15 minutes before it starts. The call happens inside Lumen — nobody needs Zoom or a Google account.</p>
+    <div class="card cal-card">
+      <div class="card-header" style="gap:8px;flex-wrap:wrap">
+        <span class="card-title" id="cal-month">Calendar</span>
+        <div style="display:flex;gap:6px;align-items:center;margin-left:auto">
+          <span class="cal-key"><i class="k-class"></i>Class</span>
+          <span class="cal-key"><i class="k-rec"></i>Recording</span>
+          <button class="btn btn-ghost btn-xs" onclick="calMove(-1)" aria-label="Previous month">‹</button>
+          <button class="btn btn-outline btn-xs" onclick="calMove(0)">Today</button>
+          <button class="btn btn-ghost btn-xs" onclick="calMove(1)" aria-label="Next month">›</button>
+        </div>
+      </div>
+      <div class="cal-head"><span>Sat</span><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span></div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <div class="cal-list" id="cal-list"></div>
+    </div>
     <div class="mt-grid">
       <div class="card">
         <div class="card-header"><span class="card-title" id="f-head">Schedule a class</span></div>
@@ -149,6 +164,41 @@
   </div>
 </div>
 
+<style>
+  /* The month at a glance: each day a box with its classes and the
+     recordings made in them. Weeks start on Saturday, as the school week does. */
+  .cal-card { margin-bottom: 16px; }
+  .cal-head, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .cal-head span { padding: 8px 10px; font-size: .72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .cal-day { min-height: 108px; padding: 6px 6px 8px; border-top: 1px solid var(--border); border-left: 1px solid var(--border); min-width: 0; }
+  .cal-day:nth-child(7n+1) { border-left: 0; }
+  .cal-day.out { background: var(--bg); }
+  .cal-day.out .cal-n { opacity: .4; }
+  .cal-n { font-size: .78rem; font-weight: 700; color: var(--muted); margin: 0 0 4px 2px; }
+  .cal-day.today .cal-n { color: #fff; background: var(--primary); display: inline-block; min-width: 22px; text-align: center; border-radius: 99px; padding: 1px 6px; }
+  .cal-ev { display: block; width: 100%; text-align: left; border: 0; cursor: pointer; font: inherit; font-size: .72rem; line-height: 1.3;
+    padding: 4px 6px; margin-top: 3px; border-radius: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cal-ev.c { background: var(--primary-soft, #F1ECFD); color: var(--primary); font-weight: 600; }
+  .cal-ev.c.live { background: #FDE8E9; color: #C9353C; }
+  .cal-ev.r { background: var(--primary); color: #fff; font-weight: 600; }
+  .cal-ev.r.busy { background: #E5484D; }
+  .cal-ev:hover { filter: brightness(.96); }
+  .cal-list { display: none; }
+  .cal-key { font-size: .72rem; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; }
+  .cal-key i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .cal-key .k-class { background: var(--primary-soft, #F1ECFD); border: 1px solid var(--primary); }
+  .cal-key .k-rec { background: var(--primary); }
+  @media (max-width: 700px) {
+    .cal-day { min-height: 64px; padding: 3px; }
+    .cal-ev { font-size: 0; padding: 0; height: 7px; border-radius: 4px; pointer-events: none; }
+    .cal-key { display: none; }
+    .cal-day { cursor: pointer; }
+    .cal-day.picked { box-shadow: inset 0 0 0 2px var(--primary); }
+    .cal-list { display: block; padding: 10px 12px 14px; border-top: 1px solid var(--border); }
+    .cal-list .cal-ev { font-size: .85rem; height: auto; padding: 9px 10px; pointer-events: auto; white-space: normal; }
+    .cal-list .cal-when { font-size: .8rem; font-weight: 700; color: var(--muted); }
+  }
+</style>
 <div class="toast-wrap" id="toasts"></div>
 
 <script src="/assets/vendor/supabase-2.117.0.js"></script>
@@ -368,6 +418,7 @@ async function loadRecs() {
   let list;
   try { list = (await meetingsApi('/recordings')).recordings || []; }
   catch (err) { box.innerHTML = `<div class="card-body small" style="color:var(--danger)">${escHtml(err.message)}</div>`; return; }
+  calRecs = list; calDraw();
   box.innerHTML = list.length ? list.map(r => {
     const d = new Date(r.started_at);
     const when = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -410,6 +461,85 @@ async function deleteRec(id) {
   catch (err) { showToast(err.message, 'error'); }
 }
 
+
+// ── Calendar ──────────────────────────────────────────────────────
+// A month of boxes: the classes held or planned on each day, and the
+// recordings made on it. A recording opens straight in the player; a
+// class opens its attendance once it has started, or its edit form.
+let calAt = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
+let calMeetings = null, calRecs = [], calFrom = null, calDays = new Map(), calPicked = null;
+const dayKey = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+
+function calMove(step) {
+  calAt = step === 0 ? (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })()
+    : new Date(calAt.getFullYear(), calAt.getMonth() + step, 1);
+  calLoad();
+}
+
+async function calLoad() {
+  // Classes from before the last 30 days are asked for only when the
+  // calendar goes back that far.
+  const from = new Date(calAt.getFullYear(), calAt.getMonth(), 1 - 7);
+  if (!calFrom || from < calFrom) {
+    try {
+      calMeetings = (await meetingsApi('/meetings?from=' + from.toISOString().slice(0, 10))).meetings || [];
+      calFrom = from;
+    } catch (_) { calMeetings = calMeetings || meetings; }
+  }
+  calDraw();
+}
+
+function calDraw() {
+  const grid = document.getElementById('cal-grid');
+  if (!grid) return;
+  document.getElementById('cal-month').textContent = calAt.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  const byDay = new Map();
+  const put = (d, html) => { const k = dayKey(d); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(html); };
+  // The page's own list is the fresher one for anything in it.
+  const seen = new Map((calMeetings || []).map(m => [m.id, m]));
+  meetings.forEach(m => seen.set(m.id, m));
+  [...seen.values()].sort((a, b) => a.starts_at.localeCompare(b.starts_at)).forEach(m => {
+    const d = new Date(m.starts_at);
+    const t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const open = m.started_at ? `attendance('${m.id}')` : m.ended_at ? '' : `edit('${m.id}')`;
+    put(d, `<button class="cal-ev c${m.live ? ' live' : ''}" ${open ? `onclick="${open}"` : 'disabled'} title="${escHtml(`${t} · ${m.title} · ${who(m)}`)}">${escHtml(t)} ${escHtml(m.title)}</button>`);
+  });
+  calRecs.forEach(r => {
+    const d = new Date(r.started_at);
+    const busy = r.status === 'recording';
+    put(d, `<button class="cal-ev r${busy ? ' busy' : ''}" ${busy ? 'disabled' : `onclick="watchRec('${r.id}')"`} title="${escHtml(r.title + (busy ? ' · recording or saving' : ' · ' + recLen(r.duration_s)))}">▶ ${escHtml(r.title)}</button>`);
+  });
+  // Saturday-first weeks, six rows at most, only as many as the month needs.
+  const first = new Date(calAt);
+  const start = new Date(first); start.setDate(1 - ((first.getDay() + 1) % 7));
+  const last = new Date(calAt.getFullYear(), calAt.getMonth() + 1, 0);
+  const cells = Math.ceil(((first.getDay() + 1) % 7 + last.getDate()) / 7) * 7;
+  const today = dayKey(new Date());
+  let html = '';
+  for (let i = 0; i < cells; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    const k = dayKey(d);
+    html += `<div class="cal-day${d.getMonth() !== calAt.getMonth() ? ' out' : ''}${k === today ? ' today' : ''}" data-k="${k}" onclick="calPick('${k}')">
+      <div class="cal-n">${d.getDate()}</div>${(byDay.get(k) || []).join('')}</div>`;
+  }
+  grid.innerHTML = html;
+  calDays = byDay;
+  calPick(calPicked && grid.querySelector(`[data-k="${calPicked}"]`) ? calPicked
+    : grid.querySelector(`[data-k="${today}"]`) ? today : dayKey(calAt));
+}
+
+// On a phone the boxes only show coloured marks; the day tapped is
+// listed in full under the month.
+function calPick(k) {
+  calPicked = k;
+  document.querySelectorAll('.cal-day.picked').forEach(x => x.classList.remove('picked'));
+  document.querySelector(`.cal-day[data-k="${k}"]`)?.classList.add('picked');
+  const [y, m, d] = k.split('-').map(Number);
+  const items = calDays.get(k) || [];
+  document.getElementById('cal-list').innerHTML = `<div class="cal-when">${new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</div>`
+    + (items.length ? items.join('') : '<div class="small muted" style="margin-top:6px">No classes on this day.</div>');
+}
+
 async function load() {
   loadRecs();
   try { meetings = (await meetingsApi('/meetings')).meetings || []; }
@@ -421,6 +551,7 @@ async function load() {
   const ends = m => new Date(m.starts_at).getTime() + m.duration_min * 60000;
   const up = meetings.filter(m => !m.ended_at && (ends(m) > t || m.live));
   const past = meetings.filter(m => !up.includes(m)).reverse();
+  if (calMeetings === null) calLoad(); else calDraw();
   document.getElementById('up').innerHTML = up.length ? up.map(m => row(m, false)).join('')
     : `<div class="empty-state"><h3>Nothing scheduled</h3><p class="small muted">Schedule a class on the left, or start one now.</p></div>`;
   document.getElementById('past').innerHTML = past.length ? past.map(m => row(m, true)).join('')
