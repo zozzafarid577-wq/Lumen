@@ -111,6 +111,8 @@
     background: rgba(21,14,46,.88); padding: 5px 8px; border-radius: 999px; z-index: 2; }
   .wb-pages[hidden] { display: none; }
   .wb-pages .wb-b[disabled] { opacity: .35; cursor: default; }
+  .wb-pages .wb-b { padding: 4px 8px; }
+  .wb-zl { min-width: 46px; text-align: center; }
   .wb-pn { color: #fff; font-size: .76rem; font-weight: 700; padding: 0 6px; white-space: nowrap; }
   .tiles.focus .tile:not(.big) .wb-pages { display: none; }
   .side { width: 300px; background: var(--call-panel); border-radius: 14px; display: flex; flex-direction: column; min-height: 0; }
@@ -1206,10 +1208,11 @@ function attachInk(host, layer) {
   if (host._ink) return host._ink;
   const c = document.createElement('canvas'); c.className = 'ink';
   host.insertBefore(c, host.querySelector('.ink-pen, .wb-tools'));
-  c.addEventListener('pointerdown', e => wbDown(e, c, layer));
-  c.addEventListener('pointermove', wbMove);
-  c.addEventListener('pointerup', wbUp);
-  c.addEventListener('pointercancel', wbUp);
+  c.addEventListener('pointerdown', e => { if (!viewDown(e, c)) wbDown(e, c, layer); });
+  c.addEventListener('pointermove', e => { if (!viewMove(e, c)) wbMove(e); });
+  c.addEventListener('pointerup', e => { if (!viewUp(e)) wbUp(); });
+  c.addEventListener('pointercancel', e => { if (!viewUp(e)) wbUp(); });
+  if (layer === 'board') c.addEventListener('wheel', e => viewWheel(e, c), { passive: false });
   new ResizeObserver(wbSoon).observe(host);
   host._ink = c; c._layer = layer;
   return c;
@@ -1223,7 +1226,14 @@ function toggleMax(el) {
   maxEl?.classList.remove('max');
   maxEl = on ? el : null;
   maxEl?.classList.add('max');
-  if (on && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+  if (on && !document.fullscreenElement) {
+    // On a phone held upright, full screen turns the board sideways, so it
+    // fills the screen instead of a thin strip.
+    Promise.resolve(document.documentElement.requestFullscreen?.())
+      .then(() => { if (matchMedia('(pointer: coarse)').matches) return screen.orientation?.lock?.('landscape'); })
+      .catch(() => {});
+  }
+  if (!on) try { screen.orientation?.unlock?.(); } catch (_) {}
   if (!on && document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
   document.querySelectorAll('.wb-max').forEach(b => { b.textContent = b.parentElement === maxEl ? '✕ Exit full screen' : '⛶ Full screen'; });
   wbSoon();
@@ -1282,7 +1292,10 @@ function wbToolsDraw() {
         + `<button class="wb-b" onclick="wbGo(${wb.page + 1})" ${wb.page < wb.pages - 1 ? '' : 'disabled'} aria-label="Next page">›</button>`
         + `<button class="wb-b" onclick="wbNewPage()">+ New page</button>`
       : (wb.pages > 1 ? `<span class="wb-pn">Page ${wb.page + 1} of ${wb.pages}</span>` : '');
-    pg.hidden = !pg.innerHTML;
+    pg.innerHTML += (pg.innerHTML ? '<span class="wb-sep"></span>' : '')
+      + `<button class="wb-b" onclick="wbZoom(-1)" aria-label="Zoom out">−</button>`
+      + `<button class="wb-b wb-zl" onclick="wbZoom(0)" title="Back to the whole page">${Math.round(wbView.z * 100)}%</button>`
+      + `<button class="wb-b" onclick="wbZoom(1)" aria-label="Zoom in">+</button>`;
     const t = wbEl.querySelector('.wb-tools');
     wbEl._ink.classList.toggle('pass', !canDraw());
     t.hidden = !canDraw();
@@ -1319,7 +1332,93 @@ function inkRect(c) {
   if (c._layer === 'screen') { const v = c.parentElement.querySelector('video'); if (v?.videoWidth && v.videoHeight) aspect = v.videoWidth / v.videoHeight; }
   let w = W, h = W / aspect;
   if (h > H) { h = H; w = H * aspect; }
-  return { x: (W - w) / 2, y: (H - h) / 2, w, h };
+  if (c._layer !== 'board' || wbView.z === 1) { wbView.x = wbView.y = 0; return { x: (W - w) / 2, y: (H - h) / 2, w, h }; }
+  // Zoomed in: the paper grows round the middle and moves with the view,
+  // but never so far that it leaves an empty edge on screen.
+  const zw = w * wbView.z, zh = h * wbView.z;
+  const mx = Math.max(0, (zw - W) / 2), my = Math.max(0, (zh - H) / 2);
+  wbView.x = Math.min(mx, Math.max(-mx, wbView.x)); wbView.y = Math.min(my, Math.max(-my, wbView.y));
+  return { x: (W - zw) / 2 + wbView.x, y: (H - zh) / 2 + wbView.y, w: zw, h: zh };
+}
+
+// Zoom: each person zooms and moves their own view of the board (two
+// fingers to pinch and move, the − / + buttons, or Ctrl + scroll on a
+// computer). The lines stay where they are for everyone else.
+const wbView = { z: 1, x: 0, y: 0 };
+const WB_ZMAX = 5;
+function zoomAt(c, z, px, py) {
+  z = Math.min(WB_ZMAX, Math.max(1, z));
+  const r = inkRect(c), u = (px - r.x) / r.w, v = (py - r.y) / r.h;
+  const W = c.clientWidth, H = c.clientHeight, w = r.w / wbView.z, h = r.h / wbView.z;
+  wbView.z = z;
+  wbView.x = px - (W - w * z) / 2 - u * w * z;
+  wbView.y = py - (H - h * z) / 2 - v * h * z;
+  inkRect(c);                                   // keeps the paper on screen
+  wbSoon(); wbZoomDraw();
+}
+function wbZoom(step) {
+  const c = wbEl?._ink; if (!c) return;
+  zoomAt(c, step ? wbView.z * (step > 0 ? 1.4 : 1 / 1.4) : 1, c.clientWidth / 2, c.clientHeight / 2);
+}
+function wbZoomDraw() {
+  const b = wbEl?.querySelector('.wb-zl'); if (b) b.textContent = Math.round(wbView.z * 100) + '%';
+}
+const fingers = new Map();
+let pinch = null, panning = null;
+const local = (e, c) => { const b = c.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+// True when the touch or click is for moving the view, not for drawing.
+function viewDown(e, c) {
+  if (c._layer !== 'board') return false;
+  if (e.pointerType === 'touch') fingers.set(e.pointerId, local(e, c));
+  if (fingers.size >= 2) {
+    // A second finger: this is a pinch, so the line the first finger
+    // just began is not a line after all.
+    if (drawing) { const id = drawing.id; wbUp(); if (myStrokes.at(-1) === id) wbUndo(); }
+    if (erasing) { eraseFlush(); erasing = null; }
+    const [a, b] = [...fingers.values()];
+    pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], z: wbView.z, x: wbView.x, y: wbView.y };
+    try { c.setPointerCapture(e.pointerId); } catch (_) {}
+    return true;
+  }
+  if (pinch) return true;
+  // Someone who can't draw moves a zoomed board with one finger or the mouse.
+  if (!canDraw() && wbView.z > 1) {
+    panning = { p: local(e, c), x: wbView.x, y: wbView.y, c };
+    try { c.setPointerCapture(e.pointerId); } catch (_) {}
+    return true;
+  }
+  return false;
+}
+function viewMove(e, c) {
+  if (fingers.has(e.pointerId)) fingers.set(e.pointerId, local(e, c));
+  if (pinch && fingers.size >= 2) {
+    const [a, b] = [...fingers.values()];
+    const d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    Object.assign(wbView, { z: pinch.z, x: pinch.x, y: pinch.y });
+    zoomAt(c, pinch.z * d / pinch.d, pinch.m[0], pinch.m[1]);
+    wbView.x += m[0] - pinch.m[0]; wbView.y += m[1] - pinch.m[1];
+    inkRect(c); wbSoon();
+    return true;
+  }
+  if (pinch) return true;
+  if (panning) {
+    const [x, y] = local(e, c);
+    wbView.x = panning.x + x - panning.p[0]; wbView.y = panning.y + y - panning.p[1];
+    inkRect(c); wbSoon();
+    return true;
+  }
+  return false;
+}
+function viewUp(e) {
+  fingers.delete(e.pointerId);
+  if (pinch) { if (!fingers.size) pinch = null; return true; }
+  if (panning) { panning = null; return true; }
+  return false;
+}
+function viewWheel(e, c) {
+  const [x, y] = local(e, c);
+  if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoomAt(c, wbView.z * Math.exp(-e.deltaY * 0.01), x, y); }
+  else if (wbView.z > 1) { e.preventDefault(); wbView.x -= e.deltaX; wbView.y -= e.deltaY; inkRect(c); wbSoon(); }
 }
 function wbSoon() { if (!wbRaf) wbRaf = requestAnimationFrame(() => { wbRaf = 0; wbRedraw(); }); }
 function wbRedraw() {
