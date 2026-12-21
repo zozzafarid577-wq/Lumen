@@ -161,7 +161,8 @@ const params = new URLSearchParams(location.search);
 
 // What the student picked on the way in: a unit, one or more of its
 // lessons, and which sections. Kept so "Practise again" repeats it.
-let pick = { unit: null, lessons: [], sections: [], count: 10 };
+// extras: came from a unit's "Practise more" — its extra questions only.
+let pick = { unit: null, lessons: [], sections: [], count: 10, extras: params.get('more') === '1' };
 let menuData = null;
 
 (async () => {
@@ -330,7 +331,7 @@ function chooseSection(i) {
 }
 
 function selection() {
-  return { module_id: pick.unit.id, lesson_ids: pick.lessons, section_ids: pick.sections };
+  return { module_id: pick.unit.id, lesson_ids: pick.lessons, section_ids: pick.sections, extras: pick.extras };
 }
 
 // How many they have not done yet, asked of the server: answered
@@ -386,6 +387,7 @@ async function start({ reset = false } = {}) {
       module_id: pick.unit.id,
       lesson_ids: pick.lessons,
       section_ids: pick.sections,
+      extras: pick.extras,
       count: pick.count,
       reset,
     });

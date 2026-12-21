@@ -527,6 +527,7 @@ async function load() {
 
   drawCourseCard(course, visible, toSit);
   drawUnits(host, visible, byUnit, byLesson);
+  showPractiseMore(course.id);
   watchCovers();
 }
 
@@ -871,10 +872,18 @@ function testCard(t, section, many) {
 
 // The unit's tests are the homework; this is the rest of its questions,
 // one at a time, as many as a student wants, with nothing to hand in.
+async function showPractiseMore(courseId) {
+  if (!document.querySelector('[data-more-unit]')) return;
+  let extra = {};
+  try { ({ extra = {} } = await apiPost('/api/practice', { action: 'available', course_id: courseId })); } catch (_) { return; }
+  document.querySelectorAll('[data-more-unit]').forEach(el => { el.style.display = extra[el.dataset.moreUnit] ? '' : 'none'; });
+}
+
 function practiceMore(u) {
-  const q = new URLSearchParams({ unit: u.id });
+  const q = new URLSearchParams({ unit: u.id, more: '1' });
   if (u.course_id) q.set('course', u.course_id);
-  return `<div class="list-row slim" title="Extra questions on this unit. Not homework: practise as many as you like.">
+  // Hidden until the server says this unit has extra questions.
+  return `<div class="list-row slim" data-more-unit="${u.id}" style="display:none" title="Extra questions on this unit. Not homework: practise as many as you like.">
     <div style="flex:1;min-width:0">
       <div class="lr-title">Practise more</div>
       <div class="small muted">Extra questions, one at a time · not homework</div>

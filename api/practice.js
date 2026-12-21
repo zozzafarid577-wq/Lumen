@@ -68,8 +68,14 @@ async function available(req, res, profile, body) {
   const rows = await loadPool(profile.teacher_id, openIds);
 
   const counts = {};
-  (rows || []).forEach(r => { counts[r.module_id] = (counts[r.module_id] || 0) + 1; });
-  return res.status(200).json({ units: counts });
+  // `extra`: the bank's questions alone, which "Practise more" draws on.
+  // A test's own questions are its homework, so they are not extra.
+  const extra = {};
+  (rows || []).forEach(r => {
+    counts[r.module_id] = (counts[r.module_id] || 0) + 1;
+    if (!String(r.id).startsWith('t:')) extra[r.module_id] = (extra[r.module_id] || 0) + 1;
+  });
+  return res.status(200).json({ units: counts, extra });
 }
 
 // ── The practice menu ─────────────────────────────────────────────
@@ -156,8 +162,11 @@ async function poolFor(profile, body) {
   const sectionIds = (Array.isArray(body.section_ids) ? body.section_ids : [])
     .filter(id => typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id));
 
+  // "Practise more" (extras): the unit's bank questions only, never the
+  // questions on its tests, whose answers practice would give away
+  // before the homework is done.
   const pool = (await loadPool(profile.teacher_id, [unit.id],
-    { full: true, lessons: real, loose: wantLoose, sections: sectionIds })).filter(r =>
+    { full: true, lessons: real, loose: wantLoose, sections: sectionIds, extras: body.extras === true })).filter(r =>
     (!lessonIds.length || (r.lesson_id ? real.includes(r.lesson_id) : wantLoose))
     && (!sectionIds.length || sectionIds.includes(r.section_id)));
   return { unit, pool };
@@ -260,7 +269,7 @@ async function check(req, res, profile, body) {
 //
 // Test questions carry their test's unit, lesson and section. Their ids
 // go out as "t:<id>" so `check` knows where to mark them.
-async function loadPool(teacherId, moduleIds, { full = false, lessons = [], loose = false, sections = [] } = {}) {
+async function loadPool(teacherId, moduleIds, { full = false, lessons = [], loose = false, sections = [], extras = false } = {}) {
   if (!moduleIds.length) return [];
   const cols = full ? 'id, question_text, options, explanation, difficulty, topic, ' : 'id, question_text, options, ';
   const bankQuery = () => {
@@ -280,7 +289,7 @@ async function loadPool(teacherId, moduleIds, { full = false, lessons = [], loos
   };
   const [bank, { data: tests }] = await Promise.all([
     everyRow(bankQuery),
-    admin.from('practice_tests').select('id, module_id, lesson_id, section_id')
+    extras ? { data: [] } : admin.from('practice_tests').select('id, module_id, lesson_id, section_id')
       .eq('teacher_id', teacherId).eq('is_active', true).in('module_id', moduleIds),
   ]);
   const testById = new Map((tests || []).map(t => [t.id, t]));

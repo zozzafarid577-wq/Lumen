@@ -257,7 +257,7 @@ describe('where there is anything to practise', () => {
     const res = await call({ action: 'available', course_id: COURSE });
 
     expect(res.statusCode).toBe(200);
-    expect(res.body).toEqual({ units: { [UNIT]: 2 } });
+    expect(res.body).toEqual({ units: { [UNIT]: 2 }, extra: { [UNIT]: 2 } });
   });
 
   it('counts only the questions students may practise', async () => {
@@ -304,7 +304,16 @@ describe('practising from the tests as well as the bank', () => {
   it('offers a course with an empty bank the questions on its open tests', async () => {
     withTests();
     const res = await call({ action: 'available', course_id: COURSE });
-    expect(res.body).toEqual({ units: { [UNIT]: 1 } });
+    // A test's questions count for Practice, but are not extras.
+    expect(res.body).toEqual({ units: { [UNIT]: 1 }, extra: {} });
+  });
+
+  it('Practise more (extras) serves the bank only, never a test question', async () => {
+    withTests();
+    const { body } = await call({ module_id: UNIT, extras: true });
+    expect(body.questions).toHaveLength(0);
+    const all = await call({ module_id: UNIT });
+    expect(all.body.questions.map(q => q.id)).toEqual(['t:tq-1']);
   });
 
   it('serves a test question without its answer, and marks it', async () => {
@@ -347,7 +356,7 @@ describe('a course with more than a thousand questions', () => {
       },
     });
     const res = await call({ action: 'available', course_id: COURSE });
-    expect(res.body).toEqual({ units: { [UNIT]: 1005 } });
+    expect(res.body).toEqual({ units: { [UNIT]: 1005 }, extra: { [UNIT]: 1005 } });
     expect(reads).toBe(2);
   });
 });
