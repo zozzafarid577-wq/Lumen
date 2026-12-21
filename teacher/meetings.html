@@ -893,9 +893,9 @@ async function saveLink() {
   if (isNaN(when)) return say('Choose the day.');
   const btn = document.getElementById('l-save'); btn.disabled = true;
   try {
-    await meetingsApi('/recordings', { method: 'POST', body: JSON.stringify({
+    await meetingsApi('/recordings', { method: 'POST', body: {
       title, link, starts_at: when.toISOString(), course_id: document.getElementById('l-course').value,
-      group_id: document.getElementById('l-group').value || null }) });
+      group_id: document.getElementById('l-group').value || null } });
     if (lesson) {
       const { error } = await sb.from('lessons').update({ video_url: link }).eq('id', lesson);
       if (error) showToast('Added to the calendar, but not to the lesson: ' + error.message, 'error');
