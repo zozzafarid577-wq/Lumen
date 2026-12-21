@@ -127,7 +127,7 @@ async function watchRec(id) {
     const v = document.getElementById('rec-video');
     // style.display, not hidden: both carry an inline display:block,
     // which outranks the hidden attribute.
-    v.style.display = 'block'; document.getElementById('rec-frame').style.display = 'none'; document.getElementById('rec-out').style.display = 'none';
+    v.style.display = 'block'; document.getElementById('rec-frame').style.display = 'none'; document.getElementById('rec-out-row').style.display = 'none';
     v.src = url;
     openModal('rec-modal');
     v.play().catch(() => {});
@@ -168,7 +168,9 @@ function playLink(url, title) {
   document.getElementById('rec-title').textContent = title;
   const v = document.getElementById('rec-video'), f = document.getElementById('rec-frame');
   v.style.display = 'none'; f.style.display = 'block'; f.src = src;
-  const out = document.getElementById('rec-out'); out.href = url; out.style.display = 'block';
+  const out = document.getElementById('rec-out'); out.href = url;
+  out.textContent = /drive\.google\.com/.test(url) ? 'Open in Google Drive' : /youtu/.test(url) ? 'Open on YouTube' : 'Open the link';
+  document.getElementById('rec-out-row').style.display = 'flex';
   openModal('rec-modal');
 }
 
@@ -213,7 +215,8 @@ async function load() {
     </div>
     <div class="modal-body" style="padding:0;background:#000"><video id="rec-video" controls playsinline preload="metadata" style="display:block;width:100%;max-height:75vh;background:#000"></video>
       <iframe id="rec-frame" allow="autoplay; fullscreen" allowfullscreen style="display:none;width:100%;aspect-ratio:16/9;max-height:75vh;border:0;background:#000"></iframe>
-      <a id="rec-out" target="_blank" rel="noopener" style="display:none;padding:10px 16px;background:var(--surface);font-size:.82rem;font-weight:600">Video not playing? Open the link</a></div>
+      <div id="rec-out-row" style="display:none;align-items:center;justify-content:flex-end;gap:12px;padding:12px 18px;background:var(--surface);font-size:.85rem;color:var(--muted)">
+        <span>Video not playing?</span><a id="rec-out" class="btn btn-outline btn-sm" target="_blank" rel="noopener">Open in Google Drive</a></div></div>
   </div>
 </div>
 </body>
