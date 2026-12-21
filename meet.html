@@ -254,6 +254,7 @@ const MIC_AUDIO = { echoCancellation: true, noiseSuppression: true, autoGainCont
 let screen = null;                 // { stream, transceiver } while sharing
 let pub = null;                    // { pc, sessionId, audio, video }
 let sub = null;                    // { pc, sessionId, byMid: Map(mid -> key), byKey: Map(key -> mid) }
+let micDenied = false, micAdding = false;   // a student's microphone, asked for on first use
 let ws = null, people = [], you = null, left = false, chatUnread = 0, sideOpen = false;
 // The class's rules (the teacher and co-hosts set them), and whether I am
 // a co-host. Co-hosts lead the class like a teacher, but cannot end it,
@@ -336,6 +337,18 @@ function lobby(title, sub, note) { $('l-title').textContent = title; $('l-sub').
     const at = new Date(meeting.starts_at).toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' });
     lobby(meeting.title, `This class starts ${at}. You can come in from 15 minutes before.`); return;
   }
+  // A teacher on the Lumen app before 1.7 (build 8): Android mutes her
+  // microphone and stops her camera the moment she goes to the app she
+  // is sharing, and she can only share the whole screen. Offering the
+  // update once was not enough (21 Dec: classes ran on 1.6 all morning),
+  // so the class does not start from the old app.
+  if (staff && appBuild() !== null && appBuild() < 8) {
+    lobby(meeting.title, 'Update the Lumen app to teach from this tablet.',
+      'The new app keeps your sound and camera on while you share, and lets you share one app instead of the whole screen. Tap Update, install the file, open Lumen again and start the class.');
+    const b = $('l-join'); b.hidden = false; b.textContent = 'Update the Lumen app';
+    b.onclick = () => { location.href = 'https://github.com/zozzafarid577-wq/Lumen/raw/main/download/lumen.apk'; };
+    return;
+  }
   // Teachers come in talking; students come in quiet and can turn on.
   // Teachers come in on camera and talking. Students come in quiet, with
   // a microphone only: no camera and no screen sharing in a class.
@@ -349,8 +362,15 @@ function lobby(title, sub, note) { $('l-title').textContent = title; $('l-sub').
   // blocked (or missing, or busy) camera still leaves the voice.
   stream = new MediaStream();
   let noMic = false, noCam = false;
-  try { stream.addTrack((await navigator.mediaDevices.getUserMedia({ audio: MIC_AUDIO })).getAudioTracks()[0]); }
-  catch (_) { noMic = true; micOn = false; }
+  // Students come in muted, so they are not asked for the microphone on
+  // the way in (that asked every single class on phones that allow it
+  // "this time" only). Where it is already allowed it is taken quietly;
+  // otherwise the browser asks the first time they turn it on.
+  const askNow = staff || micOn || await micAllowed();
+  if (askNow) {
+    try { stream.addTrack((await navigator.mediaDevices.getUserMedia({ audio: MIC_AUDIO })).getAudioTracks()[0]); }
+    catch (_) { noMic = true; micOn = false; }
+  }
   if (staff) {
     try { stream.addTrack((await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 20, max: 24 } } })).getVideoTracks()[0]); }
     catch (_) { noCam = true; camOn = false; }
@@ -393,11 +413,50 @@ function setBtn(el, on, onIcon, offIcon) { el.innerHTML = on ? onIcon : offIcon;
 function drawLobby() {
   setBtn($('l-mic'), micOn, ICON.micOn, ICON.micOff);
   setBtn($('l-cam'), camOn, ICON.camOn, ICON.camOff);
-  $('l-mic').disabled = !stream?.getAudioTracks().length;
+  $('l-mic').disabled = micDenied && !stream?.getAudioTracks().length;
   $('l-cam').disabled = !stream?.getVideoTracks().length;
   $('l-av').hidden = camOn && !!stream?.getVideoTracks().length;
 }
-function lobbyMic() { micOn = !micOn; applyLocal(); drawLobby(); }
+async function lobbyMic() {
+  if (!micOn && !stream?.getAudioTracks().length && !(await addMic())) { drawLobby(); return; }
+  micOn = !micOn; applyLocal(); drawLobby();
+}
+// Whether the browser will give the microphone without asking.
+async function micAllowed() {
+  try { return (await navigator.permissions.query({ name: 'microphone' })).state === 'granted'; }
+  catch (_) { return false; }
+}
+// The microphone, asked for when a student first turns it on. In the
+// class it is published straight away, the way a late camera is.
+async function addMic() {
+  if (stream?.getAudioTracks().length) return true;
+  let at;
+  try { at = (await navigator.mediaDevices.getUserMedia({ audio: MIC_AUDIO })).getAudioTracks()[0]; }
+  catch (_) {
+    micDenied = true;
+    callToast('Lumen could not use your microphone. Allow it for this site (the lock icon next to the address, or the Lumen app in your phone settings) and try again.');
+    return false;
+  }
+  if (!stream) stream = new MediaStream();
+  stream.addTrack(at); at.enabled = false;
+  if ($('l-video')) $('l-video').srcObject = stream;
+  if (!pub && !you) return true;           // still in the lobby: join() publishes it
+  try {
+    await sendPc();
+    pub.audio = pub.pc.addTransceiver(at, { direction: 'sendonly' });
+    await pub.pc.setLocalDescription(await pub.pc.createOffer());
+    await gathered(pub.pc);
+    const res = await api(`/${pub.sessionId}/tracks/new`, 'POST', {
+      sessionDescription: { type: 'offer', sdp: pub.pc.localDescription.sdp },
+      tracks: [{ location: 'local', mid: pub.audio.mid, trackName: 'mic' }] });
+    await pub.pc.setRemoteDescription(res.sessionDescription);
+    return true;
+  } catch (err) {
+    console.warn('late mic', err);
+    callToast('Your microphone could not connect. Turn it off and on again.');
+    return false;
+  }
+}
 function lobbyCam() { camOn = !camOn; applyLocal(); drawLobby(); }
 
 // ── Talking to the SFU (through our worker) ───────────────────────
@@ -1199,7 +1258,7 @@ function wbUp() {
 function drawBar() {
   setBtn($('b-mic'), micOn, ICON.micOn, ICON.micOff);
   setBtn($('b-cam'), camOn, ICON.camOn, ICON.camOff);
-  $('b-mic').disabled = !stream?.getAudioTracks().length || (!micOn && !lead() && !rules.unmute && !canTalk);
+  $('b-mic').disabled = micAdding || (micDenied && !stream?.getAudioTracks().length) || (!micOn && !lead() && !rules.unmute && !canTalk);
   $('b-mic').dataset.tip = $('b-mic').disabled && stream ? 'The teacher turns microphones on' : 'Microphone';
   $('b-cam').disabled = !stream?.getVideoTracks().length && !navigator.mediaDevices?.getUserMedia;
   $('b-screen').classList.toggle('on', !!screen);
@@ -1342,7 +1401,14 @@ function showReaction(m) {
 }
 
 // ── Buttons ───────────────────────────────────────────────────────
-function toggleMic() {
+async function toggleMic() {
+  if (!micOn && !stream?.getAudioTracks().length) {
+    if (micAdding) return;
+    micAdding = true; $('b-mic').disabled = true;
+    const ok = await addMic();
+    micAdding = false; drawBar();
+    if (!ok) return;
+  }
   micOn = !micOn; applyLocal(); drawBar(); draw(); sendState();
   if (micOn) checkMicFlow();
 }
