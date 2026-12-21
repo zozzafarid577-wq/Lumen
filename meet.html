@@ -250,7 +250,7 @@ async function callApi(path, { method = 'GET', body } = {}) {
 let me = null, meeting = null, staff = false;
 let stream = null;                 // this person's microphone + camera
 let micOn = false, camOn = false, hand = false;
-const MIC_AUDIO = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+const MIC_AUDIO = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
 let screen = null;                 // { stream, transceiver } while sharing
 let pub = null;                    // { pc, sessionId, audio, video }
 let sub = null;                    // { pc, sessionId, byMid: Map(mid -> key), byKey: Map(key -> mid) }
@@ -441,7 +441,9 @@ async function addMic() {
   stream.addTrack(at); at.enabled = false;
   if ($('l-video')) $('l-video').srcObject = stream;
   if (!pub && !you) return true;           // still in the lobby: join() publishes it
+  watchTrack(at);
   try {
+    await pubDo(async () => {
     await sendPc();
     pub.audio = pub.pc.addTransceiver(at, { direction: 'sendonly' });
     await pub.pc.setLocalDescription(await pub.pc.createOffer());
@@ -450,6 +452,8 @@ async function addMic() {
       sessionDescription: { type: 'offer', sdp: pub.pc.localDescription.sdp },
       tracks: [{ location: 'local', mid: pub.audio.mid, trackName: 'mic' }] });
     await pub.pc.setRemoteDescription(res.sessionDescription);
+    voiceFirst();
+    });
     return true;
   } catch (err) {
     console.warn('late mic', err);
@@ -483,6 +487,45 @@ async function getIce() {
 // The sending connection, made only when there is something to send (a
 // connection left with nothing on it is dropped by Cloudflare, the same
 // as a receiving one). If it breaks during the class it is made again.
+// Changes to what this person sends (a late mic or camera, a screen)
+// each do offer → Cloudflare → answer on the same connection. Two at once
+// (a mic tap while a screen share is starting) make Cloudflare refuse one
+// of them, so they wait their turn here.
+let pubQueue = Promise.resolve();
+function pubDo(fn) {
+  const run = pubQueue.then(fn, fn);
+  // A change that never answers must not hold up every later one.
+  pubQueue = Promise.race([run.catch(() => {}), new Promise(r => setTimeout(r, 25000))]);
+  return run;
+}
+
+// Voice before pictures. On a weak 4G line the teacher's camera must not
+// crowd out her voice: sound goes first on the network, the camera is
+// capped at a phone-sized picture, and a screen keeps its sharpness by
+// dropping frames instead.
+async function voiceFirst() {
+  const set = async (sender, f) => {
+    if (!sender?.track) return;
+    try { const ps = sender.getParameters(); if (!ps.encodings?.length) ps.encodings = [{}]; ps.encodings.forEach(f); await sender.setParameters(ps); } catch (_) {}
+  };
+  await set(pub?.audio?.sender, e => { e.priority = 'high'; e.networkPriority = 'high'; });
+  await set(pub?.video?.sender, e => { e.maxBitrate = 300_000; e.maxFramerate = 20; e.priority = 'low'; e.networkPriority = 'low'; });
+}
+
+// A microphone or camera can be taken away mid-class: a phone call,
+// WhatsApp, Bluetooth headphones going off. Say so, and for the mic try
+// to get it back as soon as it is free again.
+function watchTrack(t) {
+  if (!t || t._watched) return;
+  t._watched = true;
+  if (t.kind === 'audio') {
+    t.addEventListener('ended', () => { if (!left && micOn) { callToast('Your microphone stopped. Getting it back…'); checkMicFlow(); } });
+    t.addEventListener('mute', () => { if (!left && micOn) callToast('Another app is using your microphone, so nobody can hear you. Close it (a call, WhatsApp) and you will be heard again.'); });
+    t.addEventListener('unmute', () => { if (!left && micOn) callToast('Your microphone is back.'); });
+  } else {
+    t.addEventListener('ended', () => { if (!left && camOn) callToast('Your camera stopped. Turn it off and on again to bring it back.'); });
+  }
+}
 async function sendPc() {
   if (pub) return pub;
   const p = await newPc();
@@ -518,6 +561,8 @@ async function publish() {
   });
   await pub.pc.setRemoteDescription(res.sessionDescription);
   applyLocal();
+  voiceFirst();
+  stream?.getTracks().forEach(watchTrack);
 }
 
 // Where screen sharing comes from: the browser (computers), or the Lumen
@@ -600,6 +645,8 @@ function callAudio(how) {
 }
 
 async function shareScreen(on) {
+  // Asking which window to share stays outside the queue (it can take as
+  // long as the teacher likes); sending it waits its turn.
   if (on) {
     const s = shareMode() === 'app' ? await appScreenStream()
       // One window or one tab, never the whole screen: Chrome and Edge
@@ -611,8 +658,13 @@ async function shareScreen(on) {
           video: { frameRate: { ideal: 10, max: 15 }, displaySurface: 'window' },
           audio: false, monitorTypeSurfaces: 'exclude', selfBrowserSurface: 'exclude',
           surfaceSwitching: 'include', preferCurrentTab: false });
+    // Text and slides stay sharp: fewer frames rather than a blurred page.
+    const st = s.getVideoTracks()[0];
+    try { st.contentHint = 'detail'; } catch (_) {}
+    try { await pubDo(async () => {
     await sendPc();
-    const tr = pub.pc.addTransceiver(s.getVideoTracks()[0], { direction: 'sendonly' });
+    const tr = pub.pc.addTransceiver(st, { direction: 'sendonly',
+      sendEncodings: [{ maxBitrate: 600_000, maxFramerate: 15 }] });
     const name = 'screen-' + Date.now().toString(36);
     await pub.pc.setLocalDescription(await pub.pc.createOffer());
     await gathered(pub.pc);
@@ -622,8 +674,12 @@ async function shareScreen(on) {
     });
     await pub.pc.setRemoteDescription(res.sessionDescription);
     screen = { stream: s, transceiver: tr, name };
-    s.getVideoTracks()[0].onended = () => toggleScreen(false);
+    try { const ps = tr.sender.getParameters(); ps.degradationPreference = 'maintain-resolution'; await tr.sender.setParameters(ps); } catch (_) {}
+    }); } catch (err) { s.stopApp?.(); s.getTracks().forEach(t => t.stop()); throw err; }
+    st.onended = () => toggleScreen(false);
   } else if (screen) {
+    await pubDo(async () => {
+    if (!screen) return;
     const tr = screen.transceiver;
     screen.stream.stopApp?.();
     screen.stream.getTracks().forEach(t => t.stop());
@@ -635,6 +691,7 @@ async function shareScreen(on) {
         sessionDescription: { type: 'offer', sdp: pub.pc.localDescription.sdp }, tracks: [{ mid: tr.mid }], force: false });
       if (res.sessionDescription) await pub.pc.setRemoteDescription(res.sessionDescription);
     } catch (err) { console.warn('screen close', err); }
+    });
   }
 }
 
@@ -758,6 +815,7 @@ async function join() {
   $('b-rec').hidden = !staff || !window.MediaRecorder;
   drawBar(); draw(); drawChatBox();
   watchTalking();
+  stayAwake();
 }
 
 function myState() {
@@ -812,6 +870,51 @@ async function diag() {
     body: JSON.stringify(body) }).catch(() => {});
 }
 setInterval(diag, 8000);
+
+// The teacher's voice can stop arriving while the connection still says
+// "connected" (a track Cloudflare stopped forwarding, a stalled phone).
+// Every 5 s: if a teacher's microphone is on and nothing has come from it
+// for 12 s, make the receiving connection again (at most every 30 s).
+const heard = new Map();
+let lastMend = 0;
+setInterval(async () => {
+  if (left || !sub || document.hidden) return;
+  let stats; try { stats = await sub.pc.getStats(); } catch (_) { return; }
+  const bytes = new Map();
+  stats.forEach(r => { if (r.type === 'inbound-rtp' && r.kind === 'audio') bytes.set(r.mid, r.bytesReceived || 0); });
+  const now = Date.now();
+  for (const p of others()) {
+    if (!leads(p) || !p.mic || !p.tracks?.mic) { heard.delete(p.sessionId); continue; }
+    const mid = sub.byKey.get(`${p.sessionId}/${p.tracks.mic}`);
+    if (mid == null) continue;
+    const n = bytes.get(mid) || 0, was = heard.get(p.sessionId);
+    if (!was || n > was.n) { heard.set(p.sessionId, { n, at: now }); continue; }
+    if (now - was.at > 12000 && now - lastMend > 30000) {
+      lastMend = now; heard.clear();
+      console.warn('teacher sound stalled; reconnecting');
+      dropSub('stall'); syncSubs(); draw();
+      return;
+    }
+  }
+}, 5000);
+
+// Keep the phone's screen on during a class (a sleeping phone pauses
+// the class), and when the page comes back from the background make sure
+// the sound plays and every connection is still there.
+let wakeLock = null;
+async function stayAwake() {
+  if (left || document.hidden || wakeLock || !navigator.wakeLock) return;
+  try { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } catch (_) {}
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || left || !you) return;
+  stayAwake();
+  for (const a of $('audios').children) if (a.paused) playOr(a);
+  if (ws?.readyState !== 1) { clearTimeout(netTimer); netTimer = 0; reconnect(); }
+  if (pub && ['failed', 'closed', 'disconnected'].includes(pub.pc.connectionState)) republish();
+  if (sub && ['failed', 'closed', 'disconnected'].includes(sub.pc.connectionState)) { dropSub('back'); syncSubs(); }
+  else syncSubs();
+});
 
 async function openRoom() {
   const token = guestToken || (await ensureFreshSession())?.access_token;
@@ -1375,6 +1478,8 @@ async function addCamera() {
     const vt = cam.getVideoTracks()[0];
     if (!stream) stream = new MediaStream();
     stream.addTrack(vt);
+    watchTrack(vt);
+    await pubDo(async () => {
     await sendPc();
     pub.video = pub.pc.addTransceiver(vt, { direction: 'sendonly' });
     await pub.pc.setLocalDescription(await pub.pc.createOffer());
@@ -1383,6 +1488,8 @@ async function addCamera() {
       sessionDescription: { type: 'offer', sdp: pub.pc.localDescription.sdp },
       tracks: [{ location: 'local', mid: pub.video.mid, trackName: 'cam' }] });
     await pub.pc.setRemoteDescription(res.sessionDescription);
+    voiceFirst();
+    });
     camOn = false; applyLocal();
   } catch (_) { callToast('Lumen could not use your camera. Allow it for this site (or the Lumen app) and try again.'); }
 }
@@ -1456,6 +1563,7 @@ async function checkMicFlow() {
     const s = await navigator.mediaDevices.getUserMedia({ audio: MIC_AUDIO });
     stream.getAudioTracks().forEach(t => { t.stop(); stream.removeTrack(t); });
     stream.addTrack(s.getAudioTracks()[0]);
+    watchTrack(s.getAudioTracks()[0]);
     applyLocal();
   } catch (err) { console.warn('mic again', err); }
   if (mine !== micCheck || !micOn) return;
