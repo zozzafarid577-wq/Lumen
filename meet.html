@@ -110,12 +110,18 @@
   .wb-pages { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: 4px; align-items: center;
     background: rgba(21,14,46,.88); padding: 5px 8px; border-radius: 999px; z-index: 2; }
   .wb-pages[hidden] { display: none; }
-  .chat-float { position: fixed; left: 14px; bottom: 92px; z-index: 6; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; max-width: min(360px, calc(100vw - 28px)); pointer-events: none; }
-  .cf-msg { pointer-events: auto; text-align: left; border: 0; cursor: pointer; font: inherit; font-size: .86rem; line-height: 1.35; color: #fff;
-    background: rgba(21,14,46,.88); padding: 8px 12px; border-radius: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.35); animation: cf-in .25s ease-out; transition: opacity .4s, transform .4s; }
-  .cf-msg b { color: #C9B5FF; font-weight: 700; }
-  .cf-msg.out { opacity: 0; transform: translateY(-8px); }
-  @keyframes cf-in { from { opacity: 0; transform: translateY(10px); } }
+  .chat-float { position: fixed; right: 14px; top: 56px; z-index: 6; display: flex; flex-direction: column; gap: 8px; width: min(300px, calc(100vw - 28px)); pointer-events: none; }
+  .cf-msg { pointer-events: auto; display: flex; gap: 10px; align-items: flex-start; cursor: pointer; font-size: .86rem; line-height: 1.35; color: #1B1240;
+    background: #fff; padding: 10px 30px 10px 10px; border-radius: 14px; border-left: 4px solid #7B3FE4; box-shadow: 0 8px 24px rgba(0,0,0,.4);
+    position: relative; animation: cf-in .3s ease-out; transition: opacity .3s, transform .3s; }
+  .cf-msg.staff { border-left-color: #FFB020; }
+  .cf-av { flex: 0 0 32px; height: 32px; border-radius: 50%; background: #7B3FE4; color: #fff; font-weight: 700; font-size: .78rem; display: grid; place-items: center; }
+  .cf-msg.staff .cf-av { background: #FFB020; color: #1B1240; }
+  .cf-body { min-width: 0; overflow-wrap: anywhere; }
+  .cf-body b { display: block; font-size: .78rem; color: #6B5FA0; margin-bottom: 2px; }
+  .cf-x { position: absolute; right: 6px; top: 4px; border: 0; background: none; color: #8A80B0; font-size: 1.1rem; cursor: pointer; padding: 2px 6px; }
+  .cf-msg.out { opacity: 0; transform: translateX(24px); }
+  @keyframes cf-in { from { opacity: 0; transform: translateX(40px); } }
   .wb-pages .wb-b[disabled] { opacity: .35; cursor: default; }
   .wb-pages .wb-b { padding: 4px 8px; }
   .wb-zl { min-width: 46px; text-align: center; }
@@ -1770,7 +1776,8 @@ function sideTab(which) {
   $('side-people').hidden = which !== 'people'; $('side-chat').hidden = which !== 'chat'; $('chat-form').hidden = which !== 'chat';
   if (which === 'chat') { chatUnread = 0; $('unread').hidden = true; $('chat-text').focus(); }
 }
-function sendChat(e) { e.preventDefault(); const t = $('chat-text').value.trim(); if (t) send({ type: 'chat', text: t }); $('chat-text').value = ''; }
+let mySent = '';
+function sendChat(e) { e.preventDefault(); const t = $('chat-text').value.trim(); if (t) { mySent = t.slice(0, 500); send({ type: 'chat', text: t }); } $('chat-text').value = ''; }
 function addChat(m) {
   const box = $('side-chat');
   const d = document.createElement('div'); d.className = 'msg';
@@ -1778,18 +1785,23 @@ function addChat(m) {
   box.appendChild(d); box.scrollTop = box.scrollHeight;
   if (!sideOpen || box.hidden) { chatUnread++; $('unread').textContent = chatUnread; $('unread').hidden = false; floatChat(m); }
 }
-// With the chat closed, new messages float up over the class for a few
-// seconds, like comments on a live stream (at most 4 at a time). A tap
-// opens the chat.
+// With the chat closed, each new message slides in as a tile on the
+// right for 10 s, so nobody has to open the chat to read it (at most 4
+// at a time; the newest at the bottom). A tap on a tile opens the chat;
+// the × puts it away.
 function floatChat(m) {
+  if (m.from === me?.name && m.text === mySent) { mySent = ''; return; }    // your own message
   let box = $('chat-float');
   if (!box) { box = document.createElement('div'); box.id = 'chat-float'; box.className = 'chat-float'; $('call').appendChild(box); }
-  const d = document.createElement('button'); d.className = 'cf-msg';
-  d.innerHTML = `<b>${escHtml(m.from)}${tagOf(m)}</b> ${escHtml(m.text.length > 160 ? m.text.slice(0, 160) + '…' : m.text)}`;
-  d.onclick = () => { if (!sideOpen) toggleSide(); sideTab('chat'); box.innerHTML = ''; };
+  const d = document.createElement('div'); d.className = 'cf-msg' + (isStaffRole(m.role) ? ' staff' : '');
+  const ini = String(m.from || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  d.innerHTML = `<span class="cf-av">${escHtml(ini)}</span><div class="cf-body"><b>${escHtml(m.from)}${tagOf(m)}</b>`
+    + `<div>${escHtml(m.text.length > 220 ? m.text.slice(0, 220) + '…' : m.text)}</div></div><button class="cf-x" aria-label="Hide">×</button>`;
+  const go = () => { d.classList.add('out'); setTimeout(() => d.remove(), 300); };
+  d.onclick = (e) => { if (e.target.closest('.cf-x')) return go(); if (!sideOpen) toggleSide(); sideTab('chat'); box.innerHTML = ''; };
   box.appendChild(d);
   while (box.children.length > 4) box.firstChild.remove();
-  setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 400); }, 7000);
+  setTimeout(go, 10000);
 }
 function callToast(text) {
   const t = document.createElement('div');
