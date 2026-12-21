@@ -359,4 +359,26 @@ describe('a course with more than a thousand questions', () => {
     expect(res.body).toEqual({ units: { [UNIT]: 1005 }, extra: { [UNIT]: 1005 } });
     expect(reads).toBe(2);
   });
+
+  it('Practise more set 2 is always the same 25 extras, in the same order', async () => {
+    world();
+    const rows = Array.from({ length: 60 }, (_, i) => ({
+      id: `q-${String(59 - i).padStart(2, '0')}`, module_id: UNIT, question_text: `Q${i}`,
+      options: [{ text: 'a', correct: true }, { text: 'b' }],
+    }));
+    configureSupabaseMock({
+      results: {
+        'question_bank.select': { data: rows, error: null },
+        'practice_tests.select': { data: [], error: null },
+      },
+    });
+    const left = await call({ action: 'left', module_id: UNIT, extras: true });
+    expect(left.body.sets).toBe(3);
+    const a = await call({ module_id: UNIT, extras: true, set: 2 });
+    const b = await call({ module_id: UNIT, extras: true, set: 2 });
+    const want = Array.from({ length: 25 }, (_, i) => `q-${String(25 + i).padStart(2, '0')}`);
+    expect(a.body.questions.map(q => q.id)).toEqual(want);
+    expect(b.body.questions.map(q => q.id)).toEqual(want);
+    expect(JSON.stringify(a.body)).not.toMatch(/correct/);
+  });
 });

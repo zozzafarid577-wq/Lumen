@@ -183,6 +183,7 @@ let menuData = null;
   if (params.get('unit')) {
     pick.unit = { id: params.get('unit') };
     if (params.get('lesson')) pick.lessons = [params.get('lesson')];
+    if (pick.extras) { await drawMore(); return; }
     await start();
     return;
   }
@@ -208,6 +209,62 @@ async function openChooser() {
     return;
   }
   pickUnit(units);
+}
+
+// Back to where this student started: the unit's Practise more screen,
+// or the unit chooser.
+function home() { return pick.extras ? drawMore() : openChooser(); }
+
+// ── Practise more: a unit's extra questions, not homework ─────────
+// Two ways in: the ready-made sets (25 each, always the same questions,
+// so a teacher can say "do Set 2"), or a round of their own making.
+async function drawMore() {
+  pick.set = null;
+  document.getElementById('dots').innerHTML = '';
+  document.getElementById('head').textContent = '';
+  stage('<div class="skel" style="height:220px"></div>');
+  let info;
+  try { info = await apiPost('/api/practice', { action: 'left', ...selection() }); }
+  catch (err) {
+    stage(`<div class="card"><div class="card-body">${emptyState('Practice is not available', err.message,
+      '<a href="/portal/courses.html" class="btn btn-primary btn-sm">Back to my course</a>')}</div></div>`);
+    return;
+  }
+  pick.unit = { ...pick.unit, ...(info.unit || {}) };
+  window.__moreInfo = info;
+  if (!info.total) {
+    stage(`<div class="card"><div class="card-body">${emptyState('No extra questions here yet',
+      'This unit has only its practice tests for now. They are on your course page.',
+      '<a href="/portal/courses.html" class="btn btn-primary btn-sm">Back to my course</a>')}</div></div>`);
+    return;
+  }
+  const sets = Array.from({ length: info.sets || 0 }, (_, i) => ({
+    n: i + 1, count: Math.min(25, info.total - i * 25),
+  }));
+  stage(`
+    <div class="pick-h">${escHtml(pick.unit.title || 'Practise more')}</div>
+    <div class="pick-sub">${plural(info.total, 'extra question')} · not homework, nothing here is marked</div>
+    <div class="tiles enter">
+      <button class="tile c0" onclick="drawReady(${info.total})">
+        <span class="blob"></span>
+        <div class="big">＋</div>
+        <div class="name">Make your own quiz</div>
+        <div class="meta">Choose how many · new questions first</div>
+      </button>
+      ${sets.map((s, i) => `
+      <button class="tile c${(i + 1) % 6}" style="animation-delay:${(i + 1) * 50}ms" onclick="startSet(${s.n}, ${s.count})">
+        <span class="blob"></span>
+        <div class="big">${s.n}</div>
+        <div class="name">Practice set ${s.n}</div>
+        <div class="meta">${plural(s.count, 'question')}</div>
+      </button>`).join('')}
+    </div>`);
+}
+
+function startSet(n, count) {
+  pick.set = n;
+  pick.count = count;
+  start();
 }
 
 function stage(html) { document.getElementById('stage').innerHTML = html; }
@@ -358,7 +415,7 @@ async function drawReady(available) {
         <div class="count-pills">${sizes.map((n, i) => `<button class="${n === pick.count ? 'on' : ''}" onclick="pick.count=${n};this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">${label(n)}</button>`).join('')}</div>
       </div>
       <button class="btn btn-primary btn-lg" onclick="start()">Start practising</button>
-      <div style="margin-top:14px"><button class="linkish" onclick="openChooser()">Start over</button></div>
+      <div style="margin-top:14px"><button class="linkish" onclick="home()">Start over</button></div>
     </div></div>`);
 }
 
@@ -371,7 +428,7 @@ function drawAllDone(total) {
       <div class="pick-sub">Well done! Choose another unit or lesson, or go through these again from the start.</div>
       <div class="row" style="justify-content:center;margin-top:18px">
         <button class="btn btn-primary btn-sm" onclick="start({ reset: true })">Start them again</button>
-        ${menuData ? '<button class="btn btn-outline btn-sm" onclick="openChooser()">Choose something else</button>' : ''}
+        ${menuData || pick.extras ? '<button class="btn btn-outline btn-sm" onclick="home()">Choose something else</button>' : ''}
       </div>
     </div></div>`);
 }
@@ -388,12 +445,13 @@ async function start({ reset = false } = {}) {
       lesson_ids: pick.lessons,
       section_ids: pick.sections,
       extras: pick.extras,
+      set: pick.set || undefined,
       count: pick.count,
       reset,
     });
   } catch (err) {
     stage(`<div class="card"><div class="card-body">${emptyState('Practice is not available', err.message,
-      '<button class="btn btn-primary btn-sm" onclick="openChooser()">Choose again</button>')}</div></div>`);
+      '<button class="btn btn-primary btn-sm" onclick="home()">Choose again</button>')}</div></div>`);
     return;
   }
 
@@ -406,7 +464,7 @@ async function start({ reset = false } = {}) {
   if (!questions.length) {
     stage(`<div class="card"><div class="card-body">${emptyState('No practice questions here yet',
       'Try another lesson or section.',
-      '<button class="btn btn-primary btn-sm" onclick="openChooser()">Choose again</button>')}</div></div>`);
+      '<button class="btn btn-primary btn-sm" onclick="home()">Choose again</button>')}</div></div>`);
     return;
   }
 
@@ -583,7 +641,7 @@ function finish() {
       <p class="small muted" style="margin-top:6px">Practice is never marked — this is just for you. Next time you will get new questions.</p>
       <div class="row" style="justify-content:center;margin-top:22px">
         <button class="btn btn-primary btn-sm" onclick="start()">Practise again</button>
-        ${pick.unit && menuData ? '<button class="btn btn-outline btn-sm" onclick="openChooser()">Choose something else</button>' : ''}
+        ${pick.unit && (menuData || pick.extras) ? '<button class="btn btn-outline btn-sm" onclick="home()">Choose something else</button>' : ''}
       </div>
     </div></div>`);
 }

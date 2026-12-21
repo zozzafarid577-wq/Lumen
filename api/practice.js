@@ -26,6 +26,8 @@ import { handler, HttpError, authenticate, requireRoles } from './_lib/auth.js';
 
 // "All of them" is allowed, up to this many in one round.
 const MAX_QUESTIONS = 300;
+// Questions in one ready-made Practise more set.
+const SET_SIZE = 25;
 
 export default handler(async (req, res) => {
   const { profile } = await authenticate(req);
@@ -174,9 +176,16 @@ async function poolFor(profile, body) {
 
 // How many of that choice the student has not answered yet.
 async function left(req, res, profile, body) {
-  const { pool } = await poolFor(profile, body);
+  const { unit, pool } = await poolFor(profile, body);
   const seen = await seenKeys(profile);
-  return res.status(200).json({ total: pool.length, left: seen ? pool.filter(r => !seen.has(r.id)).length : pool.length });
+  return res.status(200).json({
+    unit: { id: unit.id, title: unit.title },
+    total: pool.length,
+    left: seen ? pool.filter(r => !seen.has(r.id)).length : pool.length,
+    // Practise more is offered as ready-made sets as well as a round of
+    // the student's own making: how many sets the extras make.
+    sets: body.extras === true ? Math.ceil(pool.length / SET_SIZE) : 0,
+  });
 }
 
 async function serve(req, res, profile, body) {
@@ -189,7 +198,13 @@ async function serve(req, res, profile, body) {
   // v20 nothing is remembered and every round draws from everything.
   const seen = await seenKeys(profile);
   const fresh = seen ? pool.filter(r => !seen.has(r.id)) : pool;
-  const rows = shuffle(fresh).slice(0, clampCount(body.count));
+  // A ready-made set of the extras: always the same questions in the same
+  // order (by id, which does not change), answered before or not, so
+  // "Set 2" is a fixed thing a teacher can point to.
+  const set = body.extras === true && Number.isInteger(body.set) && body.set >= 1 ? body.set : 0;
+  const rows = set
+    ? [...pool].sort((a, b) => String(a.id).localeCompare(String(b.id))).slice((set - 1) * SET_SIZE, set * SET_SIZE)
+    : shuffle(fresh).slice(0, clampCount(body.count));
 
   return res.status(200).json({
     unit: { id: unit.id, title: unit.title },
