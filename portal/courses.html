@@ -714,6 +714,7 @@ function drawUnits(host, visible, byUnit, byLesson) {
                   ...lessons.flatMap(l => (byLesson.get(l.id) || []).map(t => ({ t, section: l.title, many: (byLesson.get(l.id) || []).length > 1 }))),
                   ...unitTests.map(t => ({ t, section: 'Whole unit', many: true })),
                 ])
+              + (testCount ? practiceMore(u) : '')
               + videoShelf(videos)
               + materialGrid(mats)
             : '<div class="locked-card">Nothing in this unit yet.</div>')
@@ -865,6 +866,20 @@ function testCard(t, section, many) {
     <div class="tc-meta">${escHtml(meta)}</div>
     ${status}
     ${action}
+  </div>`;
+}
+
+// The unit's tests are the homework; this is the rest of its questions,
+// one at a time, as many as a student wants, with nothing to hand in.
+function practiceMore(u) {
+  const q = new URLSearchParams({ unit: u.id });
+  if (u.course_id) q.set('course', u.course_id);
+  return `<div class="list-row slim" title="Extra questions on this unit. Not homework: practise as many as you like.">
+    <div style="flex:1;min-width:0">
+      <div class="lr-title">Practise more</div>
+      <div class="small muted">Extra questions, one at a time · not homework</div>
+    </div>
+    <a href="/portal/practice.html?${q}" class="row-btn again">Start</a>
   </div>`;
 }
 
