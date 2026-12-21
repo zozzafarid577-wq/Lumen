@@ -357,14 +357,12 @@ html[data-theme="dark"] .on-dark { display: block; }
 .b-red    { background: #FCEDEF; color: var(--danger); }
 .b-yellow { background: #FBF1E3; color: var(--warning); }
 .b-gray   { background: #F1EEF1; color: var(--muted); }
-/* Homework or not: a paper the teacher set, against extra practice a
-   student may do or leave. */
-.b-hw     { background: var(--primary-soft); color: var(--primary); }
-.b-opt    { background: transparent; color: var(--muted); border: 1px dashed var(--border); }
-.paper-sub { padding: 10px 20px 5px; font-size: .68rem; font-weight: 700; text-transform: uppercase;
-             letter-spacing: .1em; color: var(--muted); border-top: 1px solid var(--border); background: var(--bg); }
-.paper-sub:first-child { border-top: 0; }
-.paper-sub span { text-transform: none; letter-spacing: 0; font-weight: 500; }
+/* Homework or not, on the Mock tests / FRQs pages: one heading per part
+   of a unit, not a pill on every row. */
+.paper-sub { display: flex; align-items: baseline; gap: 8px; padding: 12px 20px 4px; font-size: .66rem;
+             font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+.paper-sub.extra { margin-top: 6px; border-top: 1px solid var(--border); padding-top: 14px; }
+.paper-sub span { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: .74rem; }
 
 /* A name in a table that opens the thing it names. It has to be a real
    button for the keyboard, but it should read as the name it is. */

@@ -91,12 +91,12 @@ function groupRows(tests, best, due) {
   const extra = tests.filter(isExtraPaper);
   if (!hw.length || !extra.length) return tests.map(t => paperCard(t, best.get(t.id), due.get(t.id))).join('');
   return `<div class="paper-sub">Homework</div>`
-    + hw.map(t => paperCard(t, best.get(t.id), due.get(t.id), 'hw')).join('')
-    + `<div class="paper-sub">Extra practice <span>· optional, not homework</span></div>`
-    + extra.map(t => paperCard(t, best.get(t.id), due.get(t.id), 'extra')).join('');
+    + hw.map(t => paperCard(t, best.get(t.id), due.get(t.id))).join('')
+    + `<div class="paper-sub extra">Extra practice <span>Optional · not homework</span></div>`
+    + extra.map(t => paperCard(t, best.get(t.id), due.get(t.id))).join('');
 }
 
-function paperCard(t, best, dueAt, role) {
+function paperCard(t, best, dueAt) {
   const w = testWindow(t, new Date());
   const late = dueAt && new Date(dueAt) < new Date();
   const meta = [
@@ -113,7 +113,6 @@ function paperCard(t, best, dueAt, role) {
     <div style="flex:1;min-width:0">
       <div class="lr-title">${escHtml(t.title)}</div>
     </div>
-    ${role === 'hw' ? '<span class="badge b-hw">Homework</span>' : role === 'extra' ? '<span class="badge b-opt">Optional</span>' : ''}
     ${best ? `<span class="badge ${best.passed ? 'b-green' : 'b-red'}">${mark(best)}</span>` : late ? '<span class="badge b-red">Late</span>' : ''}
     ${action}
   </div>`;

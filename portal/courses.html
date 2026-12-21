@@ -211,8 +211,27 @@
   .unit-bar span { display: block; height: 100%; background: var(--primary); transition: width .7s cubic-bezier(.4,0,.2,1); }
   .locked-card { padding: 26px 20px; text-align: center; color: var(--muted); font-size: .84rem; }
   .locked-card .lock-big { display: block; width: 22px; height: 22px; margin: 0 auto 9px; opacity: .55; }
+  /* Homework and extra practice, told apart once — a heading over the
+     tests and a row of its own for the extras — not a pill on every row. */
   .hw-tag { display: none; }
-  .has-extra .hw-tag { display: inline-flex; }
+  .has-extra .hw-tag { display: block; }
+  .sec-h { padding: 12px 20px 4px; font-size: .66rem; font-weight: 700; letter-spacing: .1em;
+           text-transform: uppercase; color: var(--muted); }
+  .more-row { display: flex; align-items: center; gap: 12px; margin: 8px 14px 10px; padding: 11px 14px;
+              border-radius: 10px; text-decoration: none; color: inherit;
+              background: color-mix(in srgb, var(--primary) 6%, transparent);
+              border: 1px solid color-mix(in srgb, var(--primary) 16%, transparent);
+              transition: background .15s, border-color .15s; }
+  .more-row:hover { background: color-mix(in srgb, var(--primary) 10%, transparent);
+                    border-color: color-mix(in srgb, var(--primary) 28%, transparent); }
+  .more-ic { width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0; display: flex; align-items: center;
+             justify-content: center; background: var(--primary); color: #fff; }
+  .more-ic svg { width: 15px; height: 15px; }
+  .more-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .more-t { font-weight: 700; font-size: .86rem; }
+  .more-s { font-size: .74rem; color: var(--muted); }
+  .more-go { display: inline-flex; align-items: center; gap: 2px; font-size: .8rem; font-weight: 700; color: var(--primary); }
+  .more-go svg { width: 15px; height: 15px; }
   .unit-tests { padding: 11px 20px 5px; font-size: .68rem; font-weight: 700; text-transform: uppercase;
                 letter-spacing: .1em; color: var(--muted); border-top: 1px solid var(--border); background: var(--bg); }
 
@@ -642,6 +661,7 @@ function embedUrl(raw) {
 }
 
 const ICONS = {
+  bolt:     '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
   book:     '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
   tick:     '<polyline points="20 6 9 17 4 12"/>',
   paper:    '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/>',
@@ -713,7 +733,7 @@ function drawUnits(host, visible, byUnit, byLesson) {
       ${open
         ? (testCount || mats.length || videos.length
             // The practice tests first, then the PDFs and recordings.
-            ? practiceBlock([
+            ? (testCount ? '<div class="sec-h hw-tag">Homework</div>' : '') + practiceBlock([
                   ...lessons.flatMap(l => (byLesson.get(l.id) || []).map(t => ({ t, section: l.title, many: (byLesson.get(l.id) || []).length > 1 }))),
                   ...unitTests.map(t => ({ t, section: 'Whole unit', many: true })),
                 ])
@@ -879,8 +899,11 @@ async function showPractiseMore(courseId) {
   let extra = {};
   try { ({ extra = {} } = await apiPost('/api/practice', { action: 'available', course_id: courseId })); } catch (_) { return; }
   document.querySelectorAll('[data-more-unit]').forEach(el => {
-    const on = !!extra[el.dataset.moreUnit];
+    const n = extra[el.dataset.moreUnit] || 0;
+    const on = n > 0;
     el.style.display = on ? '' : 'none';
+    const c = el.querySelector('[data-more-count]');
+    if (c) c.textContent = `${n} extra question${n === 1 ? '' : 's'} · `;
     // Where there is extra practice, the unit's tests say they are the
     // homework, so the two cannot be mistaken for each other.
     el.closest('details.unit')?.classList.toggle('has-extra', on);
@@ -891,14 +914,14 @@ function practiceMore(u) {
   const q = new URLSearchParams({ unit: u.id, more: '1' });
   if (u.course_id) q.set('course', u.course_id);
   // Hidden until the server says this unit has extra questions.
-  return `<div class="list-row slim" data-more-unit="${u.id}" style="display:none" title="Extra questions on this unit. Not homework: practise as many as you like.">
-    <div style="flex:1;min-width:0">
-      <div class="lr-title">Practise more</div>
-      <div class="small muted">Extra questions · practice sets or your own quiz</div>
-    </div>
-    <span class="badge b-opt">Optional · not homework</span>
-    <a href="/portal/practice.html?${q}" class="row-btn again">Start</a>
-  </div>`;
+  return `<a class="more-row" data-more-unit="${u.id}" style="display:none" href="/portal/practice.html?${q}">
+    <span class="more-ic">${icon(ICONS.bolt)}</span>
+    <span class="more-txt">
+      <span class="more-t">Practise more</span>
+      <span class="more-s"><span data-more-count></span>Optional · not homework</span>
+    </span>
+    <span class="more-go">Start ${icon('<polyline points="9 6 15 12 9 18"/>')}</span>
+  </a>`;
 }
 
 function testRow(t, under, label, sub) {
@@ -926,7 +949,6 @@ function testRow(t, under, label, sub) {
     <div style="flex:1;min-width:0">
       <div class="lr-title">${escHtml(label || t.title)}</div>
     </div>
-    <span class="badge b-hw hw-tag">Homework</span>
     ${best ? `<span class="badge ${best.passed ? 'b-green' : 'b-red'}">${mark(best)}</span>`
       : late ? '<span class="badge b-red">Late</span>' : ''}
     ${action}
