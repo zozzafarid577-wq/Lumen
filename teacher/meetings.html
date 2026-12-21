@@ -455,9 +455,14 @@ async function save() {
 let quickBusy = false;
 async function quickStart() {
   if (quickBusy) return;
+  // The list may be from before a class was ended (the page brought back
+  // with the browser's Back button): check it again first.
+  try { await load(); } catch (_) {}
   const now = Date.now();
-  const soon = (meetings || []).filter(m => !m.on_zoom && (m.live || m.open
-    || Math.abs(new Date(m.starts_at).getTime() - now) <= 60 * 60000))
+  // A class still to happen near now, or one that is live. Never a class
+  // that has ended: "Start now" after ending one starts a new one.
+  const soon = (meetings || []).filter(m => !m.on_zoom && !m.ended_at
+    && (m.live || (m.kind !== 'instant' && !m.started_at && Math.abs(new Date(m.starts_at).getTime() - now) <= 60 * 60000)))
     .sort((a, b) => (b.live - a.live) || Math.abs(new Date(a.starts_at) - now) - Math.abs(new Date(b.starts_at) - now))[0];
   if (soon) { location.href = '/meet.html?id=' + encodeURIComponent(soon.id); return; }
 
@@ -977,6 +982,8 @@ function calPick(k) {
     + `<button class="btn btn-outline btn-xs" style="margin-top:10px" onclick="openLink('${k}')">+ Add a recording on this day</button>`;
 }
 
+// Coming back to this page with Back after a class: show it as it is now.
+window.addEventListener('pageshow', e => { if (e.persisted) load(); });
 async function load() {
   loadRecs();
   try { meetings = (await meetingsApi('/meetings')).meetings || []; }
