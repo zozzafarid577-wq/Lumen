@@ -74,14 +74,29 @@ async function drawPapers(kind) {
         ${mins ? `<span class="chip">${mins >= 60 ? (mins / 60).toFixed(mins % 60 ? 1 : 0) + ' hours' : mins + ' min'}</span>` : ''}
         ${doneCount ? `<span class="chip sun">${doneCount} done</span>` : ''}
         <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></span></summary>
-      <div class="card" style="overflow:hidden">${g.tests.map(t => paperCard(t, best.get(t.id), due.get(t.id))).join('')}</div>
+      <div class="card" style="overflow:hidden">${groupRows(g.tests, best, due)}</div>
     </details>`;
   }).join('');
   host.querySelectorAll('details.study-group').forEach(d =>
     d.addEventListener('toggle', () => localStorage.setItem(`lumen_fold_${kind}_${d.dataset.fold}`, d.open ? '1' : '0')));
 }
 
-function paperCard(t, best, dueAt) {
+// A paper named "Extra …" is optional practice; the rest are homework.
+// Only told apart where a unit has both, so a unit of homework alone, or
+// a page of mock tests, reads as it always did.
+const isExtraPaper = (t) => /\bextra\b/i.test(t.title || '');
+
+function groupRows(tests, best, due) {
+  const hw = tests.filter(t => !isExtraPaper(t));
+  const extra = tests.filter(isExtraPaper);
+  if (!hw.length || !extra.length) return tests.map(t => paperCard(t, best.get(t.id), due.get(t.id))).join('');
+  return `<div class="paper-sub">Homework</div>`
+    + hw.map(t => paperCard(t, best.get(t.id), due.get(t.id), 'hw')).join('')
+    + `<div class="paper-sub">Extra practice <span>· optional, not homework</span></div>`
+    + extra.map(t => paperCard(t, best.get(t.id), due.get(t.id), 'extra')).join('');
+}
+
+function paperCard(t, best, dueAt, role) {
   const w = testWindow(t, new Date());
   const late = dueAt && new Date(dueAt) < new Date();
   const meta = [
@@ -98,6 +113,7 @@ function paperCard(t, best, dueAt) {
     <div style="flex:1;min-width:0">
       <div class="lr-title">${escHtml(t.title)}</div>
     </div>
+    ${role === 'hw' ? '<span class="badge b-hw">Homework</span>' : role === 'extra' ? '<span class="badge b-opt">Optional</span>' : ''}
     ${best ? `<span class="badge ${best.passed ? 'b-green' : 'b-red'}">${mark(best)}</span>` : late ? '<span class="badge b-red">Late</span>' : ''}
     ${action}
   </div>`;

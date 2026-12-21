@@ -211,6 +211,8 @@
   .unit-bar span { display: block; height: 100%; background: var(--primary); transition: width .7s cubic-bezier(.4,0,.2,1); }
   .locked-card { padding: 26px 20px; text-align: center; color: var(--muted); font-size: .84rem; }
   .locked-card .lock-big { display: block; width: 22px; height: 22px; margin: 0 auto 9px; opacity: .55; }
+  .hw-tag { display: none; }
+  .has-extra .hw-tag { display: inline-flex; }
   .unit-tests { padding: 11px 20px 5px; font-size: .68rem; font-weight: 700; text-transform: uppercase;
                 letter-spacing: .1em; color: var(--muted); border-top: 1px solid var(--border); background: var(--bg); }
 
@@ -876,7 +878,13 @@ async function showPractiseMore(courseId) {
   if (!document.querySelector('[data-more-unit]')) return;
   let extra = {};
   try { ({ extra = {} } = await apiPost('/api/practice', { action: 'available', course_id: courseId })); } catch (_) { return; }
-  document.querySelectorAll('[data-more-unit]').forEach(el => { el.style.display = extra[el.dataset.moreUnit] ? '' : 'none'; });
+  document.querySelectorAll('[data-more-unit]').forEach(el => {
+    const on = !!extra[el.dataset.moreUnit];
+    el.style.display = on ? '' : 'none';
+    // Where there is extra practice, the unit's tests say they are the
+    // homework, so the two cannot be mistaken for each other.
+    el.closest('details.unit')?.classList.toggle('has-extra', on);
+  });
 }
 
 function practiceMore(u) {
@@ -886,8 +894,9 @@ function practiceMore(u) {
   return `<div class="list-row slim" data-more-unit="${u.id}" style="display:none" title="Extra questions on this unit. Not homework: practise as many as you like.">
     <div style="flex:1;min-width:0">
       <div class="lr-title">Practise more</div>
-      <div class="small muted">Extra questions, one at a time · not homework</div>
+      <div class="small muted">Extra questions · practice sets or your own quiz</div>
     </div>
+    <span class="badge b-opt">Optional · not homework</span>
     <a href="/portal/practice.html?${q}" class="row-btn again">Start</a>
   </div>`;
 }
@@ -917,6 +926,7 @@ function testRow(t, under, label, sub) {
     <div style="flex:1;min-width:0">
       <div class="lr-title">${escHtml(label || t.title)}</div>
     </div>
+    <span class="badge b-hw hw-tag">Homework</span>
     ${best ? `<span class="badge ${best.passed ? 'b-green' : 'b-red'}">${mark(best)}</span>`
       : late ? '<span class="badge b-red">Late</span>' : ''}
     ${action}

@@ -357,6 +357,14 @@ html[data-theme="dark"] .on-dark { display: block; }
 .b-red    { background: #FCEDEF; color: var(--danger); }
 .b-yellow { background: #FBF1E3; color: var(--warning); }
 .b-gray   { background: #F1EEF1; color: var(--muted); }
+/* Homework or not: a paper the teacher set, against extra practice a
+   student may do or leave. */
+.b-hw     { background: var(--primary-soft); color: var(--primary); }
+.b-opt    { background: transparent; color: var(--muted); border: 1px dashed var(--border); }
+.paper-sub { padding: 10px 20px 5px; font-size: .68rem; font-weight: 700; text-transform: uppercase;
+             letter-spacing: .1em; color: var(--muted); border-top: 1px solid var(--border); background: var(--bg); }
+.paper-sub:first-child { border-top: 0; }
+.paper-sub span { text-transform: none; letter-spacing: 0; font-weight: 500; }
 
 /* A name in a table that opens the thing it names. It has to be a real
    button for the keyboard, but it should read as the name it is. */
