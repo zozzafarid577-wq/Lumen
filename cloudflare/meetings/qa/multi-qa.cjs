@@ -48,6 +48,8 @@ const state = (x) => x.p.evaluate(async () => {
   check(first.every(s => s.people === N + 1), `everyone sees ${N + 1} people (teacher + ${N})`);
   check(first.every(s => Object.entries(s.from).filter(([k, v]) => /audio$/.test(k) && v > 5).length >= N - 1),
     `each student hears the other ${N - 1} students`);
+  if (process.env.TEACHER) check(first.every(s => (s.from[process.env.TEACHER + '/audio'] || 0) > 5 && (s.from[process.env.TEACHER + '/video'] || 0) > 5),
+    `each student hears and sees the teacher (${process.env.TEACHER})`);
   await S[0].p.evaluate(() => send({ type: 'chat', text: 'Hello from Student 1 — can you see this pop up?' }));
   console.log('Student 1 sent a chat message');
   for (let t = 0; t < WATCH_S; t += 10) {
