@@ -109,7 +109,7 @@
             <span class="plus"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>New
           </button>
           <div class="new-menu" id="new-menu" hidden>
-            <button class="new-item" onclick="newMenu(false);openSched('now')">
+            <button class="new-item" onclick="newMenu(false);quickStart()">
               <span class="new-ico" style="background:#FFE9EC;color:#E5484D"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>
               <span><b>Start now</b><span class="s">Go live straight away</span></span>
             </button>
@@ -445,6 +445,48 @@ async function save() {
     await load();
   } catch (err) { fail(err.message); }
   btn.disabled = false;
+}
+
+// Start now, in one press: no form. The class goes to the course and
+// group it most likely is, in this order: a class already scheduled for
+// about now (that one is simply opened), a group whose weekly time is
+// now, the course of the last class, the first course. Who it is for can
+// still be changed with Schedule a class, or by editing it afterwards.
+let quickBusy = false;
+async function quickStart() {
+  if (quickBusy) return;
+  const now = Date.now();
+  const soon = (meetings || []).filter(m => !m.on_zoom && (m.live || m.open
+    || Math.abs(new Date(m.starts_at).getTime() - now) <= 60 * 60000))
+    .sort((a, b) => (b.live - a.live) || Math.abs(new Date(a.starts_at) - now) - Math.abs(new Date(b.starts_at) - now))[0];
+  if (soon) { location.href = '/meet.html?id=' + encodeURIComponent(soon.id); return; }
+
+  const pick = guessClass(new Date());
+  if (!pick) { openSched('now'); return; }      // no course yet: the form says what is missing
+  quickBusy = true;
+  showToast('Starting your class…', 'info');
+  try {
+    const m = await meetingsApi('/meetings', { method: 'POST', body: {
+      title: pick.title, course_id: pick.course_id, group_id: pick.group_id,
+      starts_at: new Date().toISOString(), duration_min: 60 } });
+    location.href = '/meet.html?id=' + encodeURIComponent(m.id);
+  } catch (err) { quickBusy = false; showToast(err.message, 'error'); }
+}
+function guessClass(at) {
+  if (!courses.length) return null;
+  const mins = at.getHours() * 60 + at.getMinutes();
+  const g = groups.find(x => (x.days || []).includes(at.getDay()) && x.start_time
+    && Math.abs(Number(x.start_time.slice(0, 2)) * 60 + Number(x.start_time.slice(3, 5)) - mins) <= 60
+    && courses.some(c => c.id === x.course_id));
+  if (g) {
+    const c = courses.find(x => x.id === g.course_id);
+    return { course_id: c.id, group_id: g.id, title: groupPlace(c.title, g) || 'Live class' };
+  }
+  const last = [...(meetings || []), ...(calMeetings || [])]
+    .filter(m => m.course_id && courses.some(c => c.id === m.course_id))
+    .sort((a, b) => new Date(b.starts_at) - new Date(a.starts_at))[0];
+  const c = (last && courses.find(x => x.id === last.course_id)) || courses[0];
+  return { course_id: c.id, group_id: null, title: c.title || 'Live class' };
 }
 
 async function startNow() {
