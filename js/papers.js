@@ -93,10 +93,11 @@ function groupRows(tests, best, due) {
   return `<div class="paper-sub">Homework</div>`
     + hw.map(t => paperCard(t, best.get(t.id), due.get(t.id))).join('')
     + `<div class="paper-sub extra">Extra practice <span>Optional · not homework</span></div>`
-    + extra.map(t => paperCard(t, best.get(t.id), due.get(t.id))).join('');
+    + extra.map(t => paperCard(t, best.get(t.id), due.get(t.id), true)).join('');
 }
 
-function paperCard(t, best, dueAt) {
+// soft: an optional paper, so its button steps back behind the homework's.
+function paperCard(t, best, dueAt, soft = false) {
   const w = testWindow(t, new Date());
   const late = dueAt && new Date(dueAt) < new Date();
   const meta = [
@@ -107,7 +108,7 @@ function paperCard(t, best, dueAt) {
   ].filter(Boolean).join(' · ');
   // One row: the paper, its rules, the best mark, one button.
   const action = w.open
-    ? `<a class="row-btn${best ? ' again' : ''}" href="/portal/take-test.html?id=${t.id}">${best ? 'Retake' : 'Solve'}</a>`
+    ? `<a class="row-btn${best || soft ? ' again' : ''}" href="/portal/take-test.html?id=${t.id}">${best ? 'Retake' : 'Solve'}</a>`
     : `<span class="badge b-yellow">${escHtml(w.label)}</span>`;
   return `<div class="list-row slim" title="${escHtml(meta)}">
     <div style="flex:1;min-width:0">
