@@ -74,6 +74,7 @@
   .steps { display: flex; gap: 8px; margin-bottom: 22px; }
   .step { flex: 1; height: 6px; border-radius: 3px; background: var(--border); transition: background .3s; }
   .step.on { background: var(--primary); }
+  .q-img { display: block; max-width: 100%; max-height: 420px; margin: 4px 0 16px; border-radius: 6px; border: 1px solid var(--border, #e5e7eb); background: #fff; }
   .pick-h { font-family: 'Manrope', sans-serif; font-size: 1.45rem; font-weight: 800; letter-spacing: -.02em; margin-bottom: 4px; }
   .pick-sub { color: var(--muted); font-size: .88rem; margin-bottom: 20px; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
@@ -557,6 +558,7 @@ function drawQuestion() {
     <div class="q-block" id="q-block">
       <div class="q-num">Question ${at + 1} of ${questions.length}${q.topic ? ' · ' + escHtml(q.topic) : ''}${q.difficulty ? ' · ' + escHtml(q.difficulty) : ''}</div>
       <div class="q-text">${qTextHtml(q.question_text)}</div>
+      ${q.image_url ? `<img class="q-img" src="${escHtml(q.image_url)}" alt="Figure for this question" loading="lazy">` : ''}
       ${multi ? `<p class="small muted" style="margin:-4px 0 10px">Choose ${q.answers} answers.</p>` : ''}
       ${q.options.map((o, i) => `
         <label class="q-opt" data-i="${i}">

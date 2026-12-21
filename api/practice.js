@@ -213,6 +213,8 @@ async function serve(req, res, profile, body) {
     questions: rows.map(r => ({
       id: r.id,
       question_text: r.question_text,
+      // The graph, table or diagram a question refers to ("Figure 1").
+      image_url: r.image_url || null,
       difficulty: r.difficulty,
       topic: r.topic,
       // `correct` is dropped here and nowhere else. The whole point of
@@ -286,7 +288,7 @@ async function check(req, res, profile, body) {
 // go out as "t:<id>" so `check` knows where to mark them.
 async function loadPool(teacherId, moduleIds, { full = false, lessons = [], loose = false, sections = [], extras = false } = {}) {
   if (!moduleIds.length) return [];
-  const cols = full ? 'id, question_text, options, explanation, difficulty, topic, ' : 'id, question_text, options, ';
+  const cols = full ? 'id, question_text, options, explanation, difficulty, topic, image_url, ' : 'id, question_text, options, ';
   const bankQuery = () => {
   let bankQ = admin.from('question_bank').select(cols + 'module_id, lesson_id, section_id')
     .eq('teacher_id', teacherId);
@@ -311,7 +313,7 @@ async function loadPool(teacherId, moduleIds, { full = false, lessons = [], loos
   let fromTests = [];
   if (testById.size) {
     const data = await everyRow(() => admin.from('test_questions')
-      .select((full ? 'id, question_text, options, explanation, ' : 'id, question_text, options, ') + 'test_id')
+      .select((full ? 'id, question_text, options, explanation, image_url, ' : 'id, question_text, options, ') + 'test_id')
       .in('test_id', [...testById.keys()]));
     // Free-response questions have no options to pick from, so they are
     // not practice material (they are marked on the test itself).
