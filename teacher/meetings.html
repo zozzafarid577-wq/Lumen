@@ -263,8 +263,8 @@
       </button>
     </div>
     <div class="modal-body" style="padding:0;background:#000"><video id="rec-video" controls playsinline preload="metadata" style="display:block;width:100%;max-height:75vh;background:#000"></video>
-      <iframe id="rec-frame" hidden allow="autoplay; fullscreen" allowfullscreen style="display:block;width:100%;aspect-ratio:16/9;border:0;background:#000"></iframe>
-      <a id="rec-out" hidden target="_blank" rel="noopener" style="display:block;padding:10px 16px;background:var(--surface);font-size:.82rem;font-weight:600">Video not playing? Open the link</a></div>
+      <iframe id="rec-frame" allow="autoplay; fullscreen" allowfullscreen style="display:none;width:100%;aspect-ratio:16/9;max-height:75vh;border:0;background:#000"></iframe>
+      <a id="rec-out" target="_blank" rel="noopener" style="display:none;padding:10px 16px;background:var(--surface);font-size:.82rem;font-weight:600">Video not playing? Open the link</a></div>
   </div>
 </div>
 
@@ -620,7 +620,9 @@ async function watchRec(id) {
     if (link) return playLink(url, title);
     document.getElementById('rec-title').textContent = title;
     const v = document.getElementById('rec-video');
-    v.hidden = false; document.getElementById('rec-frame').hidden = true; document.getElementById('rec-out').hidden = true;
+    // style.display, not hidden: both carry an inline display:block,
+    // which outranks the hidden attribute.
+    v.style.display = 'block'; document.getElementById('rec-frame').style.display = 'none'; document.getElementById('rec-out').style.display = 'none';
     v.src = url;
     openModal('rec-modal');
     v.play().catch(() => {});
@@ -660,8 +662,8 @@ function playLink(url, title) {
   if (!src) { window.open(url, '_blank', 'noopener'); return; }
   document.getElementById('rec-title').textContent = title;
   const v = document.getElementById('rec-video'), f = document.getElementById('rec-frame');
-  v.hidden = true; f.hidden = false; f.src = src;
-  const out = document.getElementById('rec-out'); out.href = url; out.hidden = false;
+  v.style.display = 'none'; f.style.display = 'block'; f.src = src;
+  const out = document.getElementById('rec-out'); out.href = url; out.style.display = 'block';
   openModal('rec-modal');
 }
 
