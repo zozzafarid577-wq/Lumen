@@ -58,6 +58,7 @@ export default handler(async (req, res) => {
   // Files on Cloudflare R2 (api/_lib/files.js) and copying a course for a
   // new batch (api/_lib/course-copy.js). Each checks its own permissions.
   if (body.flow === 'file-upload') return res.status(200).json(await (await import('./_lib/files.js')).lessonUploadLink(profile, body));
+  if (body.flow === 'test-file') return res.status(200).json(await (await import('./_lib/files.js')).testFileLink(req, profile, body));
   if (body.flow === 'file-view') return res.status(200).json(await (await import('./_lib/files.js')).lessonViewLink(req, profile, body));
   if (body.flow === 'file-delete') return res.status(200).json(await (await import('./_lib/files.js')).deleteLessonFiles(profile, body));
   if (body.flow === 'picture-upload') return res.status(200).json(await (await import('./_lib/files.js')).publicUploadLink(profile, body));

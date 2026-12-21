@@ -831,11 +831,43 @@ function showResult(row, outcome) {
       </div>
     </div>
 
+    ${originalFiles()}
     ${reviewSection()}`;
 
   document.getElementById('leave-btn').textContent = 'Done';
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
+// The paper the test was made from, as the teacher has it, to keep.
+function originalFiles() {
+  const files = Array.isArray(test.source_files) ? test.source_files : [];
+  if (!files.length) return '';
+  return `<div class="card mb24"><div class="card-body">
+    <div style="font-family:Manrope,sans-serif;font-weight:800;margin-bottom:4px">The original paper</div>
+    <p class="small muted" style="margin-bottom:12px">Download the file${files.length === 1 ? '' : 's'} this test was made from${files.length > 1 ? ', with the answers' : ''}.</p>
+    ${files.map((f, i) => `<div class="row" style="justify-content:space-between;align-items:center;padding:8px 0;${i ? 'border-top:1px solid var(--border)' : ''}">
+      <span class="small" style="font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis">${escHtml(f.title || 'Original PDF')}</span>
+      <button class="btn btn-outline btn-sm" data-orig="${i}">Download PDF</button>
+    </div>`).join('')}
+  </div></div>`;
+}
+
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-orig]');
+  if (!b) return;
+  const label = b.textContent;
+  b.disabled = true; b.textContent = 'Opening…';
+  // Opened at once, filled in when the link comes back, so a phone's
+  // pop-up blocker does not stop it.
+  const win = window.open('', '_blank');
+  try {
+    const { download } = await apiPost('/api/support', { flow: 'test-file', test_id: test.id, index: Number(b.dataset.orig) });
+    if (win) win.location = download; else location.href = download;
+  } catch (err) {
+    if (win) win.close();
+    showToast(err.message || 'Could not open the file.', 'error');
+  } finally { b.disabled = false; b.textContent = label; }
+});
 
 // Only what went wrong. A student who got forty-six of fifty has four
 // things to look at, and scrolling past the forty-six to find them is

@@ -83,6 +83,26 @@ export async function lessonViewLink(req, profile, body) {
   };
 }
 
+// A link to download the original paper a test was made from, for
+// whoever may see the test (the row comes through their own token, so
+// the database's rules decide). migration v30: practice_tests.source_files.
+export async function testFileLink(req, profile, body) {
+  needR2();
+  const id = String(body.test_id || '');
+  const i = Number(body.index);
+  if (!id || !Number.isInteger(i) || i < 0) throw new HttpError(400, 'Which file?');
+  const { data: t } = await userClient(req).from('practice_tests')
+    .select('id, teacher_id, source_files').eq('id', id).maybeSingle();
+  const f = Array.isArray(t?.source_files) ? t.source_files[i] : null;
+  if (!f || !String(f.file_url || '').startsWith(R2_FILE)) throw new HttpError(404, 'This file is not available.');
+  const key = ownKey(f.file_url.slice(R2_FILE.length), t.teacher_id);
+  const name = String(f.title || 'paper').replace(/[\\/:*?"<>|]+/g, ' ').trim();
+  return {
+    url: await signedUrl(PRIVATE(), key, { seconds: 3600 }),
+    download: await signedUrl(PRIVATE(), key, { seconds: 3600, download: name.toLowerCase().endsWith('.pdf') ? name : name + '.pdf' }),
+  };
+}
+
 export async function deleteLessonFiles(profile, body) {
   needR2();
   const teacherId = staffOf(profile, 'courses');

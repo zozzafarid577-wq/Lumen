@@ -1770,3 +1770,6 @@ $$;
 
 REVOKE ALL ON FUNCTION public.move_student_between_spaces(UUID, UUID) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.move_student_between_spaces(UUID, UUID) TO service_role;
+
+-- v30: the original PDF behind a test
+ALTER TABLE public.practice_tests ADD COLUMN IF NOT EXISTS source_files JSONB;
