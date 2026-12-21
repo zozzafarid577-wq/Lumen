@@ -16,7 +16,7 @@ async function drawPapers(kind) {
 
   const [{ data: tests, error }, { data: attempts }, { data: setForMe }] = await Promise.all([
     sb.from('practice_tests')
-      .select('*, courses(title), modules(title, order_index), lessons(title)')
+      .select('*, courses(title), modules(title, order_index, is_done, open_at), lessons(title)')
       .eq('kind', kind).eq('is_active', true).order('order_index').order('created_at'),
     sb.from('test_attempts').select('test_id, percentage, score, max_score, passed, completed_at')
       .eq('student_id', me.id).not('completed_at', 'is', null),
@@ -47,10 +47,20 @@ async function drawPapers(kind) {
   });
 
   const groups = new Map();
-  for (const t of tests.filter(t => !t.is_offline)) {
+  // A paper on a unit the teacher has closed is closed with it: closing
+  // "Chapter 7" must take its FRQs and mock off this page too, not only
+  // off the course page.
+  const now = new Date();
+  const unitOpen = (m) => !m || (m.is_done && (!m.open_at || new Date(m.open_at) <= now));
+  for (const t of tests.filter(t => !t.is_offline && unitOpen(t.modules))) {
     const key = t.module_id ? 'm' + t.module_id : 'full';
     if (!groups.has(key)) groups.set(key, { key, title: t.modules?.title || 'Full exams', order: t.modules ? t.modules.order_index : 1e9, tests: [] });
     groups.get(key).tests.push(t);
+  }
+
+  if (!groups.size) {
+    host.innerHTML = `<div class="card"><div class="card-body">${emptyState('Nothing here yet', page.none)}</div></div>`;
+    return;
   }
 
   host.innerHTML = [...groups.values()].sort((a, b) => a.order - b.order).map(g => {
