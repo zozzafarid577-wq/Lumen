@@ -523,7 +523,7 @@ async function load() {
   // What the banner counts as waiting: open right now, and not yet done.
   const now = new Date();
   const toSit = (tests || []).filter(t =>
-    placed.has(t.id) && testWindow(t, now).open && !bestByTest.has(t.id)).length;
+    placed.has(t.id) && !isExtraTest(t) && testWindow(t, now).open && !bestByTest.has(t.id)).length;
 
   drawCourseCard(course, visible, toSit);
   drawUnits(host, visible, byUnit, byLesson);
