@@ -697,9 +697,10 @@ export class Room {
   // finished line, kept in this room's own storage under s:<id> (ids start
   // with the time, so they list in the order they were drawn).
   async board() {
-    const [on, allow, lines] = await Promise.all([
-      this.state.storage.get('wb:on'), this.state.storage.get('wb:allow'), this.state.storage.list({ prefix: 's:' })]);
-    return { on: !!on, allow: !!allow, strokes: [...lines.values()] };
+    const [on, allow, page, pages, lines] = await Promise.all([
+      this.state.storage.get('wb:on'), this.state.storage.get('wb:allow'),
+      this.state.storage.get('wb:page'), this.state.storage.get('wb:pages'), this.state.storage.list({ prefix: 's:' })]);
+    return { on: !!on, allow: !!allow, page: page || 0, pages: pages || 1, strokes: [...lines.values()] };
   }
   // One person changed: tell everyone just that, never the whole list
   // again (with 150 in a class, the whole list each time is ~1 GB an hour).
@@ -861,6 +862,23 @@ export class Room {
     } else if (msg.type === 'wb-allow' && staff) {
       await this.state.storage.put('wb:allow', !!msg.allow);
       this.broadcast({ type: 'wb-allow', allow: !!msg.allow });
+    } else if (msg.type === 'wb-page' && staff) {
+      // Pages of the board: the teacher turns them and everyone follows.
+      const pages = Math.min(WB_MAX_PAGES, Math.max(1, Math.round(Number(msg.pages) || 1), (await this.state.storage.get('wb:pages')) || 1));
+      const page = Math.min(pages - 1, Math.max(0, Math.round(Number(msg.page) || 0)));
+      await this.state.storage.put({ 'wb:page': page, 'wb:pages': pages });
+      this.broadcast({ type: 'wb-page', page, pages });
+    } else if (msg.type === 'wb-erase' && Array.isArray(msg.ids)) {
+      // The eraser takes away whole lines it touches: anyone's for the
+      // teacher, a student's own otherwise.
+      if (!staff && !(await this.state.storage.get('wb:allow'))) return;
+      const ids = msg.ids.filter(id => typeof id === 'string' && /^[\w-]{1,40}$/.test(id)).slice(0, 100);
+      const found = await this.state.storage.get(ids.map(id => 's:' + id));
+      const gone = ids.filter(id => { const l = found.get('s:' + id); return l && (staff || l.by === me.userId); });
+      if (gone.length) {
+        await this.state.storage.delete(gone.map(id => 's:' + id));
+        this.broadcast({ type: 'wb-erase', ids: gone });
+      }
     } else if (msg.type === 'wb-draw' || msg.type === 'wb-stroke') {
       if (!staff && !(await this.state.storage.get('wb:allow'))) return;
       const line = cleanStroke(msg.type === 'wb-draw' ? msg : msg.stroke);
@@ -880,7 +898,7 @@ export class Room {
         this.broadcast({ type: 'wb-undo', id: msg.id });
       }
     } else if (msg.type === 'wb-clear' && staff) {
-      await this.clearLines(msg.layer === 'screen' ? 'screen' : 'board');
+      await this.clearLines(msg.layer === 'screen' ? 'screen' : 'board', msg.layer === 'screen' ? null : Math.max(0, Math.round(Number(msg.page) || 0)));
     } else if (msg.type === 'sync') {
       // The page checks itself every so often: the whole list again, so a
       // missed message can't leave anyone stale for the rest of the class.
@@ -891,11 +909,12 @@ export class Room {
   }
 
   // Wipe one drawing layer ('board' or 'screen'), 128 keys at a time.
-  async clearLines(layer) {
+  // A page number clears just that page of the board.
+  async clearLines(layer, page = null) {
     const lines = await this.state.storage.list({ prefix: 's:' });
-    const keys = [...lines].filter(([, v]) => (v.layer || 'board') === layer).map(([k]) => k);
+    const keys = [...lines].filter(([, v]) => (v.layer || 'board') === layer && (page === null || (v.page || 0) === page)).map(([k]) => k);
     for (let i = 0; i < keys.length; i += 128) await this.state.storage.delete(keys.slice(i, i + 128));
-    this.broadcast({ type: 'wb-clear', layer });
+    this.broadcast({ type: 'wb-clear', layer, ...(page === null ? {} : { page }) });
   }
 
   async gone(ws) {
@@ -917,6 +936,7 @@ export class Room {
 
 // A whiteboard line as a client sent it, or null if it is not one.
 const WB_COLORS = new Set(['#1B1240', '#7B3FE4', '#E5484D', '#2F6FED', '#2E9E5B', '#FFFFFF']);
+const WB_MAX_PAGES = 30;
 function cleanStroke(x) {
   if (!x || typeof x.id !== 'string' || !/^[\w-]{1,40}$/.test(x.id)) return null;
   if (!WB_COLORS.has(x.color)) return null;
@@ -930,5 +950,7 @@ function cleanStroke(x) {
     if (!(a >= 0 && a <= 1 && b >= 0 && b <= 1)) return null;
     pts.push([a, b]);
   }
-  return { id: x.id, layer: x.layer === 'screen' ? 'screen' : 'board', color: x.color, size, pts };
+  const layer = x.layer === 'screen' ? 'screen' : 'board';
+  const page = layer === 'board' ? Math.min(WB_MAX_PAGES - 1, Math.max(0, Math.round(Number(x.page) || 0))) : 0;
+  return { id: x.id, layer, page, color: x.color, size, pts };
 }
