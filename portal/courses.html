@@ -832,12 +832,12 @@ async function drawCover(id, fileUrl) {
 function practiceBlock(tests) {
   if (!tests.length) return '';
   // One row each: the lesson it belongs to, the rules, the mark, one button.
-  return tests.map(({ t, section, many }) => testRow(t, false, section, many ? t.title : null)).join('');
+  return tests.map(({ t, section, many }) => testRow(t, false, many ? t.title : section, many ? section : null)).join('');
 }
 
-// Named by its section (the lesson it is set on), not "Practice
-// Questions" over and over; the paper's own title only shows when a
-// section has more than one, or for a test on the whole unit.
+// A lone test is named by its section (the lesson it is set on). When a
+// section holds several, each shows its own title ("Chapter 1 Practice
+// 2"), so a teacher can say "solve Practice 2" and students find it.
 function testCard(t, section, many) {
   const best = bestByTest.get(t.id);
   const w = testWindow(t, new Date());
