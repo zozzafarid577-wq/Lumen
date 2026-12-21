@@ -602,7 +602,15 @@ function callAudio(how) {
 async function shareScreen(on) {
   if (on) {
     const s = shareMode() === 'app' ? await appScreenStream()
-      : await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 10, max: 15 } }, audio: false });
+      // One window or one tab, never the whole screen: Chrome and Edge
+      // leave "Entire screen" out of the picker (monitorTypeSurfaces),
+      // open on the Window list, and let the teacher switch what she
+      // shares without stopping. Browsers that don't know these options
+      // ignore them.
+      : await navigator.mediaDevices.getDisplayMedia({
+          video: { frameRate: { ideal: 10, max: 15 }, displaySurface: 'window' },
+          audio: false, monitorTypeSurfaces: 'exclude', selfBrowserSurface: 'exclude',
+          surfaceSwitching: 'include', preferCurrentTab: false });
     await sendPc();
     const tr = pub.pc.addTransceiver(s.getVideoTracks()[0], { direction: 'sendonly' });
     const name = 'screen-' + Date.now().toString(36);
@@ -1213,7 +1221,11 @@ function inkDraw(c) {
     const [x0, y0] = st.pts[0];
     ctx.moveTo(r.x + x0 * r.w, r.y + y0 * r.h);
     if (st.pts.length === 1) ctx.lineTo(r.x + x0 * r.w + 0.1, r.y + y0 * r.h);
-    for (let i = 1; i < st.pts.length; i++) ctx.lineTo(r.x + st.pts[i][0] * r.w, r.y + st.pts[i][1] * r.h);
+    // Curves through the midpoints between points, so handwriting comes
+    // out smooth instead of as short straight pieces.
+    const X = i => r.x + st.pts[i][0] * r.w, Y = i => r.y + st.pts[i][1] * r.h;
+    for (let i = 1; i < st.pts.length - 1; i++) ctx.quadraticCurveTo(X(i), Y(i), (X(i) + X(i + 1)) / 2, (Y(i) + Y(i + 1)) / 2);
+    if (st.pts.length > 1) ctx.lineTo(X(st.pts.length - 1), Y(st.pts.length - 1));
     ctx.stroke();
   }
   ctx.restore();
@@ -1237,9 +1249,13 @@ function wbDown(e, c, layer) {
 }
 function wbMove(e) {
   if (!drawing) return;
-  const p = wbPoint(e, drawC), last = drawing.pts[drawing.pts.length - 1];
-  if (Math.abs(p[0] - last[0]) + Math.abs(p[1] - last[1]) < 0.0015 || drawing.pts.length >= 3000) return;
-  drawing.pts.push(p); wbPending.push(p); wbSoon();
+  // A stylus or fast finger gives several points per frame; use them all.
+  for (const ev of (e.getCoalescedEvents?.() || []).concat(e)) {
+    const p = wbPoint(ev, drawC), last = drawing.pts[drawing.pts.length - 1];
+    if (Math.abs(p[0] - last[0]) + Math.abs(p[1] - last[1]) < 0.0012 || drawing.pts.length >= 3000) continue;
+    drawing.pts.push(p); wbPending.push(p);
+  }
+  wbSoon();
   if (Date.now() - wbSent > 40) wbFlush();
 }
 function wbFlush() {

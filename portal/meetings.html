@@ -192,7 +192,7 @@ async function load() {
       <div class="mt-when"><b>${d.getDate()}</b><span>${d.toLocaleDateString('en-GB', { month: 'short' })}</span></div>
       <div style="flex:1;min-width:0">
         <div class="mt-t">${escHtml(m.title)}</div>
-        <div class="mt-s">${m.live ? '<span class="live-dot"></span><b style="color:#E5484D">Live now</b> · ' : ''}${escHtml(day)}, ${escHtml(time)} · ${m.duration_min} min</div>
+        <div class="mt-s">${m.live ? '<span class="live-dot"></span><b style="color:#E5484D">Live now</b> · ' : ''}${escHtml(day)}, ${escHtml(time)}${m.kind === 'instant' ? '' : ` · ${m.duration_min} min`}</div>
       </div>
       ${m.open && m.on_zoom ? `<button class="btn btn-primary btn-sm" onclick="joinZoom('${m.id}', this)">Join on Zoom</button>`
        : m.open ? `<a class="btn btn-primary btn-sm" href="/meet.html?id=${encodeURIComponent(m.id)}">Join</a>`

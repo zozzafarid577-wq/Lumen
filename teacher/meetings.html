@@ -468,7 +468,7 @@ async function quickStart() {
   try {
     const m = await meetingsApi('/meetings', { method: 'POST', body: {
       title: pick.title, course_id: pick.course_id, group_id: pick.group_id,
-      starts_at: new Date().toISOString(), duration_min: 60 } });
+      starts_at: new Date().toISOString(), instant: true } });
     location.href = '/meet.html?id=' + encodeURIComponent(m.id);
   } catch (err) { quickBusy = false; showToast(err.message, 'error'); }
 }
@@ -545,7 +545,7 @@ function row(m, past) {
     <div class="mt-when"><b>${d.getDate()}</b><span>${d.toLocaleDateString('en-GB', { month: 'short' })}</span></div>
     <div style="flex:1;min-width:0">
       <div class="mt-t">${escHtml(m.title)}${m.on_zoom ? ' <span class="badge b-brand">Zoom</span>' : ''}</div>
-      <div class="mt-s">${state}${escHtml(day)}, ${escHtml(time)} · ${m.duration_min} min · ${escHtml(who(m))}</div>
+      <div class="mt-s">${state}${escHtml(day)}, ${escHtml(time)} · ${m.kind === 'instant' ? 'until you end it' : m.duration_min + ' min'} · ${escHtml(who(m))}</div>
     </div>
     <div style="white-space:nowrap;display:flex;gap:4px">
       ${go}
@@ -800,7 +800,7 @@ function calBoxHtml(kind, id) {
   const delRec = ready ? `<button class="btn btn-ghost btn-xs" style="color:var(--danger)" onclick="calClose(true);deleteRec('${rec.id}')">Delete recording</button>` : '';
   const delClass = m ? `<button class="btn btn-ghost btn-xs" style="color:var(--danger)" onclick="calClose(true);remove('${m.id}')">Delete class</button>` : '';
   return `<div class="cb-head"><div class="cb-t">${escHtml(m?.title || rec?.title || 'Class')}</div>${state}</div>
-    <div class="cb-s">${escHtml(when)}${m ? ` · ${m.duration_min} min` : ''}</div>
+    <div class="cb-s">${escHtml(when)}${m && m.kind !== 'instant' ? ` · ${m.duration_min} min` : ''}</div>
     ${m ? `<div class="cb-s">${escHtml(who(m))}${m.on_zoom ? ' · Zoom' : ''}</div>` : ''}
     <div class="cb-rows">
       ${m?.started_at ? '<div class="cb-row"><span>Attendance</span><b id="cb-att">Loading…</b></div><div class="cb-absent" id="cb-absent"></div>' : ''}
@@ -985,7 +985,10 @@ async function load() {
     return;
   }
   const t = Date.now();
-  const ends = m => new Date(m.starts_at).getTime() + m.duration_min * 60000;
+  // A Start now class has no set length: it runs until it is ended.
+  const ends = m => m.kind === 'instant'
+    ? (m.ended_at ? new Date(m.ended_at).getTime() : Math.max(Date.now(), new Date(m.starts_at).getTime() + 30 * 60000))
+    : new Date(m.starts_at).getTime() + m.duration_min * 60000;
   const real = meetings.filter(m => m.kind !== 'link');      // a recording link is not a class
   const up = real.filter(m => !m.ended_at && (ends(m) > t || m.live));
   const past = real.filter(m => !up.includes(m)).reverse();

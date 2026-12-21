@@ -489,11 +489,14 @@ async function route(req, env) {
 
   if (!id && req.method === 'POST') {
     if (!isStaff(me)) throw new HttpError(403, 'Only the teacher can do that.');
-    const m = cleanMeeting(body);
+    // Start now: no length. It stays open until the teacher ends it (at
+    // most the 5-hour limit), instead of closing after an hour.
+    const instant = !!body.instant && !body.on_zoom;
+    const m = cleanMeeting(instant ? { ...body, duration_min: 300 } : body);
     await checkPlace(env, token, me, m);
-    const row = { id: crypto.randomUUID(), teacher_id: me.teacherId, ...m, created_by: me.id, created_at: now() };
-    await env.DB.prepare(`INSERT INTO meetings (id, teacher_id, course_id, group_id, title, starts_at, duration_min, created_by, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(row.id, row.teacher_id, row.course_id, row.group_id, row.title, row.starts_at, row.duration_min, row.created_by, row.created_at).run();
+    const row = { id: crypto.randomUUID(), teacher_id: me.teacherId, ...m, created_by: me.id, created_at: now(), kind: instant ? 'instant' : null };
+    await env.DB.prepare(`INSERT INTO meetings (id, teacher_id, course_id, group_id, title, starts_at, duration_min, created_by, created_at, kind)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(row.id, row.teacher_id, row.course_id, row.group_id, row.title, row.starts_at, row.duration_min, row.created_by, row.created_at, row.kind).run();
     if (body.on_zoom) {
       try { row.zoom_id = await zm().createFor(env, row); }
       catch (err) { await env.DB.prepare('DELETE FROM meetings WHERE id = ?').bind(row.id).run(); throw err; }
