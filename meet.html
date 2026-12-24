@@ -545,6 +545,42 @@ async function setCam(on, redraw) {
   }
   camOn = true; applyLocal();
 }
+// A phone takes the camera away when the teacher goes to another app, and
+// does not give it back: the students were left with a stopped picture.
+// So when she is back (and every 10 s) see that pictures still come from
+// the camera, and open it again if they do not.
+async function camFlowing(t) {
+  const count = async () => { let n; try { (await pub.pc.getStats()).forEach(r => { if (r.type === 'media-source' && r.trackIdentifier === t.id) n = r.frames; }); } catch (_) {} return n; };
+  const was = await count();
+  if (was == null) return true;                        // this browser does not say
+  await new Promise(r => setTimeout(r, 3000));
+  const now = await count();
+  return now == null || now > was || document.hidden;
+}
+let mending = false, mendAt = 0;
+async function mendCam() {
+  const off = () => left || !camOn || camBusy || document.hidden || $('call').hidden;
+  if (mending || off()) return;
+  const t = stream?.getVideoTracks()[0];
+  if (!t || t._blank) return;
+  mending = true;
+  try {
+    if (t.readyState === 'live') {
+      if (Date.now() - mendAt < 30000 || await camFlowing(t)) return;
+      if (off() || stream.getVideoTracks()[0] !== t) return;
+    }
+    mendAt = Date.now();
+    console.warn('camera stopped; opening it again');
+    t.stop();                                          // some phones give it only once it is let go
+    await setCam(true, drawBar);
+    if (left) return;
+    // Not given back: say it is off, to her and to the students.
+    if (stream.getVideoTracks()[0] === t) await setCam(false, drawBar);
+    drawBar(); draw(); sendState();
+  } finally { mending = false; }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(mendCam, 1000); });
+setInterval(mendCam, 10000);
 function setBtn(el, on, onIcon, offIcon) { el.innerHTML = on ? onIcon : offIcon; el.classList.toggle('off', !on); }
 function drawLobby() {
   setBtn($('l-mic'), micOn, ICON.micOn, ICON.micOff);
@@ -659,7 +695,7 @@ function watchTrack(t) {
     t.addEventListener('mute', () => { if (!left && micOn) callToast('Another app is using your microphone, so nobody can hear you. Close it (a call, WhatsApp) and you will be heard again.'); });
     t.addEventListener('unmute', () => { if (!left && micOn) callToast('Your microphone is back.'); });
   } else {
-    t.addEventListener('ended', () => { if (!left && camOn) callToast('Your camera stopped. Turn it off and on again to bring it back.'); });
+    t.addEventListener('ended', () => { if (!left && camOn && stream?.getVideoTracks()[0] === t) mendCam(); });
   }
 }
 async function sendPc() {
@@ -1300,6 +1336,10 @@ function draw() {
     if (!el) {
       el = document.createElement('div'); el.className = 'tile'; el.dataset.key = t.key;
       el.innerHTML = '<video autoplay playsinline muted></video><div class="av"><b></b></div><div class="nm"><span></span></div>';
+      // A phone can pause the class's pictures when its own camera or
+      // another sound starts: play on.
+      const vid = el.querySelector('video');
+      vid.addEventListener('pause', () => setTimeout(() => { if (!left && vid.srcObject && vid.isConnected && vid.paused) vid.play().catch(() => {}); }, 300));
       el.querySelector('video').muted = true;          // sound comes from #audios
     }
     const box = side && (i || !focus) ? list : host, at = focus && i ? i - 1 : i;
