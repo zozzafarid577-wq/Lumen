@@ -41,7 +41,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
 <style>
-  :root { --call-bg: #150E2E; --call-panel: #221A40; --call-tile: #2C2350; --call-line: #3A2F66; }
+  :root { --strip-w: 208px; --call-bg: #150E2E; --call-panel: #221A40; --call-tile: #2C2350; --call-line: #3A2F66; }
   [hidden] { display: none !important; }
   html, body { height: 100%; margin: 0; }
   body { background: var(--call-bg); color: #F4F2FB; overflow: hidden; }
@@ -64,21 +64,57 @@
   .tile .hand { position: absolute; right: 8px; top: 8px; background: #FFD23F; color: #1B1240; border-radius: 999px; padding: 3px 9px; font-size: .74rem; font-weight: 700; }
   .tile.talking { box-shadow: 0 0 0 3px #A57CF0; }
   /* Something to look at (a shared screen or the whiteboard): it fills the
-     stage and everyone's camera sits in a strip underneath. */
-  .tiles.focus { display: flex; flex-wrap: wrap; align-content: flex-start; }
-  .tiles.focus .tile { flex: 0 0 auto; width: 144px; height: 81px; aspect-ratio: auto; }
-  .tiles.focus .tile.big { flex: 0 0 100%; width: 100%; height: calc(100% - 91px); min-height: 200px; }
-  /* Full screen: the board or shared screen covers the whole window. */
+     stage, and everyone in the class is in the panel beside it (.strip). */
+  .tiles.focus { display: flex; }
+  .tiles.focus .tile.big { flex: 1; width: 100%; height: 100%; aspect-ratio: auto; }
+  .strip { flex: 0 0 var(--strip-w); width: var(--strip-w); background: var(--call-panel); border-radius: 14px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .strip-h { display: flex; gap: 3px; padding: 6px; }
+  .strip-h button { flex: 1; background: none; border: 0; color: #CFC7EE; font: inherit; font-weight: 600; font-size: .76rem; padding: 6px 4px; border-radius: 8px; cursor: pointer; }
+  .strip-h button.on { background: var(--call-tile); color: #fff; }
+  .strip-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 3px 6px 8px; }
+  .strip .tile { flex: 0 0 auto; width: 100%; border-radius: 10px; }
+  .strip .tile .av b { width: 44px; height: 44px; font-size: 1.05rem; }
+  .strip .tile .av img { width: 48px; height: 48px; padding: 8px; }
+  /* Camera off, or names only: one short row each, so more people fit. */
+  .strip .tile.nocam, .strip.names .tile { aspect-ratio: auto; height: 44px; }
+  .strip .tile.nocam .av { right: auto; width: 44px; }
+  .strip .tile.nocam .av b, .strip .tile.nocam .av img { width: 28px; height: 28px; font-size: .74rem; padding: 0; }
+  .strip .tile.nocam .av img { padding: 4px; }
+  .strip .tile.nocam .nm, .strip.names .nm { left: 40px; right: 6px; top: 0; bottom: 0; max-width: none; background: none; padding: 0 0 0 4px; }
+  .strip.names .tile { height: 36px; }
+  .strip.names .tile video, .strip.names .tile .av { display: none; }
+  .strip.names .tile .nm { left: 6px; }
+  .strip .tile.nocam .hand, .strip.names .hand { top: 50%; right: 6px; transform: translateY(-50%); padding: 3px 6px; }
+  .strip .tile .hand span { display: none; }
+  .strip .tile.nocam .pen + .hand, .strip.names .pen + .hand { right: 38px; }
+  .strip .tile.nocam.has-pen .nm, .strip.names .tile.has-pen .nm { right: 38px; }
+  .strip .tile.nocam.has-hand .nm, .strip.names .tile.has-hand .nm { right: 38px; }
+  .strip .tile.nocam.has-pen.has-hand .nm, .strip.names .tile.has-pen.has-hand .nm { right: 70px; }
+  .strip .wb-max, .strip .ink-pen, .strip .wb-tools, .strip .wb-pages { display: none; }
+  .strip-show { border: 0; font: inherit; font-size: .74rem; font-weight: 700; cursor: pointer; }
+  /* The pencil: given to a student by the teacher. */
+  .pen { width: 28px; height: 28px; flex: 0 0 28px; border: 0; border-radius: 50%; background: rgba(10,6,25,.62); color: #CFC7EE; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+  .pen svg { width: 15px; height: 15px; }
+  button.pen { cursor: pointer; }
+  button.pen:hover { background: #4B3E80; color: #fff; }
+  .pen.on, button.pen.on:hover { background: #7B3FE4; color: #fff; }
+  .tile .pen { position: absolute; right: 6px; bottom: 6px; z-index: 1; }
+  .tile.has-pen .nm { max-width: calc(100% - 50px); }
+  .strip .tile.nocam .pen, .strip.names .pen { bottom: auto; top: 50%; transform: translateY(-50%); }
+  /* Full screen: the board or shared screen covers the whole window, with
+     the people beside it where there is room. */
   .tiles.focus .tile.big.max { position: fixed; inset: 0; width: auto; height: auto; z-index: 7; border-radius: 0; }
+  @media (min-width: 900px) and (min-height: 501px) {
+    body.maxed.stripped .tiles.focus .tile.big.max { right: var(--strip-w); }
+    body.maxed .strip { position: fixed; top: 0; right: 0; bottom: 0; z-index: 7; border-radius: 0; }
+  }
   .wb-max { position: absolute; right: 8px; top: 8px; border: 0; border-radius: 999px; background: rgba(21,14,46,.88); color: #fff;
     font: inherit; font-size: .78rem; font-weight: 700; padding: 6px 12px; cursor: pointer; z-index: 1; }
-  .tiles.focus .tile:not(.big) .wb-max { display: none; }
   .board { background: #E9E6F3; }
   .ink { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
   .ink.pass { pointer-events: none; cursor: default; }
   .ink-pen { position: absolute; left: 8px; top: 8px; border: 0; border-radius: 999px; background: rgba(21,14,46,.88); color: #fff;
     font: inherit; font-size: .78rem; font-weight: 700; padding: 6px 12px; cursor: pointer; }
-  .tiles.focus .tile:not(.big) .ink-pen, .tiles.focus .tile:not(.big) .wb-tools { display: none; }
   .who .talk { color: #6EE7A8; }
   .who-acts { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 0 8px; }
   .mini { background: var(--call-tile); border: 0; color: #fff; font: inherit; font-size: .74rem; font-weight: 600; padding: 5px 9px; border-radius: 999px; cursor: pointer; }
@@ -102,6 +138,7 @@
   .tray button:hover { background: var(--call-tile); }
   .wb-tools { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); display: flex; gap: 6px; align-items: center;
     background: rgba(21,14,46,.88); padding: 6px 8px; border-radius: 999px; max-width: calc(100% - 300px); overflow-x: auto; }
+  .board .wb-tools { left: 8px; transform: none; max-width: calc(100% - 144px); }
   .wb-sw { width: 22px; height: 22px; flex: 0 0 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); cursor: pointer; padding: 0; }
   .wb-sw.on { border-color: #fff; box-shadow: 0 0 0 2px #7B3FE4; }
   .wb-b { background: none; border: 0; color: #fff; font: inherit; font-size: .76rem; font-weight: 600; cursor: pointer; padding: 4px 9px; border-radius: 999px; white-space: nowrap; }
@@ -126,7 +163,6 @@
   .wb-pages .wb-b { padding: 4px 8px; }
   .wb-zl { min-width: 46px; text-align: center; }
   .wb-pn { color: #fff; font-size: .76rem; font-weight: 700; padding: 0 6px; white-space: nowrap; }
-  .tiles.focus .tile:not(.big) .wb-pages { display: none; }
   .side { width: 300px; background: var(--call-panel); border-radius: 14px; display: flex; flex-direction: column; min-height: 0; }
   .side[hidden] { display: none; }
   .side-h { display: flex; gap: 4px; padding: 8px; border-bottom: 1px solid var(--call-line); }
@@ -168,11 +204,20 @@
   @media (max-width: 760px) {
     .side { position: fixed; inset: auto 8px 84px 8px; height: 55vh; width: auto; z-index: 4; }
     .cb { width: 46px; height: 46px; }
-    .tiles.focus .tile { width: 112px; height: 63px; }
-    .tiles.focus .tile.big { height: calc(100% - 73px); }
-    .wb-tools { max-width: calc(100% - 16px); top: auto; bottom: 8px; }
+    /* On a phone the people go under the board, side by side. */
+    .stage { flex-direction: column; }
+    .call { grid-template-columns: minmax(0, 1fr); }
+    .strip-list { min-width: 0; }
+    .strip { flex: 0 0 84px; width: auto; flex-direction: row; }
+    .strip-h { flex-direction: column; justify-content: center; padding: 4px; }
+    .strip-h button { flex: 0 0 auto; padding: 4px 6px; font-size: .7rem; }
+    .strip-list { flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: 6px 6px 6px 0; align-items: center; }
+    .strip .tile { width: 124px; }
+    .strip .tile.nocam, .strip.names .tile { width: 150px; }
+    .wb-tools, .board .wb-tools { max-width: calc(100% - 16px); top: auto; bottom: 8px; }
     .wb-pages { bottom: auto; top: 8px; left: 8px; transform: none; }
   }
+  @media (min-width: 761px) and (max-height: 500px) { :root { --strip-w: 150px; } }
 </style>
 </head>
 <body>
@@ -181,10 +226,19 @@
     <span class="t" id="m-title">Live class</span>
     <span class="pill" id="m-count">1 here</span>
     <span class="pill rec" id="m-rec" hidden title="This class is being recorded">● REC</span>
+    <button class="pill strip-show" id="strip-show" hidden onclick="stripView('video')">Show people</button>
     <span class="pill live" id="m-live" hidden>LIVE</span>
   </div>
   <div class="stage">
     <div class="tiles" id="tiles"></div>
+    <aside class="strip" id="strip" aria-label="People in the class" hidden>
+      <div class="strip-h">
+        <button id="st-video" onclick="stripView('video')">Video</button>
+        <button id="st-names" onclick="stripView('names')">Names</button>
+        <button onclick="stripView('off')">Hide</button>
+      </div>
+      <div class="strip-list" id="strip-list"></div>
+    </aside>
     <aside class="side" id="side" hidden>
       <div class="side-h">
         <button id="tab-people" class="on" onclick="sideTab('people')">People</button>
@@ -250,6 +304,7 @@ const ICON = {
   micOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"/><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"/><line x1="12" y1="19" x2="12" y2="23"/></svg>',
   camOn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>',
   camOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m5.66 0H14a2 2 0 0 1 2 2v3.34l1 1L23 7v10"/><line x1="1" y1="1" x2="23" y2="23"/></svg>',
+  pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>',
   mutedSmall: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#FF8A95" stroke-width="2.4"><line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"/></svg>',
 };
 let ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }];   // replaced by relay servers on joining (see getIce)
@@ -980,11 +1035,13 @@ function onRoom(msg) {
     $('net').hidden = true;
     you = msg.you; people = msg.people; if (msg.wb) wbLoad(msg.wb); recShown = !!msg.rec || !!rec;
     if (msg.rules) rules = msg.rules;
+    setPen(!!msg.you.pen);
     if (!!msg.you.cohost !== cohost) setCohost(!!msg.you.cohost, null);
     syncSubs(); draw(); drawBar();
   }
   else if (msg.type === 'rules') { rules = msg.rules; drawBar(); drawPeople(); drawChatBox(); }
   else if (msg.type === 'cohost') setCohost(!!msg.on, msg.by);
+  else if (msg.type === 'pen') setPen(!!msg.on, msg.by);
   else if (msg.type === 'ask-unmute') {
     canTalk = true;
     ask(`${msg.by} is asking you to speak`, 'Turn on your microphone so everyone can hear you.',
@@ -998,6 +1055,8 @@ function onRoom(msg) {
   else if (msg.type === 'rec') { recShown = !!msg.on || !!rec; drawBar(); }
   else if (msg.type === 'roster') {
     people = msg.people;
+    const mine = people.find(p => p.cid === you?.cid);
+    if (mine) setPen(!!mine.pen);
     if (msg.rules) rules = msg.rules;
     if ('rec' in msg) recShown = !!msg.rec || !!rec;
     syncSubs(); drawSoon(); drawBar(); drawChatBox();
@@ -1021,7 +1080,7 @@ function onRoom(msg) {
   else if (msg.type === 'lower-hand' && msg.cid === you?.cid) { hand = false; drawBar(); sendState(); }
   else if (msg.type === 'ended') endScreen('The teacher has ended the class.');
   else if (msg.type === 'wb-on') { wb.on = !!msg.on; if (!wb.on) drawing = null; draw(); drawBar(); }
-  else if (msg.type === 'wb-allow') { wb.allow = !!msg.allow; if (!canDraw()) drawing = null; wbToolsDraw(); }
+  else if (msg.type === 'wb-allow') { wb.allow = !!msg.allow; if (!canDraw()) stopDrawing(); wbToolsDraw(); drawSoon(); }
   else if (msg.type === 'wb-draw') {
     let st = wb.strokes.get(msg.id);
     if (!st) { st = { id: msg.id, layer: msg.layer || 'board', page: msg.page || 0, color: msg.color, size: msg.size, pts: [] }; wb.strokes.set(msg.id, st); }
@@ -1035,6 +1094,58 @@ function onRoom(msg) {
     for (const [id, st] of wb.strokes) if ((!msg.layer || layerOf(st) === msg.layer) && (msg.page == null || (st.page || 0) === msg.page)) wb.strokes.delete(id);
     wbSoon();
   }
+}
+
+// ── The panel beside the board or a shared screen ─────────────────
+// Everyone in the class, as Zoom has it: cameras as pictures, the rest as
+// a row with their name. Each person chooses for themselves between
+// pictures, names only, or no panel, and this device remembers it.
+let stripMode = 'video';
+try { const m = localStorage.getItem('lumen_strip'); if (m === 'names' || m === 'off') stripMode = m; } catch (_) {}
+function stripView(mode) {
+  stripMode = mode;
+  try { localStorage.setItem('lumen_strip', mode); } catch (_) {}
+  draw();
+}
+// Every tile, on the stage and in the panel.
+const allTiles = () => [...$('tiles').children, ...$('strip-list').children];
+const tileOf = (key) => allTiles().find(el => el.dataset.key === key);
+
+// ── The pencil ────────────────────────────────────────────────────
+// The teacher gives it to the students she chooses; only they can draw.
+function givePen(cid) {
+  const p = people.find(x => x.cid === cid);
+  if (!p) return;
+  if (wb.allow) { callToast('Every student can draw right now. Press “Every student can draw” on the board to choose who can.'); return; }
+  send({ type: 'pen', cid, on: !p.pen });
+}
+// The teacher's button on a student, or the mark everyone else sees on a
+// student who has the pencil.
+function penHtml(p) {
+  if (!p || leads(p)) return '';
+  const on = !!p.pen || wb.allow;
+  if (lead() && p.cid !== you?.cid) {
+    const what = on ? 'Take the pencil back' : 'Give the pencil';
+    return `<button class="pen${on ? ' on' : ''}" onclick="givePen('${p.cid}')" title="${what}" aria-label="${what}: ${escHtml(p.name)}" aria-pressed="${on}">${ICON.pen}</button>`;
+  }
+  return p.pen ? `<span class="pen on" title="Can draw">${ICON.pen}</span>` : '';
+}
+function setPen(on, by) {
+  if (on === pen) return;
+  pen = on;
+  if (by) callToast(!on ? `${by} took the pencil back.`
+    : `${by} gave you the pencil. ` + (wb.on ? 'You can draw on the board now.' : screenTile() ? 'Press “Draw on screen” to use it.' : 'You can draw when the whiteboard opens.'));
+  if (!canDraw()) stopDrawing();
+  wbToolsDraw(); drawSoon();
+}
+// No longer allowed to draw, maybe half way through a line: that line
+// goes, here and (the class server sees to it) for everyone else.
+function stopDrawing() {
+  if (erasing) { eraseFlush(); erasing = null; }
+  if (!drawing) return;
+  wb.strokes.delete(drawing.id);
+  send({ type: 'wb-stroke', stroke: drawing });
+  drawing = null; wbSoon();
 }
 
 // ── Drawing ───────────────────────────────────────────────────────
@@ -1051,28 +1162,40 @@ function draw() {
   const teachers = others().filter(leads).sort((a, b) => isStaffRole(b.role) - isStaffRole(a.role) || compareNames(a.name, b.name));
   // Students with their camera on come after the teachers.
   const camStudents = others().filter(p => !leads(p) && p.cam && p.tracks?.cam).sort((a, b) => compareNames(a.name, b.name));
-  for (const p of lead() ? [selfP, ...teachers, ...camStudents] : [...teachers, selfP, ...camStudents]) {
+  // Beside a board or a shared screen, everyone else too, hands up first.
+  const focus = !!tiles.length;
+  const shown = new Set(camStudents);
+  const rest = !focus ? [] : others().filter(p => !leads(p) && !shown.has(p)).sort((a, b) => (b.hand - a.hand) || compareNames(a.name, b.name));
+  for (const p of lead() ? [selfP, ...teachers, ...camStudents, ...rest] : [...teachers, selfP, ...camStudents, ...rest]) {
     const self = p === selfP;
     tiles.push({ key: self ? 'me' : p.sessionId, self, p, name: self ? `${me.name} (you)` : p.name,
       track: self ? stream?.getVideoTracks()[0] : remote.get(`${p.sessionId}/${p.tracks?.cam}`) });
   }
   // Keep existing elements so nothing flickers.
   const keep = new Set(tiles.map(t => t.key));
-  [...host.children].forEach(el => { if (!keep.has(el.dataset.key)) el.remove(); });
-  const focus = !!(tiles[0]?.board || tiles[0]?.screen);
+  allTiles().forEach(el => { if (!keep.has(el.dataset.key)) el.remove(); });
   host.classList.toggle('focus', focus);
-  const n = tiles.length;
-  host.dataset.n = n;
-  fitTiles();
+  host.dataset.n = tiles.length;
+  const strip = $('strip'), list = $('strip-list');
+  strip.hidden = !focus || stripMode === 'off';
+  strip.classList.toggle('names', stripMode === 'names');
+  $('st-video').classList.toggle('on', stripMode === 'video'); $('st-names').classList.toggle('on', stripMode === 'names');
+  $('strip-show').hidden = !focus || stripMode !== 'off';
+  document.body.classList.toggle('stripped', !strip.hidden);
   if (!tiles.some(t => t.screen)) screenPen = false;
   tiles.forEach((t, i) => {
-    let el = t.board ? boardEl() : host.querySelector(`[data-key="${CSS.escape(t.key)}"]`);
+    let el = t.board ? boardEl() : tileOf(t.key);
     if (!el) {
       el = document.createElement('div'); el.className = 'tile'; el.dataset.key = t.key;
       el.innerHTML = '<video autoplay playsinline muted></video><div class="av"><b></b></div><div class="nm"><span></span></div>';
       el.querySelector('video').muted = true;          // sound comes from #audios
     }
-    if (host.children[i] !== el) host.insertBefore(el, host.children[i] || null);
+    const box = focus && i ? list : host, at = focus && i ? i - 1 : i;
+    if (box.children[at] !== el) {
+      box.insertBefore(el, box.children[at] || null);
+      const mv = el.querySelector('video');          // moving a video stops it
+      if (mv?.srcObject) mv.play().catch(() => {});
+    }
     el.classList.toggle('big', focus && i === 0);
     if (t.board) return;
     el.classList.toggle('screen', !!t.screen);
@@ -1087,6 +1210,7 @@ function draw() {
     // underneath, so the moment frames come back the cover goes.
     el.querySelector('.av').hidden = (showVideo && !el._stale) || !!t.screen;
     el.classList.toggle('stale', showVideo && !!el._stale);
+    el.classList.toggle('nocam', !showVideo && !t.screen);
     const logo = !t.screen && isStaffRole(t.p?.role || (t.self ? me.role : ''));
     const av = el.querySelector('.av');
     if (logo && !av.querySelector('img')) av.innerHTML = '<img src="/assets/mark.svg" alt="Lumen">';
@@ -1094,11 +1218,17 @@ function draw() {
     if (!logo) av.querySelector('b').textContent = initials(t.p?.name || me.name);
     const muted = t.screen ? false : t.self ? !micOn : !t.p?.mic;
     el.querySelector('.nm').innerHTML = `${muted ? ICON.mutedSmall : ''}<span>${escHtml(t.name)}${t.screen ? '' : tagOf(t.p)}</span>`;
+    // Only touched when it changes, so a tap is never lost to a redraw.
+    const ph = t.screen ? '' : penHtml(t.self ? { ...t.p, cid: you?.cid, pen } : t.p);
+    if (el._pen !== ph) { el._pen = ph; el.querySelector('.pen')?.remove(); if (ph) el.querySelector('.nm').insertAdjacentHTML('afterend', ph); }
+    el.classList.toggle('has-pen', !!ph);
     let h = el.querySelector('.hand');
     const up = t.self ? hand : t.p?.hand;
-    if (up && !h) { h = document.createElement('div'); h.className = 'hand'; h.textContent = '✋ Hand up'; el.appendChild(h); }
+    if (up && !h) { h = document.createElement('div'); h.className = 'hand'; h.innerHTML = '✋<span> Hand up</span>'; h.title = 'Hand up'; el.appendChild(h); }
     if (!up && h) h.remove();
+    el.classList.toggle('has-hand', !!up);
   });
+  fitTiles();
   if (maxEl && (!maxEl.isConnected || !maxEl.classList.contains('big'))) toggleMax(null);
   drawAudio();
   wbToolsDraw(); wbSoon();
@@ -1122,13 +1252,20 @@ function watchFrames(v) {
   }
 }
 // In a hidden tab no frames are painted: that is not a stopped camera.
-document.addEventListener('visibilitychange', () => { for (const v of document.querySelectorAll('#tiles video')) v._frameAt = Date.now(); });
+document.addEventListener('visibilitychange', () => { for (const v of document.querySelectorAll('.stage video')) v._frameAt = Date.now(); });
 setInterval(() => {
   if (document.hidden) return;
-  for (const el of $('tiles').children) {
+  const lr = $('strip-list').getBoundingClientRect();
+  for (const el of allTiles()) {
     if (el.dataset.key === 'me' || el.classList.contains('screen') || el.classList.contains('board')) continue;
     const v = el.querySelector('video');
     if (!v?._watching) continue;
+    // Names only, or scrolled out of the panel: nothing is painted, and
+    // that is not a stopped camera either.
+    if (el.parentElement === $('strip-list')) {
+      const b = v.getBoundingClientRect();
+      if (!b.width || b.bottom < lr.top || b.top > lr.bottom || b.right < lr.left || b.left > lr.right) { v._frameAt = Date.now(); continue; }
+    }
     // Phones on weak internet often pause for a few seconds: only a long
     // stop counts, or cameras flicker on and off.
     const stale = Date.now() - v._frameAt > 6000;
@@ -1144,7 +1281,7 @@ function fitTiles() {
   const tiles = [...host.children];
   if (host.classList.contains('focus') || !n) {
     host.style.gridTemplateColumns = '';
-    tiles.forEach(el => { el.style.width = el.style.height = ''; });
+    allTiles().forEach(el => { el.style.width = el.style.height = ''; });
     return;
   }
   const W = host.clientWidth, H = host.clientHeight, GAP = 10;
@@ -1192,7 +1329,7 @@ function playOr(el) {
 function soundOn() {
   $('sound').hidden = true;
   for (const a of $('audios').children) playOr(a);
-  for (const v of document.querySelectorAll('#tiles video')) v.play().catch(() => {});
+  for (const v of document.querySelectorAll('.stage video')) v.play().catch(() => {});
   callAudio('loud');
 }
 
@@ -1207,7 +1344,8 @@ const WB_THIN = 0.003, WB_THICK = 0.008, WB_ERASER = 0.03, WB_PAPER = '#FFFFFF';
 let wb = { on: false, allow: false, page: 0, pages: 1, strokes: new Map() };
 let wbEl = null, wbColor = WB_COLORS[0], wbSize = WB_THIN, drawing = null, drawC = null;
 let wbPending = [], wbSent = 0, wbRaf = 0, myStrokes = [], screenPen = false;
-const canDraw = () => lead() || wb.allow;
+let pen = false;                   // this student has been given the pencil
+const canDraw = () => lead() || wb.allow || pen;
 const layerOf = (st) => st.layer || 'board';
 const onPage = (st) => layerOf(st) !== 'board' || (st.page || 0) === wb.page;
 
@@ -1238,6 +1376,7 @@ function toggleMax(el) {
   maxEl?.classList.remove('max');
   maxEl = on ? el : null;
   maxEl?.classList.add('max');
+  document.body.classList.toggle('maxed', !!maxEl);
   if (on && !document.fullscreenElement) {
     // On a phone held upright, full screen turns the board sideways, so it
     // fills the screen instead of a thin strip.
@@ -1266,7 +1405,7 @@ function screenInk(el) {
   const v = el.querySelector('video');
   v.addEventListener('resize', wbSoon); v.addEventListener('loadedmetadata', wbSoon);
 }
-const screenTile = () => $('tiles').querySelector('.tile.screen');
+const screenTile = () => document.querySelector('.stage .tile.screen');
 function setScreenPen(on) { screenPen = on && canDraw(); if (!screenPen) drawing = null; wbToolsDraw(); }
 
 function toolsHtml(layer) {
@@ -1278,7 +1417,7 @@ function toolsHtml(layer) {
     + (layer === 'board' ? `<button class="wb-b${erasing ? ' on' : ''}" onclick="wbPick('${WB_PAPER}')" title="Rubs out whole lines">Eraser</button>` : '')
     + `<button class="wb-b" onclick="wbUndo()">Undo</button>`
     + (lead() ? `<span class="wb-sep"></span><button class="wb-b" onclick="wbClear('${layer}')">${layer === 'board' ? 'Clear page' : 'Clear'}</button>` : '')
-    + (lead() && layer === 'board' ? `<button class="wb-b${wb.allow ? ' on' : ''}" onclick="wbAllow()" title="Let students draw too">${wb.allow ? 'Students can draw' : 'Students can’t draw'}</button>` : '')
+    + (lead() && layer === 'board' ? `<button class="wb-b${wb.allow ? ' on' : ''}" onclick="wbAllow()" title="${wb.allow ? 'Press to let only the students you give a pencil draw' : 'Press to let every student draw. To choose, use the pencil next to a name.'}">${wb.allow ? 'Every student can draw' : 'Only chosen students'}</button>` : '')
     + (layer === 'screen' ? `<span class="wb-sep"></span><button class="wb-b" onclick="setScreenPen(false)">Done</button>` : '');
 }
 // The pointer over the board is a dot in the colour being used (a
@@ -1582,10 +1721,12 @@ async function copyCallLink() {
 function drawPeople() {
   const list = people.filter(p => p.sessionId).sort((a, b) => (b.hand - a.hand) || leads(b) - leads(a) || (b.mic - a.mic) || compareNames(a.name, b.name));
   const hands = list.filter(p => p.hand).length;
+  const pens = list.filter(p => p.pen && !leads(p)).length;
   const host = lead() ? `<div class="host-box">
       <button class="mini" onclick="copyCallLink()">Copy class link</button>
       <button class="mini" onclick="muteAll()">Mute everyone</button>
       ${hands ? `<button class="mini" onclick="send({ type: 'lower-all' })">Lower all hands (${hands})</button>` : ''}
+      ${pens ? `<button class="mini" onclick="send({ type: 'pens-clear' })">Take back all pencils (${pens})</button>` : ''}
       <button class="mini${rules.locked ? ' on' : ''}" onclick="setRule('locked', ${!rules.locked})" title="When locked, nobody new can come in">${rules.locked ? '🔒 Class locked' : 'Lock class'}</button>
       <button class="mini${rules.unmute ? '' : ' on'}" onclick="setRule('unmute', ${!rules.unmute})" title="Whether students can turn their own microphone on">${rules.unmute ? 'Students can unmute' : 'Students can’t unmute'}</button>
       <button class="mini${rules.chat ? '' : ' on'}" onclick="setRule('chat', ${!rules.chat})">${rules.chat ? 'Chat on' : 'Chat off'}</button>
@@ -1604,6 +1745,7 @@ function drawPeople() {
       <span class="n">${escHtml(p.name)}${self ? ' <small>(you)</small>' : ''}${tagOf(p) ? ` <small>${tagOf(p)}</small>` : ''}</span>
       ${p.hand ? '<span title="Hand up">✋</span>' : ''}
       ${p.mic ? (leads(p) ? '' : '<span class="talk" title="Microphone on">● mic on</span>') : ICON.mutedSmall}
+      ${penHtml(p)}
       ${canAct ? `<button class="dots" onclick="menuFor = menuFor === '${p.cid}' ? null : '${p.cid}'; drawPeople()" aria-label="More">⋯</button>` : ''}
     </div>${menu}`;
   }).join('') || '<p style="color:#A49BC8">Nobody else yet.</p>');
@@ -1926,7 +2068,7 @@ function recFrame(r) {
   const g = r.g, W = 1280, H = 720, FULL = { x: 0, y: 0, w: W, h: H };
   g.fillStyle = '#150E2E'; g.fillRect(0, 0, W, H);
   const big = $('tiles').querySelector('.tile.big');
-  const cam = $('tiles').querySelector('[data-key="me"] video');
+  const cam = tileOf('me')?.querySelector('video');
   const camLive = camOn && cam?.videoWidth > 0;
   if (big && big.clientWidth) {
     const box = fitRect(big.clientWidth, big.clientHeight, FULL);
@@ -1995,7 +2137,7 @@ function watchTalking() {
   let ctx; try { ctx = new AudioContext(); } catch (_) { return; }
   const meters = new Map();
   setInterval(() => {
-    for (const el of $('tiles').children) {
+    for (const el of allTiles()) {
       const key = el.dataset.key;
       const p = people.find(x => x.sessionId === key);
       const track = key === 'me' ? stream?.getAudioTracks()[0] : p && remote.get(`${key}/${p.tracks?.mic}`);
