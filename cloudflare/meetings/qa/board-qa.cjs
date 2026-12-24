@@ -245,6 +245,21 @@ const penFor = (p, name) => p.evaluate(n => { [...document.querySelectorAll('#st
     await T.click('#b-screen');
     check(await until(() => T.evaluate(() => !!pip && window.qaAsk === true)), 'Share: the window opens in the same click');
     check(await until(() => T.evaluate(() => !pip)), 'Share cancelled: it closes again');
+    // Camera off lets go of the camera (its light goes off), before the
+    // class, after a refresh and in it. The browser's own camera here.
+    await T.evaluateOnNewDocument(() => { window.qaCams = []; const g = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      navigator.mediaDevices.getUserMedia = async c => { const s = await g(c); qaCams.push(...s.getVideoTracks()); return s; }; });
+    const open = () => T.evaluate(() => qaCams.filter(t => t.readyState === 'live').length);
+    const enter = async (cam) => { await T.evaluate(c => save({ inCall: true, cam: c }), cam); await T.goto(`http://localhost:${SITE}/meet?id=qa&who=0`, { waitUntil: 'load' }); await T.waitForSelector('#l-join:not([hidden])', { timeout: 20000 }); };
+    await enter(true);
+    check(await open() === 1, 'before the class: the camera is on');
+    await T.click('#l-cam'); check(await until(async () => await open() === 0) && await T.evaluate(() => !camOn && $('l-cam').classList.contains('off')), 'camera off there: the camera is let go');
+    await T.click('#l-cam'); check(await until(() => T.evaluate(() => camOn && qaCams.filter(t => t.readyState === 'live').length === 1 && $('l-video').videoWidth > 0)), 'and on again');
+    await enter(false);
+    check(await open() === 0 && await T.evaluate(() => qaCams.length === 0 && !camOn), 'back after a refresh with the camera off: it is never opened');
+    await T.click('#l-cam'); check(await until(async () => await open() === 1), 'and it can be turned on');
+    await T.evaluate(() => { lobbyCam(); lobbyCam(); lobbyCam(); }); await sleep(1500);
+    check(await T.evaluate(() => qaCams.filter(t => t.readyState === 'live').length === (camOn ? 1 : 0)), 'fast taps leave no camera open behind');
     check(all.every(p => !p.errors.length), 'no errors on any page', all.flatMap(p => p.errors));
   } catch (err) { console.error('FAIL (stopped)', err.stack); failed++; }
   finally {
