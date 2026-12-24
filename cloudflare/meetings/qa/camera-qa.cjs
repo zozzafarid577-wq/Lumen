@@ -71,6 +71,22 @@ const sees = (x) => x.p.evaluate(async () => {
   await A.p.evaluate(() => toggleCam()); await sleep(5000);
   b = await sees(B);
   check(await cams(A) === 1 && b.light > 20 && !b.covered, `on again after ${OFF_MS / 1000} s: Bob sees her ${JSON.stringify(b)}`);
+  // The phone takes her camera away (she went to another app).
+  const back = async (what, ms) => { const end = Date.now() + ms; let x; do { await sleep(1000); x = await sees(B); } while (Date.now() < end && !(x.light > 20 && !x.covered && await cams(A) === 1));
+    check(x.light > 20 && !x.covered && await cams(A) === 1, `${what} ${JSON.stringify(x)}`); };
+  const hide = (on) => A.p.evaluate(on => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => on }); document.dispatchEvent(new Event('visibilitychange')); }, on);
+  await hide(true);
+  await A.p.evaluate(() => { const t = stream.getVideoTracks()[0]; t.stop(); t.dispatchEvent(new Event('ended')); }); await sleep(3000);
+  check(await cams(A) === 0, 'camera taken while she is away: not asked for from the background');
+  await hide(false); await back('she is back: so is her picture', 9000);
+  // Still "live", but no pictures come from it.
+  await A.p.evaluate(() => { mendAt = 0; const c = document.createElement('canvas'); c.getContext('2d'); const t = c.captureStream(0).getVideoTracks()[0]; swapCam(t); applyLocal(); });
+  await back('a camera that hangs is opened again', 22000);
+  // Bob opens his own camera: hers goes on.
+  const v0 = (await sees(B)).video; await B.p.evaluate(() => toggleCam()); await sleep(4000); b = await sees(B);
+  check(await B.p.evaluate(() => camOn) && b.video > v0 && b.light > 20 && !b.covered, 'Bob opens his camera: Alice\'s picture goes on');
+  await B.p.evaluate(() => allTiles().find(t => t.dataset.key !== 'me').querySelector('video').pause()); await sleep(1500);
+  check(await B.p.evaluate(() => !allTiles().find(t => t.dataset.key !== 'me').querySelector('video').paused), 'a paused picture plays on');
   await A.p.evaluate(() => toggleCam()); await sleep(1000);
   check(await cams(A) === 0, 'off again: let go again');
   await A.b.close(); await B.b.close();

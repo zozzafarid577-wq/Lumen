@@ -260,6 +260,58 @@ const penFor = (p, name) => p.evaluate(n => { [...document.querySelectorAll('#st
     await T.click('#l-cam'); check(await until(async () => await open() === 1), 'and it can be turned on');
     await T.evaluate(() => { lobbyCam(); lobbyCam(); lobbyCam(); }); await sleep(1500);
     check(await T.evaluate(() => qaCams.filter(t => t.readyState === 'live').length === (camOn ? 1 : 0)), 'fast taps leave no camera open behind');
+    // The Lumen app on Android: the bar and the pen over other apps, with
+    // a stand-in for the app's own side (ClassBarPlugin, ScreenSharePlugin).
+    await T.evaluateOnNewDocument(() => {
+      const on = {}, calls = window.qaCalls = []; window.qaSay = (e, m) => (on[e] || []).forEach(f => f(m)); window.qaAllowed = false;
+      const plug = (name, more) => new Proxy(more, { get: (t, k) => k === 'addListener' ? (e, f) => { (on[e] ||= []).push(f); return Promise.resolve({ remove() {} }); } : t[k] || (async (x) => { calls.push([k, x]); }) });
+      const Plugins = { ClassBar: plug('ClassBar', { status: async () => ({ overlay: window.qaAllowed, pip: true }), allow: async () => { window.qaAllowed = true; calls.push(['allow']); return { overlay: true }; } }), ScreenShare: plug('ScreenShare', {}), CallAudio: plug('CallAudio', {}) };
+      window.Capacitor = { isPluginAvailable: n => !!Plugins[n], Plugins };
+      delete MediaDevices.prototype.getDisplayMedia;
+    });
+    await T.setViewport({ width: 390, height: 780, isMobile: true, hasTouch: true });
+    await T.evaluate(() => save({ inCall: false }));
+    await S[1].evaluate(() => { if (wb.allow) throw new Error('allow left on'); });
+    await join(T);
+    const last = (k) => T.evaluate(k => qaCalls.filter(c => c[0] === k).at(-1)?.[1], k);
+    check((await last('update'))?.inClass === true && (await last('update')).students !== 'yes', 'app: told that a class is on', await last('update'));
+    await T.evaluate(() => { window.qaShare = appScreenStream(); });
+    check(await until(() => T.evaluate(() => !$('dialog').hidden && /over other apps/.test($('dialog-card').textContent))), 'app: sharing explains the permission first');
+    await shot(T, 'app-ask');
+    await T.evaluate(() => [...$('dialog-card').querySelectorAll('button')][0].click());
+    check(await until(() => T.evaluate(() => qaCalls.some(c => c[0] === 'allow') && qaCalls.some(c => c[0] === 'start'))), 'app: asked for, then sharing starts');
+    await T.evaluate(async () => { const st = await qaShare; screen = { stream: st, name: 'screen-qa' }; sendState(); draw(); inkSync(true); });
+    check((await last('ink'))?.reset === true, 'app: lines of an earlier share are cleared');
+    // A line drawn over WhatsApp.
+    const got = () => S[1].evaluate(() => [...wb.strokes.values()].filter(x => x.layer === 'screen').map(x => ({ id: x.id, n: x.pts.length, color: x.color })));
+    const had = (await got()).length;
+    await T.evaluate(() => { qaSay('line', { phase: 'start', id: 'over-1', color: '#E5484D', size: 0.007, pts: [[.2, .2]] }); qaSay('line', { phase: 'move', id: 'over-1', pts: [[.3, .3], [.4, .3]] }); });
+    check(await until(async () => (await got()).some(x => x.id === 'over-1')), 'app: a line drawn over another app reaches students while it is drawn');
+    await T.evaluate(() => qaSay('line', { phase: 'end', id: 'over-1', pts: [[.5, .5]] }));
+    check(await until(async () => (await got()).find(x => x.id === 'over-1')?.n === 4), 'app: and all of it when done', await got());
+    // Students yes / no.
+    const can = () => Promise.all(S.slice(1).map(p => p.evaluate(() => canDraw())));
+    await T.evaluate(() => qaSay('tap', { what: 'students-yes' }));
+    check(await until(async () => (await can()).every(Boolean)) && await until(async () => (await last('update')).students === 'yes'), 'app: Students yes: every student can draw, the bar says so');
+    await S[2].evaluate(() => { const st = { id: 'stud-1', layer: 'screen', page: 0, color: '#2F6FED', size: .008, pts: [[.1, .9], [.2, .9]] }; send({ type: 'wb-stroke', stroke: st }); });
+    check(await until(() => T.evaluate(() => qaCalls.some(c => c[0] === 'ink' && c[1].set.some(x => x.id === 'stud-1')))), 'app: a student\'s line goes to the sheet over the phone');
+    await T.evaluate(() => qaSay('tap', { what: 'undo' }));
+    check(await until(async () => !(await got()).some(x => x.id === 'over-1')) && await until(() => T.evaluate(() => qaCalls.some(c => c[0] === 'ink' && c[1].del.includes('over-1')))), 'app: Undo takes the line away, there and for students');
+    await T.evaluate(() => qaSay('tap', { what: 'students-no' }));
+    check(await until(async () => (await can()).every(x => !x)) && await until(async () => (await last('update')).students === 'no'), 'app: Students no: nobody can, pencils included');
+    await T.evaluate(() => qaSay('tap', { what: 'clear' }));
+    check(await until(async () => (await got()).length === 0), 'app: Clear empties the screen for everyone', had);
+    const cam0 = await T.evaluate(() => camOn); await T.evaluate(() => qaSay('tap', { what: 'cam' }));
+    check(await until(async () => (await last('update')).cam === !cam0), 'app: the camera button works'); await T.evaluate(() => { if (!camOn) toggleCam(); }); await sleep(800);
+    // Android's small window.
+    await T.setViewport({ width: 220, height: 165, isMobile: true, hasTouch: true }); await T.evaluate(() => qaSay('pip', { on: true })); await sleep(900);
+    const m = await T.evaluate(() => { const r = [...$('tiles').children].map(e => e.getBoundingClientRect()); return { n: r.length, fit: r.every(b => b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight && b.width >= 70), screen: !!document.querySelector('.tile.screen'), bar: document.querySelector('.call > .bar').offsetHeight, play: [...$('tiles').querySelectorAll('.tile:not(.nocam) video')].every(v => !v.paused) }; });
+    check(m.n >= 2 && m.n <= 4 && m.fit && !m.screen && !m.bar && m.play, 'app: the small window shows only the cameras, all in view', m);
+    await shot(T, 'app-mini');
+    await T.setViewport({ width: 390, height: 780, isMobile: true, hasTouch: true }); await T.evaluate(() => qaSay('pip', { on: false }));
+    check(await until(() => T.evaluate(() => !!document.querySelector('.tile.screen') && document.querySelector('.call > .bar').offsetHeight > 0)), 'app: back in Lumen, the whole class page is there');
+    await T.evaluate(() => { screen = null; endScreen('bye'); });
+    check(await until(async () => (await last('update')).inClass === false), 'app: leaving the class puts the bar away');
     check(all.every(p => !p.errors.length), 'no errors on any page', all.flatMap(p => p.errors));
   } catch (err) { console.error('FAIL (stopped)', err.stack); failed++; }
   finally {
