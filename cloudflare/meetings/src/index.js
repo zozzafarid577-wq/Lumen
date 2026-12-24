@@ -665,25 +665,38 @@ const DEFAULT_RULES = { locked: false, chat: true, unmute: true };
 export class Room {
   constructor(state, env) { this.state = state; this.env = env; this.ready = null; }
 
-  // Co-hosts, people removed from the class, and the class's rules
+  // Co-hosts, people removed from the class, the students the teacher
+  // has given the pencil to (by user, so a refresh keeps it), and the class's rules
   // (locked, students may chat, students may unmute themselves). Kept in
   // the room's storage; read once each time the room wakes up.
   load() {
     if (!this.ready) this.ready = (async () => {
-      const [co, out, rules] = await Promise.all([
-        this.state.storage.get('cohosts'), this.state.storage.get('removed'), this.state.storage.get('rules')]);
-      this.co = new Set(co || []); this.out = new Set(out || []); this.rules = { ...DEFAULT_RULES, ...(rules || {}) };
+      const [co, out, rules, pens] = await Promise.all([
+        this.state.storage.get('cohosts'), this.state.storage.get('removed'), this.state.storage.get('rules'), this.state.storage.get('pens')]);
+      this.co = new Set(co || []); this.out = new Set(out || []); this.pens = new Set(pens || []); this.rules = { ...DEFAULT_RULES, ...(rules || {}) };
     })();
     return this.ready;
   }
   // Leads the class: a teacher or assistant, or a co-host.
   leads(p) { return p.role === 'teacher' || p.role === 'assistant' || this.co.has(p.userId); }
+  // Who may draw: whoever leads, everyone while that is on, and the
+  // students holding a pencil.
+  async mayDraw(p) { return this.leads(p) || this.pens.has(p.userId) || !!(await this.state.storage.get('wb:allow')); }
+  // Give one person the pencil or take it back, on every device they are in on.
+  tellPen(userId, on, by) {
+    for (const w of this.state.getWebSockets()) {
+      const p = w.deserializeAttachment();
+      if (p?.userId !== userId) continue;
+      try { w.send(JSON.stringify({ type: 'pen', on, by })); } catch (_) {}
+      if (p.sessionId) this.update(p);
+    }
+  }
   socketFor(cid) { return this.state.getWebSockets().find(ws => ws.deserializeAttachment()?.cid === cid); }
 
   // What everyone else is told about a person: only what they need.
   view(p) {
     return { cid: p.cid, userId: p.userId, name: p.name, role: p.role, sessionId: p.sessionId,
-      tracks: p.tracks, mic: !!p.mic, cam: !!p.cam, hand: !!p.hand, cohost: this.co.has(p.userId) };
+      tracks: p.tracks, mic: !!p.mic, cam: !!p.cam, hand: !!p.hand, cohost: this.co.has(p.userId), pen: this.pens.has(p.userId) };
   }
   people() {
     return this.state.getWebSockets().map(ws => ws.deserializeAttachment()).filter(p => p && p.sessionId).map(p => this.view(p));
@@ -805,8 +818,8 @@ export class Room {
         p.canTalk = true; w.serializeAttachment(p);
         w.send(JSON.stringify({ type: 'ask-unmute', by: me.name }));
       } else {
-        this.out.add(p.userId); this.co.delete(p.userId);
-        await this.state.storage.put({ removed: [...this.out], cohosts: [...this.co] });
+        this.out.add(p.userId); this.co.delete(p.userId); this.pens.delete(p.userId);
+        await this.state.storage.put({ removed: [...this.out], cohosts: [...this.co], pens: [...this.pens] });
         await this.env.DB.prepare('DELETE FROM cohosts WHERE meeting_id = ? AND user_id = ?').bind(p.meetingId, p.userId).run();
         w.send(JSON.stringify({ type: 'removed', by: me.name }));
         try { w.close(4001, 'removed'); } catch (_) {}
@@ -862,6 +875,18 @@ export class Room {
     } else if (msg.type === 'wb-allow' && staff) {
       await this.state.storage.put('wb:allow', !!msg.allow);
       this.broadcast({ type: 'wb-allow', allow: !!msg.allow });
+    } else if (msg.type === 'pen' && staff && typeof msg.cid === 'string') {
+      // The pencil: one student who may draw while the rest may not.
+      const p = this.socketFor(msg.cid)?.deserializeAttachment();
+      if (!p || this.leads(p) || this.pens.has(p.userId) === !!msg.on) return;
+      if (msg.on) this.pens.add(p.userId); else this.pens.delete(p.userId);
+      await this.state.storage.put('pens', [...this.pens]);
+      this.tellPen(p.userId, !!msg.on, me.name);
+    } else if (msg.type === 'pens-clear' && staff) {
+      const had = [...this.pens];
+      this.pens.clear();
+      await this.state.storage.put('pens', []);
+      for (const id of had) this.tellPen(id, false, me.name);
     } else if (msg.type === 'wb-page' && staff) {
       // Pages of the board: the teacher turns them and everyone follows.
       const pages = Math.min(WB_MAX_PAGES, Math.max(1, Math.round(Number(msg.pages) || 1), (await this.state.storage.get('wb:pages')) || 1));
@@ -871,7 +896,7 @@ export class Room {
     } else if (msg.type === 'wb-erase' && Array.isArray(msg.ids)) {
       // The eraser takes away whole lines it touches: anyone's for the
       // teacher, a student's own otherwise.
-      if (!staff && !(await this.state.storage.get('wb:allow'))) return;
+      if (!(await this.mayDraw(me))) return;
       const ids = msg.ids.filter(id => typeof id === 'string' && /^[\w-]{1,40}$/.test(id)).slice(0, 100);
       const found = await this.state.storage.get(ids.map(id => 's:' + id));
       const gone = ids.filter(id => { const l = found.get('s:' + id); return l && (staff || l.by === me.userId); });
@@ -880,9 +905,18 @@ export class Room {
         this.broadcast({ type: 'wb-erase', ids: gone });
       }
     } else if (msg.type === 'wb-draw' || msg.type === 'wb-stroke') {
-      if (!staff && !(await this.state.storage.get('wb:allow'))) return;
       const line = cleanStroke(msg.type === 'wb-draw' ? msg : msg.stroke);
       if (!line) return;
+      const may = await this.mayDraw(me);
+      if (msg.type === 'wb-stroke' && !staff) {
+        // A student's line never replaces one that somebody else drew.
+        const was = await this.state.storage.get('s:' + line.id);
+        if (was && was.by !== me.userId) return;
+        // The pencil was taken back half way through a line: the piece
+        // everyone has already seen goes away again.
+        if (!may) { if (!was) this.broadcast({ type: 'wb-undo', id: line.id }); return; }
+      }
+      if (!may) return;
       if (msg.type === 'wb-draw') {
         // Live: pass the new points on to everyone else as they are drawn.
         this.broadcast({ type: 'wb-draw', ...line }, ws);
