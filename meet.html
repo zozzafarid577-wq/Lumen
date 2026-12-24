@@ -102,6 +102,13 @@
   body.pip .pip-bar .mini { align-self: center; }
   .popped { flex: 1; align-self: center; text-align: center; color: #A49BC8; }
   .popped button { font-size: .84rem; padding: 9px 16px; margin-top: 10px; }
+  /* Android's own small window (the Lumen app): only the cameras. */
+  body.mini .call { grid-template-rows: 1fr; }
+  body.mini .call > :not(.stage), body.mini .stage > :not(.tiles), body.mini .reacts, body.mini .net, body.mini .sound-btn { display: none !important; }
+  body.mini .stage { padding: 4px; }
+  body.mini .tiles { gap: 4px; }
+  body.mini .tile .nm { font-size: .6rem; padding: 2px 6px; left: 4px; bottom: 4px; }
+  body.mini .tile .pen { display: none; }
   /* The pencil: given to a student by the teacher. */
   .pen { width: 28px; height: 28px; flex: 0 0 28px; border: 0; border-radius: 50%; background: rgba(10,6,25,.62); color: #CFC7EE; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
   .pen svg { width: 15px; height: 15px; }
@@ -778,6 +785,7 @@ function explainNoShare() {
 // while the teacher is in another app.
 async function appScreenStream() {
   const plug = appShare();
+  await barAllowed();
   const c = document.createElement('canvas'); c.width = 2; c.height = 2;
   const g = c.getContext('2d');
   const track = c.captureStream(0).getVideoTracks()[0];
@@ -854,6 +862,7 @@ async function shareScreen(on) {
     try { const ps = tr.sender.getParameters(); ps.degradationPreference = 'maintain-resolution'; await tr.sender.setParameters(ps); } catch (_) {}
     }); } catch (err) { s.stopApp?.(); s.getTracks().forEach(t => t.stop()); throw err; }
     st.onended = () => toggleScreen(false);
+    inkSync(true);
   } else if (screen) {
     await pubDo(async () => {
     if (!screen) return;
@@ -1182,7 +1191,10 @@ function onRoom(msg) {
   else if (msg.type === 'lower-hand' && msg.cid === you?.cid) { hand = false; drawBar(); sendState(); }
   else if (msg.type === 'ended') endScreen('The teacher has ended the class.');
   else if (msg.type === 'wb-on') { wb.on = !!msg.on; if (!wb.on) drawing = null; draw(); drawBar(); }
-  else if (msg.type === 'wb-allow') { wb.allow = !!msg.allow; if (!canDraw()) stopDrawing(); wbToolsDraw(); drawSoon(); }
+  else if (msg.type === 'wb-allow') {
+    const had = canDraw(); wb.allow = !!msg.allow; if (!canDraw()) stopDrawing(); wbToolsDraw(); drawSoon(); barSync();
+    if (!lead() && !had && canDraw()) callToast(screenTile() ? 'You can draw now. Press “Draw on screen”.' : 'You can draw now.');
+  }
   else if (msg.type === 'wb-draw') {
     let st = wb.strokes.get(msg.id);
     if (!st) { st = { id: msg.id, layer: msg.layer || 'board', page: msg.page || 0, color: msg.color, size: msg.size, pts: [] }; wb.strokes.set(msg.id, st); }
@@ -1253,6 +1265,79 @@ function moved() {
   for (const v of $('strip-list').querySelectorAll('video')) if (v.srcObject) { v._watching = false; watchFrames(v); v.play().catch(() => {}); }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && pipWhy === 'tab') popIn(); });
+// ── Over other apps, on Android ───────────────────────────────────
+// The Lumen app (1.8 on) shows the cameras in Android's small window
+// when the teacher leaves it, and while she shares her screen a bar with
+// the microphone, the camera, a pen and "Students: yes / no". The pen
+// draws on a clear sheet over the whole phone; its lines are ordinary
+// lines on the shared screen, so students see them and can add theirs.
+let mini = false, barSent = '', inkSent = new Map(), inkTimer = 0, inkAt = 0;
+const classBar = () => { try { const C = window.Capacitor; return C?.isPluginAvailable?.('ClassBar') ? C.Plugins.ClassBar : null; } catch (_) { return null; } };
+const barShare = () => !!screen && shareMode() === 'app';
+function barSync() {
+  const b = classBar(); if (!b) return;
+  const st = { inClass: !left && !!you && lead(), mic: micOn, cam: camOn,
+    students: wb.allow ? 'yes' : people.some(p => p.pen && !leads(p)) ? 'some' : 'no' };
+  const k = JSON.stringify(st);
+  if (k !== barSent) { barSent = k; b.update(st).catch(() => { barSent = ''; }); }
+}
+// Only what changed goes over: a long class has many lines.
+function inkSync(reset) {
+  const b = classBar(); if (!b || !barShare()) return;
+  if (reset) inkSent.clear();
+  const wait = 120 - (Date.now() - inkAt);
+  if (wait > 0 && !reset) { if (!inkTimer) inkTimer = setTimeout(() => { inkTimer = 0; inkSync(); }, wait); return; }
+  inkAt = Date.now();
+  const set = [], del = [], now = new Map();
+  for (const st of wb.strokes.values()) if (layerOf(st) === 'screen' && st.pts?.length) {
+    now.set(st.id, st.pts.length);
+    if (inkSent.get(st.id) !== st.pts.length) set.push({ id: st.id, color: st.color, size: st.size, pts: st.pts });
+  }
+  for (const id of inkSent.keys()) if (!now.has(id)) del.push(id);
+  inkSent = now;
+  if (reset || set.length || del.length) b.ink({ reset: !!reset, set, del }).catch(() => {});
+}
+function barLine(m) {
+  if (m.phase === 'start') {
+    if (!canDraw() || !barShare()) return;
+    drawing = { id: m.id, layer: 'screen', page: 0, color: m.color, size: m.size, pts: [] }; drawC = null;
+    wb.strokes.set(m.id, drawing); wbPending = []; wbSent = 0;
+  }
+  if (drawing?.id !== m.id) return;
+  for (const p of m.pts || []) { drawing.pts.push(p); wbPending.push(p); }
+  if (m.phase === 'end') wbUp(); else if (Date.now() - wbSent > 40) wbFlush();
+  wbSoon();
+}
+function barTap(what) {
+  if (left || !you) return;
+  if (what === 'mic') toggleMic();
+  else if (what === 'cam') toggleCam();
+  else if (what === 'undo') wbUndo();
+  else if (!lead()) return;
+  else if (what === 'clear') send({ type: 'wb-clear', layer: 'screen' });
+  else if (what === 'students-yes') send({ type: 'wb-allow', allow: true });
+  else if (what === 'students-no') { send({ type: 'wb-allow', allow: false }); send({ type: 'pens-clear' }); }
+}
+function setMini(on) { mini = on; document.body.classList.toggle('mini', on); if (you && !left) draw(); }
+// Android asks for this once, on a page of its settings.
+let barAsked = false;
+async function barAllowed() {
+  const b = classBar(); if (!b || barAsked) return;
+  let st; try { st = await b.status(); } catch (_) { return; }
+  if (st.overlay) return;
+  barAsked = true;
+  const go = await new Promise(res => ask('Show the class controls over other apps?',
+    'While you share, a small bar can stay on top of your other apps, with your microphone, camera and a pen to draw on the screen. Android asks you to allow it once: turn on Lumen on the next page, then come back. If Android says the setting is restricted, open the phone’s Settings, Apps, Lumen, press the three dots at the top, choose Allow restricted settings, then share again.',
+    [['Allow it', 'd-main', () => res(true)], ['Share without it', 'd-plain', () => res(false)]]));
+  if (go) try { await b.allow(); } catch (_) {}
+}
+(() => {
+  const b = classBar(); if (!b) return;
+  b.addListener('tap', (m) => barTap(m.what));
+  b.addListener('line', barLine);
+  b.addListener('pip', (m) => setMini(!!m.on));
+  window.addEventListener('pagehide', () => { b.update({ inClass: false }).catch(() => {}); });
+})();
 // Every tile, on the stage and in the panel.
 const allTiles = () => [...$('tiles').children, ...$('strip-list').children];
 const tileOf = (key) => allTiles().find(el => el.dataset.key === key);
@@ -1309,6 +1394,7 @@ function draw() {
   // Students with their camera on come after the teachers.
   const camStudents = others().filter(p => !leads(p) && p.cam && p.tracks?.cam).sort((a, b) => compareNames(a.name, b.name));
   // Beside a board or a shared screen, everyone else too, hands up first.
+  if (mini) tiles.length = 0;                          // cameras only
   const focus = !!tiles.length, side = focus || !!pip;
   const shown = new Set(camStudents);
   const rest = !side ? [] : others().filter(p => !leads(p) && !shown.has(p)).sort((a, b) => (b.hand - a.hand) || compareNames(a.name, b.name));
@@ -1317,6 +1403,7 @@ function draw() {
     tiles.push({ key: self ? 'me' : p.sessionId, self, p, name: self ? `${me.name} (you)` : p.name,
       track: self ? stream?.getVideoTracks()[0] : remote.get(`${p.sessionId}/${p.tracks?.cam}`) });
   }
+  if (mini) tiles.splice(4);
   // Keep existing elements so nothing flickers.
   const keep = new Set(tiles.map(t => t.key));
   allTiles().forEach(el => { if (!keep.has(el.dataset.key)) el.remove(); });
@@ -1389,6 +1476,7 @@ function draw() {
   $('m-count').textContent = `${all.length || 1} here${hands ? ` · ✋ ${hands}` : ''}`;
   $('m-live').hidden = false;
   drawPeople();
+  barSync();
 }
 
 // When each video last showed a new picture.
@@ -1724,7 +1812,7 @@ function viewWheel(e, c) {
   if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoomAt(c, wbView.z * Math.exp(-e.deltaY * 0.01), x, y); }
   else if (wbView.z > 1) { e.preventDefault(); wbView.x -= e.deltaX; wbView.y -= e.deltaY; inkRect(c); wbSoon(); }
 }
-function wbSoon() { if (!wbRaf) wbRaf = requestAnimationFrame(() => { wbRaf = 0; wbRedraw(); }); }
+function wbSoon() { inkSync(); if (!wbRaf) wbRaf = requestAnimationFrame(() => { wbRaf = 0; wbRedraw(); }); }
 function wbRedraw() {
   for (const c of [wbEl?._ink, screenTile()?._ink]) if (c?.isConnected) inkDraw(c);
 }
@@ -1835,6 +1923,7 @@ function wbUp() {
 }
 
 function drawBar() {
+  barSync();
   setBtn($('b-mic'), micOn, ICON.micOn, ICON.micOff);
   setBtn($('b-cam'), camOn, ICON.camOn, ICON.camOff);
   if (pip) { setBtn($('p-mic'), micOn, ICON.micOn, ICON.micOff); setBtn($('p-cam'), camOn, ICON.camOn, ICON.camOff); }
@@ -2054,12 +2143,12 @@ function toggleHand() { hand = !hand; drawBar(); draw(); sendState(); }
 async function toggleScreen(force) {
   if (!shareMode() && !screen) { explainNoShare(); return; }
   const on = typeof force === 'boolean' ? force : !screen;
-  // The Lumen app before 1.7 loses the camera and sound while the screen
-  // is shared from another app. Offer the new one; sharing still works.
-  if (on && shareMode() === 'app' && (appBuild() || 0) < 8 && !toggleScreen.told) {
+  // The Lumen app before 1.8 has no bar, pen or small window over other
+  // apps. Offer the new one; sharing still works.
+  if (on && shareMode() === 'app' && (appBuild() || 0) < 9 && !toggleScreen.told) {
     toggleScreen.told = true;
     const go = await new Promise(res => ask('Update the Lumen app first?',
-      'With the new Lumen app (1.7) your camera and sound keep going while you share, and you can choose one app or the whole screen. Update, then rejoin the class.',
+      'With the new Lumen app (1.8) the class stays on top of your other apps while you share: the cameras, your microphone and camera buttons, and a pen to draw on the screen. Update, then rejoin the class.',
       [['Update the app', 'd-main', () => res('update')], ['Share anyway', 'd-plain', () => res('share')]]));
     if (go === 'update') { location.href = 'https://github.com/zozzafarid577-wq/Lumen/raw/main/download/lumen.apk'; return; }
   }
@@ -2275,6 +2364,7 @@ async function leave() {
 async function endScreen(text, endForAll, keepSaved) {
   popIn();
   left = true;
+  barSync();
   $('net').hidden = true; $('sound').hidden = true;
   if (!keepSaved) save({ inCall: false });
   callAudio('quiet');
