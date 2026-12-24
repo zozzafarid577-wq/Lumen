@@ -465,7 +465,8 @@ function lobby(title, sub, note) { $('l-title').textContent = title; $('l-sub').
     try { stream.addTrack((await navigator.mediaDevices.getUserMedia({ audio: MIC_AUDIO })).getAudioTracks()[0]); }
     catch (_) { noMic = true; micOn = false; }
   }
-  if (staff) {
+  if (staff && !camOn) { const b = blankTrack(); if (b) stream.addTrack(b); }
+  else if (staff) {
     try { stream.addTrack((await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 20, max: 24 } } })).getVideoTracks()[0]); }
     catch (_) { noCam = true; camOn = false; }
   }
@@ -503,12 +504,53 @@ function applyLocal() {
   if (a && pub?.audio && pub.audio.sender.track !== a) pub.audio.sender.replaceTrack(a).catch(() => {});
   if (v && pub?.video && pub.video.sender.track !== v) pub.video.sender.replaceTrack(v).catch(() => {});
 }
+// Camera off lets go of the camera itself, so its light and the browser's
+// sign go off too. A black picture, once a second, takes its place: the
+// sender must not be left empty (see above).
+function blankTrack() {
+  try {
+    const c = document.createElement('canvas'); c.width = 320; c.height = 180;
+    const g = c.getContext('2d'), t = c.captureStream(0).getVideoTracks()[0];
+    const paint = () => { g.fillRect(0, 0, 320, 180); t.requestFrame?.(); };
+    const timer = setInterval(paint, 1000), stop = t.stop.bind(t);
+    t.stop = () => { clearInterval(timer); stop(); };
+    t._blank = true; paint();
+    return t;
+  } catch (_) { return null; }
+}
+function swapCam(t) {
+  for (const old of stream.getVideoTracks()) { stream.removeTrack(old); old.stop(); }
+  stream.addTrack(t); watchTrack(t);
+}
+let camBusy = false;
+async function setCam(on, redraw) {
+  if (camBusy) return;
+  if (!on) {
+    camOn = false;
+    const b = blankTrack(); if (b) swapCam(b);
+    applyLocal(); return;
+  }
+  const now = stream.getVideoTracks()[0];
+  if (!now || now._blank || now.readyState === 'ended') {
+    camBusy = true; redraw();
+    try {
+      const t = (await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 20, max: 24 } } })).getVideoTracks()[0];
+      if (left) { t.stop(); return; }
+      swapCam(t);
+    } catch (err) {
+      console.warn('camera on', err);
+      callToast('Lumen could not use your camera. Allow it for this site (or the Lumen app), close other apps using it, and try again.');
+      return;
+    } finally { camBusy = false; }
+  }
+  camOn = true; applyLocal();
+}
 function setBtn(el, on, onIcon, offIcon) { el.innerHTML = on ? onIcon : offIcon; el.classList.toggle('off', !on); }
 function drawLobby() {
   setBtn($('l-mic'), micOn, ICON.micOn, ICON.micOff);
   setBtn($('l-cam'), camOn, ICON.camOn, ICON.camOff);
   $('l-mic').disabled = micDenied && !stream?.getAudioTracks().length;
-  $('l-cam').disabled = !stream?.getVideoTracks().length;
+  $('l-cam').disabled = camBusy || !stream?.getVideoTracks().length;
   $('l-av').hidden = camOn && !!stream?.getVideoTracks().length;
 }
 async function lobbyMic() {
@@ -555,7 +597,7 @@ async function addMic() {
     return false;
   }
 }
-function lobbyCam() { camOn = !camOn; applyLocal(); drawLobby(); }
+async function lobbyCam() { await setCam(!camOn, drawLobby); if (!left) { drawLobby(); if (!$('call').hidden) { drawBar(); draw(); sendState(); } } }
 
 // ── Talking to the SFU (through our worker) ───────────────────────
 const api = (path, method = 'POST', body) => callApi(`/meetings/${meetingId}/sfu${path}`, { method, body });
@@ -1760,7 +1802,8 @@ function drawBar() {
   $('b-mic').disabled = micAdding || (micDenied && !stream?.getAudioTracks().length) || (!micOn && !lead() && !rules.unmute && !canTalk);
   $('b-mic').dataset.tip = $('b-mic').disabled && stream ? 'The teacher turns microphones on' : 'Microphone';
   if (pip) $('p-mic').disabled = $('b-mic').disabled;
-  $('b-cam').disabled = !stream?.getVideoTracks().length && !navigator.mediaDevices?.getUserMedia;
+  if (pip) $('p-cam').disabled = camBusy;
+  $('b-cam').disabled = camBusy || !stream?.getVideoTracks().length && !navigator.mediaDevices?.getUserMedia;
   $('b-screen').classList.toggle('on', !!screen);
   $('b-muteall').hidden = !lead();
   $('b-board').hidden = !lead();
@@ -1957,13 +2000,15 @@ async function checkMicFlow() {
 }
 // Students come in without a camera; the first press asks for one.
 async function toggleCam() {
+  if (camBusy) return;
   if (!stream?.getVideoTracks().length) {
     $('b-cam').disabled = true;
     await addCamera();
     $('b-cam').disabled = false;
     if (!stream?.getVideoTracks().length) { drawBar(); return; }
   }
-  camOn = !camOn; applyLocal(); drawBar(); draw(); sendState();
+  await setCam(!camOn, drawBar);
+  if (!left) { drawBar(); draw(); sendState(); }
 }
 function toggleHand() { hand = !hand; drawBar(); draw(); sendState(); }
 async function toggleScreen(force) {
