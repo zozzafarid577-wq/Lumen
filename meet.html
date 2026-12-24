@@ -92,6 +92,16 @@
   .strip .tile.nocam.has-pen.has-hand .nm, .strip.names .tile.has-pen.has-hand .nm { right: 70px; }
   .strip .wb-max, .strip .ink-pen, .strip .wb-tools, .strip .wb-pages { display: none; }
   .strip-show { border: 0; font: inherit; font-size: .74rem; font-weight: 700; cursor: pointer; }
+  /* The same panel in its own small window, over other apps (popOut). */
+  .pip-bar { display: none; }
+  body.pip { height: 100vh; }
+  body.pip .strip { width: 100%; height: 100%; border-radius: 0; }
+  body.pip .pip-bar { display: flex; justify-content: center; gap: 8px; padding: 8px; border-top: 1px solid var(--call-line); }
+  body.pip .pip-bar .cb { width: 40px; height: 40px; }
+  body.pip .pip-bar .cb svg { width: 18px; height: 18px; }
+  body.pip .pip-bar .mini { align-self: center; }
+  .popped { flex: 1; align-self: center; text-align: center; color: #A49BC8; }
+  .popped button { font-size: .84rem; padding: 9px 16px; margin-top: 10px; }
   /* The pencil: given to a student by the teacher. */
   .pen { width: 28px; height: 28px; flex: 0 0 28px; border: 0; border-radius: 50%; background: rgba(10,6,25,.62); color: #CFC7EE; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
   .pen svg { width: 15px; height: 15px; }
@@ -231,13 +241,19 @@
   </div>
   <div class="stage">
     <div class="tiles" id="tiles"></div>
+    <div class="popped" id="popped" hidden>The class is in the small window, so you can use other apps.<br><button class="mini" onclick="popIn()">Bring it back here</button></div>
     <aside class="strip" id="strip" aria-label="People in the class" hidden>
       <div class="strip-h">
         <button id="st-video" onclick="stripView('video')">Video</button>
         <button id="st-names" onclick="stripView('names')">Names</button>
-        <button onclick="stripView('off')">Hide</button>
+        <button id="st-hide" onclick="stripView('off')">Hide</button>
       </div>
       <div class="strip-list" id="strip-list"></div>
+      <div class="pip-bar">
+        <button class="cb" id="p-mic" onclick="toggleMic()" aria-label="Microphone"></button>
+        <button class="cb" id="p-cam" onclick="toggleCam()" aria-label="Camera"></button>
+        <button class="mini" onclick="backToClass()">Back to class</button>
+      </div>
     </aside>
     <aside class="side" id="side" hidden>
       <div class="side-h">
@@ -262,6 +278,7 @@
       <button class="cb" id="b-react" onclick="toggleTray()" data-tip="Reactions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></button>
       <div class="tray" id="tray" hidden></div>
     </span>
+    <button class="cb" id="b-pop" onclick="pip ? popIn() : popOut('button')" data-tip="Keep the class on top of other apps" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5"/><rect x="13" y="14" width="9" height="7" rx="1.5"/></svg></button>
     <button class="cb" id="b-side" onclick="toggleSide()" data-tip="People and chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="badge-n" id="unread" hidden>0</span></button>
     <button class="cb" id="b-rec" onclick="toggleRec()" data-tip="Record the class" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="currentColor"/></svg></button>
     <button class="cb" id="b-muteall" onclick="muteAll()" data-tip="Mute every student" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"/><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"/><line x1="12" y1="19" x2="12" y2="23"/></svg></button>
@@ -343,7 +360,8 @@ const tagOf = (p) => !p ? '' : isStaffRole(p.role) ? ' · Teacher' : p.cohost ? 
 const remote = new Map();          // `${sessionId}/${trackName}` -> MediaStreamTrack
 let queue = Promise.resolve();     // one change to the receiving connection at a time
 
-const $ = (id) => document.getElementById(id);
+let pip = null, pipWhy = '';         // the floating window, and what opened it
+const $ = (id) => document.getElementById(id) || pip?.document.getElementById(id) || null;
 
 // This browser, so a refresh replaces our old place in the class
 // instead of leaving a second copy of us in it.
@@ -724,16 +742,21 @@ async function shareScreen(on) {
   // Asking which window to share stays outside the queue (it can take as
   // long as the teacher likes); sending it waits its turn.
   if (on) {
-    const s = shareMode() === 'app' ? await appScreenStream()
+    const picking = shareMode() === 'app' ? appScreenStream()
       // One window or one tab, never the whole screen: Chrome and Edge
       // leave "Entire screen" out of the picker (monitorTypeSurfaces),
       // open on the Window list, and let the teacher switch what she
       // shares without stopping. Browsers that don't know these options
       // ignore them.
-      : await navigator.mediaDevices.getDisplayMedia({
+      : navigator.mediaDevices.getDisplayMedia({
           video: { frameRate: { ideal: 10, max: 15 }, displaySurface: 'window' },
           audio: false, monitorTypeSurfaces: 'exclude', selfBrowserSurface: 'exclude',
           surfaceSwitching: 'include', preferCurrentTab: false });
+    // The class comes along in the small window. Asked for now, in the
+    // same click: after the choice the browser would refuse.
+    const popping = popOut('share');
+    let s;
+    try { s = await picking; } catch (err) { popping.then(() => { if (pipWhy === 'share') popIn(); }); throw err; }
     // Text and slides stay sharp: fewer frames rather than a blurred page.
     const st = s.getVideoTracks()[0];
     try { st.contentHint = 'detail'; } catch (_) {}
@@ -891,6 +914,7 @@ async function join() {
   $('b-rec').hidden = !staff || !window.MediaRecorder;
   drawBar(); draw(); drawChatBox();
   watchTalking();
+  if (lead() && canPop()) try { navigator.mediaSession.setActionHandler('enterpictureinpicture', () => popOut('tab')); } catch (_) {}
   stayAwake();
 }
 
@@ -1103,10 +1127,54 @@ function onRoom(msg) {
 let stripMode = 'video';
 try { const m = localStorage.getItem('lumen_strip'); if (m === 'names' || m === 'off') stripMode = m; } catch (_) {}
 function stripView(mode) {
+  if (mode === 'off' && pip) { popIn(); return; }
   stripMode = mode;
   try { localStorage.setItem('lumen_strip', mode); } catch (_) {}
   draw();
 }
+// ── Over other apps ───────────────────────────────────────────────
+// The teacher goes to her slides, a book, another program: the panel goes
+// with her in a small window that stays on top, as Zoom has it. It opens
+// from its button, by itself when she shares her screen, and when she
+// goes to another tab (Chrome asks us, through the media session). Chrome
+// and Edge on a computer only; elsewhere the button is not there.
+const canPop = () => 'documentPictureInPicture' in window;
+async function popOut(why) {
+  if (!canPop() || pip || !you || left) return;
+  let w;
+  try { w = await documentPictureInPicture.requestWindow({ width: 250, height: 470 }); }
+  catch (err) { console.warn('pop out', err); if (why === 'button') callToast('The small window could not open. Try again.'); return; }
+  if (left) { w.close(); return; }
+  // The page's look, without its phone layout: the window is narrow, but
+  // it is not a phone.
+  for (const el of document.querySelectorAll('link[rel="stylesheet"], style')) {
+    const c = el.cloneNode(true);
+    if (c.tagName === 'STYLE') c.textContent = c.textContent.replace('@media (max-width: 760px)', '@media not all');
+    w.document.head.appendChild(c);
+  }
+  w.document.title = meeting?.title || 'Live class';
+  w.document.body.className = 'pip';
+  // Buttons written into the panel look for these in their own window.
+  Object.assign(w, { stripView, givePen, toggleMic, toggleCam, backToClass });
+  w.document.body.append($('strip'));
+  pip = w; pipWhy = why;
+  w.addEventListener('pagehide', () => {
+    if (pip !== w) return;
+    const el = w.document.getElementById('strip');
+    pip = null; pipWhy = '';
+    if (el) document.querySelector('.stage').insertBefore(el, $('side'));
+    moved(); drawBar(); draw();
+  });
+  if (stripMode === 'off') stripMode = 'video';
+  moved(); drawBar(); draw();
+}
+function popIn() { pip?.close(); }
+function backToClass() { window.focus(); popIn(); }
+// Videos stop when they go to another window: start them again.
+function moved() {
+  for (const v of $('strip-list').querySelectorAll('video')) if (v.srcObject) { v._watching = false; watchFrames(v); v.play().catch(() => {}); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && pipWhy === 'tab') popIn(); });
 // Every tile, on the stage and in the panel.
 const allTiles = () => [...$('tiles').children, ...$('strip-list').children];
 const tileOf = (key) => allTiles().find(el => el.dataset.key === key);
@@ -1163,9 +1231,9 @@ function draw() {
   // Students with their camera on come after the teachers.
   const camStudents = others().filter(p => !leads(p) && p.cam && p.tracks?.cam).sort((a, b) => compareNames(a.name, b.name));
   // Beside a board or a shared screen, everyone else too, hands up first.
-  const focus = !!tiles.length;
+  const focus = !!tiles.length, side = focus || !!pip;
   const shown = new Set(camStudents);
-  const rest = !focus ? [] : others().filter(p => !leads(p) && !shown.has(p)).sort((a, b) => (b.hand - a.hand) || compareNames(a.name, b.name));
+  const rest = !side ? [] : others().filter(p => !leads(p) && !shown.has(p)).sort((a, b) => (b.hand - a.hand) || compareNames(a.name, b.name));
   for (const p of lead() ? [selfP, ...teachers, ...camStudents, ...rest] : [...teachers, selfP, ...camStudents, ...rest]) {
     const self = p === selfP;
     tiles.push({ key: self ? 'me' : p.sessionId, self, p, name: self ? `${me.name} (you)` : p.name,
@@ -1177,11 +1245,13 @@ function draw() {
   host.classList.toggle('focus', focus);
   host.dataset.n = tiles.length;
   const strip = $('strip'), list = $('strip-list');
-  strip.hidden = !focus || stripMode === 'off';
+  strip.hidden = !side || stripMode === 'off';
   strip.classList.toggle('names', stripMode === 'names');
   $('st-video').classList.toggle('on', stripMode === 'video'); $('st-names').classList.toggle('on', stripMode === 'names');
   $('strip-show').hidden = !focus || stripMode !== 'off';
-  document.body.classList.toggle('stripped', !strip.hidden);
+  document.body.classList.toggle('stripped', !strip.hidden && !pip);
+  $('st-hide').textContent = pip ? 'Close' : 'Hide';
+  $('popped').hidden = !pip || focus; host.hidden = !!pip && !focus;
   if (!tiles.some(t => t.screen)) screenPen = false;
   tiles.forEach((t, i) => {
     let el = t.board ? boardEl() : tileOf(t.key);
@@ -1190,11 +1260,11 @@ function draw() {
       el.innerHTML = '<video autoplay playsinline muted></video><div class="av"><b></b></div><div class="nm"><span></span></div>';
       el.querySelector('video').muted = true;          // sound comes from #audios
     }
-    const box = focus && i ? list : host, at = focus && i ? i - 1 : i;
+    const box = side && (i || !focus) ? list : host, at = focus && i ? i - 1 : i;
     if (box.children[at] !== el) {
       box.insertBefore(el, box.children[at] || null);
       const mv = el.querySelector('video');          // moving a video stops it
-      if (mv?.srcObject) mv.play().catch(() => {});
+      if (mv?.srcObject) { mv._watching = false; watchFrames(mv); mv.play().catch(() => {}); }
     }
     el.classList.toggle('big', focus && i === 0);
     if (t.board) return;
@@ -1243,16 +1313,17 @@ function draw() {
 function watchFrames(v) {
   if (v._watching) return;
   v._watching = true; v._frameAt = Date.now();
+  const turn = v._turn = {};           // moved to another window: the old count stops
   if (v.requestVideoFrameCallback) {
-    const tick = () => { v._frameAt = Date.now(); v.requestVideoFrameCallback(tick); };
+    const tick = () => { if (v._turn !== turn) return; v._frameAt = Date.now(); v.requestVideoFrameCallback(tick); };
     v.requestVideoFrameCallback(tick);
   } else {
     let last = -1;
-    setInterval(() => { if (v.currentTime !== last) { last = v.currentTime; v._frameAt = Date.now(); } }, 500);
+    const timer = setInterval(() => { if (v._turn !== turn) { clearInterval(timer); return; } if (v.currentTime !== last) { last = v.currentTime; v._frameAt = Date.now(); } }, 500);
   }
 }
 // In a hidden tab no frames are painted: that is not a stopped camera.
-document.addEventListener('visibilitychange', () => { for (const v of document.querySelectorAll('.stage video')) v._frameAt = Date.now(); });
+document.addEventListener('visibilitychange', () => { for (const v of allTiles().map(el => el.querySelector('video')).filter(Boolean)) v._frameAt = Date.now(); });
 setInterval(() => {
   if (document.hidden) return;
   const lr = $('strip-list').getBoundingClientRect();
@@ -1329,7 +1400,7 @@ function playOr(el) {
 function soundOn() {
   $('sound').hidden = true;
   for (const a of $('audios').children) playOr(a);
-  for (const v of document.querySelectorAll('.stage video')) v.play().catch(() => {});
+  for (const v of allTiles().map(el => el.querySelector('video')).filter(Boolean)) v.play().catch(() => {});
   callAudio('loud');
 }
 
@@ -1405,7 +1476,7 @@ function screenInk(el) {
   const v = el.querySelector('video');
   v.addEventListener('resize', wbSoon); v.addEventListener('loadedmetadata', wbSoon);
 }
-const screenTile = () => document.querySelector('.stage .tile.screen');
+const screenTile = () => allTiles().find(el => el.classList.contains('screen'));
 function setScreenPen(on) { screenPen = on && canDraw(); if (!screenPen) drawing = null; wbToolsDraw(); }
 
 function toolsHtml(layer) {
@@ -1684,8 +1755,11 @@ function wbUp() {
 function drawBar() {
   setBtn($('b-mic'), micOn, ICON.micOn, ICON.micOff);
   setBtn($('b-cam'), camOn, ICON.camOn, ICON.camOff);
+  if (pip) { setBtn($('p-mic'), micOn, ICON.micOn, ICON.micOff); setBtn($('p-cam'), camOn, ICON.camOn, ICON.camOff); }
+  $('b-pop').hidden = !canPop(); $('b-pop').classList.toggle('on', !!pip);
   $('b-mic').disabled = micAdding || (micDenied && !stream?.getAudioTracks().length) || (!micOn && !lead() && !rules.unmute && !canTalk);
   $('b-mic').dataset.tip = $('b-mic').disabled && stream ? 'The teacher turns microphones on' : 'Microphone';
+  if (pip) $('p-mic').disabled = $('b-mic').disabled;
   $('b-cam').disabled = !stream?.getVideoTracks().length && !navigator.mediaDevices?.getUserMedia;
   $('b-screen').classList.toggle('on', !!screen);
   $('b-muteall').hidden = !lead();
@@ -1905,6 +1979,7 @@ async function toggleScreen(force) {
     if (go === 'update') { location.href = 'https://github.com/zozzafarid577-wq/Lumen/raw/main/download/lumen.apk'; return; }
   }
   try { await shareScreen(on); } catch (err) { if (err.name !== 'NotAllowedError') callToast('Could not share your screen.'); }
+  if (!screen && pipWhy === 'share') popIn();
   drawBar(); draw(); sendState();
 }
 function muteAll() {
@@ -1933,6 +2008,7 @@ function addChat(m) {
 // the × puts it away.
 function floatChat(m) {
   if (m.from === me?.name && m.text === mySent) { mySent = ''; return; }    // your own message
+  if (pip) callToast(`${m.from}: ${m.text.slice(0, 120)}`);
   let box = $('chat-float');
   if (!box) { box = document.createElement('div'); box.id = 'chat-float'; box.className = 'chat-float'; $('call').appendChild(box); }
   const d = document.createElement('div'); d.className = 'cf-msg' + (isStaffRole(m.role) ? ' staff' : '');
@@ -1948,7 +2024,10 @@ function floatChat(m) {
 function callToast(text) {
   const t = document.createElement('div');
   t.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#fff;color:#1B1240;padding:9px 16px;border-radius:999px;font-weight:600;font-size:.86rem;z-index:9';
-  t.textContent = text; document.body.appendChild(t); setTimeout(() => t.remove(), 3500);
+  t.textContent = text;
+  // Said in the small window too: that is where she is looking.
+  if (pip) { const c = t.cloneNode(true); c.style.cssText += ';width:max-content;max-width:86%;border-radius:12px;font-size:.78rem'; pip.document.body.appendChild(c); setTimeout(() => c.remove(), 5000); }
+  document.body.appendChild(t); setTimeout(() => t.remove(), 3500);
 }
 
 // ── Recording ─────────────────────────────────────────────────────
@@ -2109,6 +2188,7 @@ async function leave() {
   }
 }
 async function endScreen(text, endForAll, keepSaved) {
+  popIn();
   left = true;
   $('net').hidden = true; $('sound').hidden = true;
   if (!keepSaved) save({ inCall: false });

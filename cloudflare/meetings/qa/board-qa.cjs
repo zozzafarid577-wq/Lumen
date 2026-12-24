@@ -19,7 +19,8 @@ const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/M
 const P = +(process.env.PORT || 8791), SITE = P, SUPA = P + 1, API = P + 2, N = 9;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let passed = 0, failed = 0;
-setTimeout(() => { console.log('FAIL (took too long)'); process.exit(1); }, 150000).unref();
+let dev, b;
+setTimeout(() => { console.log('FAIL (took too long)'); dev?.kill(); b?.process()?.kill(); process.exit(1); }, 150000).unref();
 const check = (ok, what, extra) => { console.log(ok ? 'PASS' : 'FAIL', what, ok || extra === undefined ? '' : JSON.stringify(extra)); ok ? passed++ : failed++; };
 async function until(fn, ms = 6000) { const end = Date.now() + ms; while (Date.now() < end) { if (await fn()) return true; await sleep(100); } return false; }
 
@@ -107,8 +108,8 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, `board-${n}.png`) });
 const penFor = (p, name) => p.evaluate(n => { [...document.querySelectorAll('#strip-list .tile')].find(el => el.querySelector('.nm').textContent.includes(n)).querySelector('button.pen').click(); }, name);
 
 (async () => {
-  let dev, b;
   try {
+    if (await fetch(`http://127.0.0.1:${API}/`, { signal: AbortSignal.timeout(2000) }).then(() => true, () => false)) throw new Error(`something is already running on ${API}: set PORT`);
     wr('d1', 'execute', 'qa', '--local', '--file=schema.sql');
     const t = new Date().toISOString();
     wr('d1', 'execute', 'qa', '--local', '--command', `INSERT INTO meetings (id, teacher_id, course_id, title, starts_at, duration_min, created_by, created_at) VALUES ('qa', 't1', 'c1', 'Sample class', '${t}', 60, 'u0', '${t}')`);
@@ -212,6 +213,38 @@ const penFor = (p, name) => p.evaluate(n => { [...document.querySelectorAll('#st
     await penFor(T, 'Dina');
     check(await until(() => A.evaluate(() => canDraw() && !document.querySelector('.tile.screen .ink-pen').hidden)) && await B.evaluate(() => document.querySelector('.tile.screen .ink-pen').hidden), 'with the pencil: "Draw on screen" for Dina, not for Ehab');
     await A.bringToFront(); await sleep(400); await shot(A, 'student-screen');
+    // Over other apps: the panel in its own small window.
+    const small = () => T.evaluate(() => pip && ({ n: pip.document.querySelectorAll('.strip-list .tile').length, w: pip.innerWidth, wide: pip.document.documentElement.scrollWidth,
+      col: pip.getComputedStyle(pip.document.getElementById('strip')).flexDirection, playing: [...pip.document.querySelectorAll('.tile:not(.nocam) video')].every(v => !v.paused && v.videoWidth > 0),
+      stale: pip.document.querySelectorAll('.stale').length, cams: pip.document.querySelectorAll('.tile:not(.nocam)').length }));
+    await T.bringToFront(); await T.click('#b-pop');
+    check(await until(async () => (await small())?.n === N + 1), 'small window: everyone is in it');
+    await sleep(7000);
+    let w = await small();
+    check(w.playing && w.cams === 3 && !w.stale, 'small window: cameras play, none taken for stopped', w);
+    check(w.col === 'column' && w.wide <= w.w, 'small window: laid out as a column that fits', w);
+    check(await T.evaluate(() => !document.getElementById('strip') && document.querySelector('.tile.big').clientWidth > 900), 'the shared screen has the whole page meanwhile');
+    const adam = () => S[1].evaluate(() => canDraw());
+    await T.evaluate(() => [...pip.document.querySelectorAll('.tile')].find(x => x.textContent.includes('Adam')).querySelector('button.pen').click());
+    check(await until(adam), 'small window: giving the pencil works from it');
+    await T.evaluate(() => pip.document.getElementById('p-cam').click());
+    check(await until(() => T.evaluate(() => !camOn && pip.document.getElementById('p-cam').classList.contains('off'))), 'small window: its camera button works');
+    await T.evaluate(() => { toggleCam(); }); await S[2].evaluate(() => send({ type: 'chat', text: 'QA hello' }));
+    check(await until(() => T.evaluate(() => /Bella Sample: QA hello/.test(pip.document.body.textContent))), 'small window: a chat message shows in it');
+    { const c = await T.createCDPSession(); fs.writeFileSync(path.join(OUT, 'pip.html'), await T.evaluate(() => pip.document.documentElement.outerHTML)); await c.detach(); }
+    await T.evaluate(() => pip.document.querySelector('.pip-bar .mini').click());
+    check(await until(() => T.evaluate(() => !pip && !!document.querySelector('.stage > #strip') && document.querySelectorAll('#strip-list .tile').length === 10 && [...document.querySelectorAll('#strip-list .tile:not(.nocam) video')].every(v => !v.paused))), 'Back to class: the panel is beside the screen again, cameras playing');
+    // Closed by its own X, with nothing shared.
+    await T.evaluate(() => { screen = null; draw(); sendState(); }); await T.click('#b-pop');
+    check(await until(async () => (await small())?.n === N + 1) && await T.evaluate(() => !$('popped').hidden), 'nothing shared: everyone goes to the small window, the page says so');
+    await T.evaluate(() => pip.close());
+    check(await until(() => T.evaluate(() => !pip && $('strip').hidden && $('popped').hidden && $('tiles').children.length === 3 && [...$('tiles').children].every(el => el.clientWidth > 250 && !el.querySelector('video').paused))), 'its X: cameras back on the stage, playing');
+    // Sharing: one click both asks for the screen and opens the window.
+    await T.evaluate(() => { const real = navigator.mediaDevices.getDisplayMedia.bind(navigator.mediaDevices);
+      window.qaAsk = null; navigator.mediaDevices.getDisplayMedia = async () => { try { window.qaAsk = navigator.userActivation.isActive; } catch (_) {} await new Promise(r => setTimeout(r, 1500)); throw new DOMException('no', 'NotAllowedError'); }; window.qaReal = real; });
+    await T.click('#b-screen');
+    check(await until(() => T.evaluate(() => !!pip && window.qaAsk === true)), 'Share: the window opens in the same click');
+    check(await until(() => T.evaluate(() => !pip)), 'Share cancelled: it closes again');
     check(all.every(p => !p.errors.length), 'no errors on any page', all.flatMap(p => p.errors));
   } catch (err) { console.error('FAIL (stopped)', err.stack); failed++; }
   finally {
