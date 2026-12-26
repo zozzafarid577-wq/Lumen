@@ -333,18 +333,28 @@ let courses = [], groups = [], meetings = [], editing = null;
   me = await requireAuth(['teacher', 'assistant']);
   if (!me) return;
   renderShell('teacher', me, { title: 'Live classes' });
-  const [{ data: c }, { data: g }] = await Promise.all([
+  // The classes do not wait for the course names: if those are slow, the
+  // teacher can still see her classes and go in.
+  const first = load();
+  setInterval(load, 60000);
+  loadZoom();
+  const names = () => withTimeout(Promise.all([
     sb.from('courses').select('id, title').eq('teacher_id', me.teacher_id).order('title'),
     sb.from('groups').select('id, course_id, name, days, start_time').eq('teacher_id', me.teacher_id),
-  ]);
+  ]), 12000, 'your courses').then(r => { if (r[0].error || r[1].error) throw r[0].error || r[1].error; return r; });
+  let got = null;
+  for (let i = 0; i < 5 && !got; i++) {
+    try { got = await names(); } catch (err) { console.warn('courses', err); await new Promise(r => setTimeout(r, 1500)); }
+  }
+  if (!got) { showToast('Your courses did not load. Check your internet, then reload the page.', 'error'); return; }
+  const [{ data: c }, { data: g }] = got;
   courses = (c || []).sort((a, b) => compareNames(a.title, b.title));
   groups = g || [];
   document.getElementById('f-course').innerHTML = courses.map(x => `<option value="${x.id}">${escHtml(x.title)}</option>`).join('');
   fillGroups();
   resetForm();
-  loadZoom();
-  await load();
-  setInterval(load, 60000);
+  await first;
+  if (document.getElementById('up').dataset.shown) drawList();      // now with the course names
 })();
 
 function fillGroups(selected) {
@@ -989,13 +999,25 @@ function calPick(k) {
 
 // Coming back to this page with Back after a class: show it as it is now.
 window.addEventListener('pageshow', e => { if (e.persisted) load(); });
+// Said while the first answer is late, and a way to ask again when none came.
+const slowNote = (id) => setTimeout(() => {
+  const el = document.getElementById(id);
+  if (el && !el.dataset.shown) el.innerHTML = '<div class="card-body muted small">Your internet connection is slow. Still trying…</div>';
+}, 6000);
+const loadFailed = (id, err) => {
+  const el = document.getElementById(id);
+  if (el.dataset.shown) return;                      // keep the list already on screen
+  el.innerHTML = `<div class="card-body small"><p style="color:var(--danger);margin:0 0 10px">${escHtml(err.message)}</p><button class="btn btn-outline btn-sm" onclick="this.disabled=true;this.textContent='Trying…';load()">Try again</button></div>`;
+};
 async function load() {
   loadRecs();
+  const slow = slowNote('up');
   try { meetings = (await meetingsApi('/meetings')).meetings || []; }
-  catch (err) {
-    document.getElementById('up').innerHTML = `<div class="card-body small" style="color:var(--danger)">${escHtml(err.message)}</div>`;
-    return;
-  }
+  catch (err) { loadFailed('up', err); return; }
+  finally { clearTimeout(slow); }
+  drawList();
+}
+function drawList() {
   const t = Date.now();
   // A Start now class has no set length: it runs until it is ended.
   const ends = m => m.kind === 'instant'
@@ -1005,6 +1027,7 @@ async function load() {
   const up = real.filter(m => !m.ended_at && (ends(m) > t || m.live));
   const past = real.filter(m => !up.includes(m)).reverse();
   if (calMeetings === null) calLoad(); else calDraw();
+  document.getElementById('up').dataset.shown = '1';
   document.getElementById('up').innerHTML = up.length ? up.map(m => row(m, false)).join('')
     : `<div class="empty-state"><h3>Nothing scheduled</h3><p class="small muted">Press Schedule or Start now at the top.</p></div>`;
   document.getElementById('past').innerHTML = past.length ? past.map(m => row(m, true)).join('')

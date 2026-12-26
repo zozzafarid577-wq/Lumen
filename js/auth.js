@@ -651,12 +651,28 @@ const MEETINGS_API = 'https://lumen-meetings.gigiimofarid.workers.dev';
 async function meetingsApi(path, { method = 'GET', body } = {}) {
   const session = await ensureFreshSession();
   if (!session) throw new Error('Your session has expired. Please sign in again.');
-  const resp = await fetch(MEETINGS_API + path, {
-    method,
-    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + session.access_token },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const data = await resp.json().catch(() => ({}));
+  const ask = async (signal) => {
+    const resp = await fetch(MEETINGS_API + path, {
+      method, signal,
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + session.access_token },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    return [resp, await resp.json().catch(err => { if (signal?.aborted) throw err; return {}; })];
+  };
+  // On weak internet a request can hang without ever failing, and the
+  // page then said "Loading…" for good. Reading is safe to ask again, so
+  // it gets three tries with a limit on each. Saving is asked only once.
+  let got;
+  for (let i = 0; !got; i++) {
+    const stop = method === 'GET' ? new AbortController() : null;
+    const timer = stop && setTimeout(() => stop.abort(), 8000 + i * 4000);
+    try { got = await ask(stop?.signal); }
+    catch (err) {
+      if (!stop || i >= 2) throw new Error('Lumen could not reach the live classes server. Check your internet and try again.');
+      await new Promise(r => setTimeout(r, 500));
+    } finally { clearTimeout(timer); }
+  }
+  const [resp, data] = got;
   if (!resp.ok) throw new Error(data.error || 'That did not work. Please try again.');
   return data;
 }
