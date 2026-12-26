@@ -183,11 +183,24 @@ async function joinZoom(id, btn) {
   catch (err) { showToast(err.message, 'error'); btn.disabled = false; }
 }
 
+// Said while the first answer is late, and a way to ask again when none came.
+const slowNote = (id) => setTimeout(() => {
+  const el = document.getElementById(id);
+  if (el && !el.dataset.shown) el.innerHTML = '<div class="card-body muted small">Your internet connection is slow. Still trying…</div>';
+}, 6000);
+const loadFailed = (id, err) => {
+  const el = document.getElementById(id);
+  if (el.dataset.shown) return;                      // keep the list already on screen
+  el.innerHTML = `<div class="card-body small"><p style="color:var(--danger);margin:0 0 10px">${escHtml(err.message)}</p><button class="btn btn-outline btn-sm" onclick="this.disabled=true;this.textContent='Trying…';load()">Try again</button></div>`;
+};
 async function load() {
   loadRecs();
   let list;
+  const slow = slowNote('list');
   try { list = (await meetingsApi('/meetings')).meetings || []; }
-  catch (err) { document.getElementById('list').innerHTML = `<div class="card-body small" style="color:var(--danger)">${escHtml(err.message)}</div>`; return; }
+  catch (err) { loadFailed('list', err); return; }
+  finally { clearTimeout(slow); }
+  document.getElementById('list').dataset.shown = '1';
   document.getElementById('list').innerHTML = list.length ? list.map(m => {
     const d = new Date(m.starts_at);
     const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
