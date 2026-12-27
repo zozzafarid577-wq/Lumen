@@ -322,6 +322,9 @@
   <div id="course-card"></div>
 
   <main class="content">
+    <!-- What is due, soonest first. Empty when nothing is. -->
+    <div id="due-next"></div>
+
     <!-- The units, with their own name written down the side of them.
          The label is decoration, not information, so it is hidden from
          anything that reads the page aloud. -->
@@ -372,6 +375,8 @@ let me = null;
 let courses = [];
 let doneIds = new Set();
 let bestByTest = new Map();   // test_id -> the student's best attempt
+let satIds = new Set();     // every test handed in, marked or not: an FRQ waits for its mark
+let dueSeq = 0;               // the newest course load; an older one draws nothing
 let dueByTest = new Map();   // test_id -> the deadline set to this student
 // Units the student has opened. Every unit starts shut; ticking a
 // lesson off redraws the whole page, and a unit the student opened
@@ -437,11 +442,12 @@ function rememberUnit(id, open) {
   // Their own marks, so a test already done shows what they got rather
   // than inviting them to do it again as if it were new.
   const { data: attempts } = await sb.from('test_attempts')
-    .select('test_id, percentage, score, max_score, passed, completed_at')
+    .select('test_id, percentage, score, max_score, passed, marking:grading->>status, completed_at')
     .eq('student_id', me.id).not('completed_at', 'is', null);
+  satIds = new Set((attempts || []).map(a => a.test_id));
   (attempts || []).forEach(a => {
     const p = parseFloat(a.percentage);
-    if (isNaN(p)) return;
+    if (isNaN(p) || notMarkedYet(a)) return;
     const cur = bestByTest.get(a.test_id);
     if (!cur || p > parseFloat(cur.percentage)) bestByTest.set(a.test_id, a);
   });
@@ -459,6 +465,9 @@ async function load() {
   // returned at all — the database refuses them, not this page. So an
   // empty `lessons` array on a closed unit is the expected shape, and
   // the lock below is a label on that, not the lock itself.
+  const seq = ++dueSeq;
+  document.getElementById('due-next').innerHTML = '';
+  let everyPaper = [];   // practice, FRQs and mocks: all can carry a deadline
   const [{ data, error }, { data: tests }, { data: setForMe }] = await Promise.all([
     sb.from('modules')
       .select('*, lessons(*, lesson_materials(id, title, file_url, kind))')
@@ -469,6 +478,7 @@ async function load() {
     sb.from('practice_tests').select('*, test_sections(name, color)')
       .eq('course_id', courseId).eq('is_active', true).order('order_index').order('created_at')
       // A paper done in class has a mark but nothing to sit.
+      .then(r => { everyPaper = (r.data || []).filter(t => !t.is_offline); return r; })
       .then(r => ({ ...r, data: (r.data || []).filter(t => !t.is_offline && (t.kind || 'practice') === 'practice') })),
     // The deadlines set to this student — to their whole course, or to
     // the group they attend. The database only returns the ones that
@@ -527,7 +537,47 @@ async function load() {
 
   drawCourseCard(course, visible, toSit);
   drawUnits(host, visible, byUnit, byLesson);
+  drawDueNext(courseId, everyPaper, new Set(openUnits.map(u => u.id)), seq);
   watchCovers();
+}
+
+// What is due on this course and not done yet: tests, FRQs, mocks and
+// hand-in work in one list. What is coming first, soonest at the top,
+// then what is late, newest at the top. Four at most; the Assignments
+// page has them all.
+async function drawDueNext(courseId, papers, openUnitIds, seq) {
+  const now = new Date();
+  const items = papers
+    .filter(t => dueByTest.has(t.id) && !satIds.has(t.id) && !isExtraTest(t)
+      && (!t.module_id || openUnitIds.has(t.module_id)) && testWindow(t, now).open)
+    .map(t => ({ title: t.title, due: dueByTest.get(t.id), href: '/portal/take-test.html?id=' + t.id, go: 'Solve' }));
+
+  const [{ data: work }, { data: handed }] = await Promise.all([
+    sb.from('assignments').select('id, title, due_at').eq('course_id', courseId).eq('is_active', true).not('due_at', 'is', null),
+    sb.from('assignment_submissions').select('assignment_id').eq('student_id', me.id),
+  ]);
+  if (seq !== dueSeq) return;
+  const done = new Set((handed || []).map(s => s.assignment_id));
+  (work || []).filter(a => !done.has(a.id)).forEach(a =>
+    items.push({ title: a.title, due: a.due_at, href: '/portal/assignments.html', go: 'Hand in' }));
+  if (!items.length) return;
+
+  const at = (x) => +new Date(x.due);
+  const coming = items.filter(x => at(x) >= now).sort((a, b) => at(a) - at(b));
+  const late = items.filter(x => at(x) < now).sort((a, b) => at(b) - at(a));
+  const all = [...coming, ...late];
+  document.getElementById('due-next').innerHTML = `<div class="card mb24">
+    <div class="card-header"><span class="card-title">Homework due</span>
+      ${all.length > 4 ? `<a class="small" href="/portal/assignments.html" style="color:var(--primary);font-weight:600">See all ${all.length}</a>` : ''}</div>
+    ${all.slice(0, 4).map(x => `<div class="list-row slim">
+      <div style="flex:1;min-width:0">
+        <div class="lr-title">${escHtml(x.title)}</div>
+        <div class="lr-sub">${escHtml(dueLabel(x.due, now))}</div>
+      </div>
+      ${at(x) < now ? '<span class="badge b-red">Late</span>' : ''}
+      <a class="row-btn" href="${x.href}">${x.go}</a>
+    </div>`).join('')}
+  </div>`;
 }
 
 // The hello. A student opening this page should be met by their own
@@ -897,17 +947,20 @@ function testRow(t, under, label, sub, soft = false) {
   // for a better mark, or wait. A test whose window has closed is left
   // showing the mark, with nothing to click.
   const action = w.open
-    ? `<a href="/portal/take-test.html?id=${t.id}" class="row-btn${best || soft ? ' again' : ''}">${best ? 'Retake' : 'Solve'}</a>`
+    ? `<a href="/portal/take-test.html?id=${t.id}" class="row-btn${satIds.has(t.id) || soft ? ' again' : ''}">${satIds.has(t.id) ? 'Retake' : 'Solve'}</a>`
     : `<span class="badge b-yellow">${escHtml(w.label)}</span>`;
 
-  // The name alone; the rules and the deadline sit in the title attribute
-  // for anyone who hovers, not under every row.
+  // The name, and the deadline under it while the test is still to do: a
+  // phone has no hover. The rules stay in the title attribute. An
+  // optional paper is never late.
   return `<div class="list-row slim${under ? ' under' : ''}" title="${escHtml(bits)}">
     <div style="flex:1;min-width:0">
       <div class="lr-title">${escHtml(label || t.title)}</div>
+      ${due && !satIds.has(t.id) && !(soft && late) ? `<div class="lr-sub">${escHtml(dueLabel(due))}</div>` : ''}
     </div>
     ${best ? `<span class="badge ${best.passed ? 'b-green' : 'b-red'}">${mark(best)}</span>`
-      : late ? '<span class="badge b-red">Late</span>' : ''}
+      : satIds.has(t.id) ? '<span class="badge b-brand">Handed in</span>'
+      : late && !soft ? '<span class="badge b-red">Late</span>' : ''}
     ${action}
   </div>`;
 }

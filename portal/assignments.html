@@ -103,6 +103,7 @@ let me = null;
 let assignments = [];
 let mine = new Map();     // assignment_id -> my submission
 let handing = null;
+let anySet = false;       // a test is set, so an empty hand-in list is not "nothing"
 
 (async () => {
   me = await requireAuth('student');
@@ -126,26 +127,27 @@ async function load() {
   mine = new Map((subs || []).map(s => [s.assignment_id, s]));
 
   if (!assignments.length) {
+    if (anySet) { host.innerHTML = ''; return; }
     host.innerHTML = `<div class="card"><div class="card-body">${emptyState(
       'Nothing set right now', 'Work your teacher sets will appear here with its deadline.')}</div></div>`;
     return;
   }
 
   const now = new Date();
-  host.innerHTML = assignments.map(a => {
+  host.innerHTML = soonestFirst(assignments, a => mine.has(a.id)).map(a => {
     const sub = mine.get(a.id);
     const late = a.due_at && new Date(a.due_at) < now;
     const state = sub
       ? (sub.score != null
           ? `<span class="badge b-green">${sub.score} / ${a.max_score}</span>`
           : '<span class="badge b-brand">Handed in</span>')
-      : `<span class="badge ${late ? 'b-red' : 'b-yellow'}">${late ? 'Overdue' : 'To do'}</span>`;
+      : `<span class="badge ${late ? 'b-red' : 'b-yellow'}">${late ? 'Late' : 'To do'}</span>`;
 
     return `<div class="card mb16">
       <div class="card-header">
         <div>
           <div class="card-title">${escHtml(a.title)}</div>
-          <div class="small muted">${escHtml(a.courses?.title || '')}${a.due_at ? ' · due ' + fmtDateTime(a.due_at) : ' · no deadline'} · out of ${a.max_score}</div>
+          <div class="small muted">${escHtml(a.courses?.title || '')}${a.due_at ? ' · ' + (sub ? 'due ' + fmtDateTime(a.due_at) : escHtml(dueLabel(a.due_at))) : ' · no deadline'} · out of ${a.max_score}</div>
         </div>
         ${state}
       </div>
@@ -190,6 +192,15 @@ function openHandIn(id) {
   openModal('hand-modal');
 }
 
+// Still to do and coming up, soonest first; then late, newest first;
+// then no deadline; then what is done.
+function soonestFirst(list, isDone) {
+  const now = Date.now();
+  const at = (a) => (a.due_at ? +new Date(a.due_at) : 0);
+  const rank = (a) => (isDone(a) ? 3 : !a.due_at ? 2 : at(a) < now ? 1 : 0);
+  return [...list].sort((a, b) => rank(a) - rank(b) || (rank(a) === 0 ? at(a) - at(b) : at(b) - at(a)));
+}
+
 // ── Tests set to them ─────────────────────────────────────────────
 // The database only returns the assignments that apply to this student
 // — their whole course, or the group they attend — so anything that
@@ -201,7 +212,7 @@ async function drawSetTests() {
     sb.from('test_assignments')
       .select('id, due_at, test_id, practice_tests(id, title, is_active, time_limit_min, passing_score_pct, test_sections(name, color), courses(title))')
       .order('due_at', { nullsFirst: false }),
-    sb.from('test_attempts').select('test_id, percentage, score, max_score, passed')
+    sb.from('test_attempts').select('test_id, percentage, score, max_score, passed, marking:grading->>status')
       .eq('student_id', me.id).not('completed_at', 'is', null),
   ]);
 
@@ -209,15 +220,24 @@ async function drawSetTests() {
   // missing feature, not a broken page.
   if (error || !set?.length) { host.innerHTML = ''; return; }
 
+  const sat = new Set((attempts || []).map(a => a.test_id));   // an FRQ is handed in before it has a mark
   const best = new Map();
   (attempts || []).forEach(a => {
     const p = parseFloat(a.percentage);
-    if (isNaN(p)) return;
+    if (isNaN(p) || notMarkedYet(a)) return;
     const seen = best.get(a.test_id);
     if (!seen || p > parseFloat(seen.percentage)) best.set(a.test_id, a);
   });
 
-  const live = set.filter(a => a.practice_tests?.is_active);
+  // Set to the whole course and to their group: one row, the sooner date,
+  // as on the course page.
+  const byTest = new Map();
+  set.filter(a => a.practice_tests?.is_active).forEach(a => {
+    const seen = byTest.get(a.test_id);
+    if (!seen || (a.due_at && (!seen.due_at || a.due_at < seen.due_at))) byTest.set(a.test_id, a);
+  });
+  const live = soonestFirst([...byTest.values()], a => sat.has(a.test_id));
+  anySet = live.length > 0;
   if (!live.length) { host.innerHTML = ''; return; }
 
   const now = new Date();
@@ -227,9 +247,10 @@ async function drawSetTests() {
       ${live.map(a => {
         const t = a.practice_tests;
         const done = best.get(t.id);
-        const late = a.due_at && new Date(a.due_at) < now;
-        const bits = [t.courses?.title, t.time_limit_min ? t.time_limit_min + ' min' : null,
-          a.due_at ? `${late ? 'was due' : 'due'} ${fmtDateTime(a.due_at)}` : 'no deadline']
+        const extra = /\bextra\b/i.test(t.title || '');   // optional, so never late
+        const late = !extra && a.due_at && new Date(a.due_at) < now;
+        const bits = [a.due_at ? (sat.has(t.id) ? 'Due ' + fmtDateTime(a.due_at) : dueLabel(a.due_at)) : 'No deadline',
+          extra ? 'optional' : null, t.courses?.title, t.time_limit_min ? t.time_limit_min + ' min' : null]
           .filter(Boolean).join(' · ');
         return `<div class="list-row">
           <div style="flex:1;min-width:0">
@@ -238,8 +259,9 @@ async function drawSetTests() {
           </div>
           ${done
             ? `<span class="badge ${done.passed ? 'b-green' : 'b-red'}">${mark(done)}</span>`
+            : sat.has(t.id) ? '<span class="badge b-brand">Handed in</span>'
             : late ? '<span class="badge b-red">Late</span>' : ''}
-          <a href="/portal/take-test.html?id=${t.id}" class="btn ${done ? 'btn-outline' : 'btn-primary'} btn-xs">${done ? 'Try again' : 'Start'}</a>
+          <a href="/portal/take-test.html?id=${t.id}" class="btn ${sat.has(t.id) ? 'btn-outline' : 'btn-primary'} btn-xs">${sat.has(t.id) ? 'Try again' : 'Start'}</a>
         </div>`;
       }).join('')}
     </div>`;
