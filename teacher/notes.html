@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Google tag (gtag.js). Not on join, set-password or reset-password:
+     their addresses carry one-time tokens, and those stay off Google. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-EXZJJ6E73E"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-EXZJJ6E73E');
+</script>
+<title>Student notes | Lumen</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lumen">
+<meta name="theme-color" content="#7B3FE4">
+<!-- The purple screen an iPhone shows while Lumen opens from the home
+     screen, one per screen size; without it the launch is a white flash. -->
+<link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1320x2868.png">
+<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1260x2736.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1242x2688.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/assets/app/splash/splash-828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1242x2208.png">
+<link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/assets/app/splash/splash-750x1334.png">
+<link rel="apple-touch-startup-image" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/assets/app/splash/splash-640x1136.png">
+<link rel="stylesheet" href="/css/portal.css">
+<script>try{if(localStorage.getItem('lumen_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+</head>
+<body>
+<div class="sidebar-overlay" id="overlay" onclick="closeSidebar()"></div>
+<aside class="sidebar" id="sidebar"></aside>
+
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <span class="page-title">Student notes</span>
+    </div>
+  </header>
+
+  <main class="content" style="max-width:880px">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px">
+      <button class="btn btn-sm btn-primary" id="t-posted" onclick="show('posted')">Posted by you</button>
+      <button class="btn btn-sm btn-ghost" id="t-students" onclick="show('students')">Added by students</button>
+      <button class="btn btn-primary" id="add" style="margin-left:auto" onclick="editor && editor.open()">Add notes</button>
+    </div>
+    <div id="form" hidden></div>
+    <div id="posted"><div class="skel" style="height:140px"></div></div>
+    <div id="students" hidden>
+      <input class="form-input" id="find" type="search" placeholder="Find a student or a title" aria-label="Find a student or a title" style="margin-bottom:14px">
+      <div id="list"><div class="skel" style="height:140px"></div></div>
+      <button class="btn btn-ghost" id="more" hidden onclick="loadStudents(true)">Show more</button>
+    </div>
+  </main>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<script src="/assets/vendor/supabase-2.117.0.js"></script>
+<script src="/js/config.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/shell.js"></script>
+<script src="/js/study-notes.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+let me = null, editor = null, courses = [], posted = [], added = [], asked = 0;
+
+(async () => {
+  me = await requireAuth(['teacher', 'assistant'], { perm: 'announcements' });
+  if (!me) return;
+  renderShell('teacher', me, { title: 'Student notes' });
+  const [c, g] = await Promise.all([
+    sb.from('courses').select('id, title').eq('teacher_id', me.teacher_id).order('title'),
+    sb.from('groups').select('id, name, course_id').eq('teacher_id', me.teacher_id).order('name'),
+  ]);
+  courses = (c.data || []).map(x => ({ course_id: x.id, title: x.title, groups: (g.data || []).filter(y => y.course_id === x.id) }));
+  editor = noteForm($('form'), { groups: courses, onDone: loadPosted });
+  let t; $('find').oninput = () => { clearTimeout(t); t = setTimeout(loadStudents, 300); };
+  await Promise.all([loadPosted(), loadStudents()]);
+})();
+
+function show(which) {
+  $('posted').hidden = which !== 'posted'; $('students').hidden = which !== 'students';
+  $('t-posted').className = 'btn btn-sm ' + (which === 'posted' ? 'btn-primary' : 'btn-ghost');
+  $('t-students').className = 'btn btn-sm ' + (which === 'students' ? 'btn-primary' : 'btn-ghost');
+}
+const failed = (e) => `<div class="alert alert-error">${escHtml(e.message)}</div>`;
+const places = (n) => n.targets.map(t => {
+  const course = courses.find(c => c.course_id === t.course_id)?.title || t.course_title || 'A course';
+  return t.group_id ? `${course}, ${t.group_name}` : course;
+}).join(' · ');
+
+async function loadPosted() {
+  try { posted = (await meetingsApi('/studynotes')).notes || []; }
+  catch (e) { $('posted').innerHTML = failed(e); return; }
+  $('posted').innerHTML = posted.map(n => noteCardHtml(n, {
+    meta: [n.by && `By ${escHtml(n.by)}`, escHtml(places(n)), escHtml(timeAgo(n.created_at))].filter(Boolean).join(' · '),
+    actions: `<button class="btn btn-ghost btn-sm" onclick="editor.open(posted.find(x => x.id === '${n.id}'))">Edit</button>
+      <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="deleteStudyNote('${n.id}', loadPosted)">Delete</button>`,
+  })).join('') || emptyState('No notes yet', 'Notes you add here are shared with the groups you choose.');
+}
+
+async function loadStudents(more) {
+  const turn = ++asked, q = $('find').value.trim();
+  const before = more === true && added.length ? added[added.length - 1].updated_at : '';
+  let r;
+  try { r = await meetingsApi(`/studynotes?from=students&q=${encodeURIComponent(q)}&before=${encodeURIComponent(before)}`); }
+  catch (e) { if (turn === asked) $('list').innerHTML = failed(e); return; }
+  if (turn !== asked) return;                 // a later search has overtaken this one
+  added = before ? [...added, ...r.notes] : r.notes;
+  $('t-students').textContent = 'Added by students' + (r.waiting ? ` (${r.waiting} waiting)` : '');
+  $('more').hidden = !r.more;
+  const STATUS = { pending: '<b>Waiting for you</b>', shared: 'Shared with the class', hidden: 'Not shared' };
+  $('list').innerHTML = added.map(n => noteCardHtml(n, {
+    meta: `${escHtml(n.by)} · ${escHtml(places(n))} · ${escHtml(timeAgo(n.updated_at))} · ${STATUS[n.status] || ''}${n.thanks ? ` · ${n.thanks} said thanks` : ''}`,
+    actions: (n.status !== 'shared' ? `<button class="btn btn-primary btn-sm" onclick="decide('${n.id}', 'shared')">Share with the class</button>` : '')
+      + (n.status !== 'hidden' ? `<button class="btn btn-ghost btn-sm" onclick="decide('${n.id}', 'hidden')">${n.status === 'shared' ? 'Stop sharing' : 'Do not share'}</button>` : ''),
+  })).join('') || (q ? emptyState('Nothing found', 'Try another name or title.') : emptyState('Nothing from students yet', 'When a student adds notes, they appear here.'));
+}
+async function decide(id, status) {
+  const n = added.find(x => x.id === id);
+  try { await meetingsApi('/studynotes/' + id, { method: 'PATCH', body: { status, seen: n.updated_at } }); }
+  catch (e) { showToast(e.message, 'error'); }
+  loadStudents();
+}
+</script>
+</body>
+</html>

@@ -14,6 +14,7 @@
 
 import { extras } from './extras.js';
 import { zoom } from './zoom.js';
+import { studyNotes } from './study-notes.js';
 
 const SFU = 'https://rtc.live.cloudflare.com/v1/apps';
 const EARLY_MIN = 15;     // students can come in this long before the start
@@ -27,7 +28,7 @@ function cors(req, env) {
   return ok ? {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+    'Access-Control-Allow-Headers': 'Authorization, Content-Type, Range',
     'Access-Control-Max-Age': '86400',
     'Vary': 'Origin',
   } : {};
@@ -417,12 +418,15 @@ let extrasMade = null;
 const more = () => (extrasMade ||= extras({ HttpError, json, whoIs, supa, isStaff, bearer, checkPlace }));
 let zoomMade = null;
 const zm = () => (zoomMade ||= zoom({ HttpError, json, whoIs, supa, isStaff, bearer }));
+let studyMade = null;
+const sn = () => (studyMade ||= studyNotes({ HttpError, json, whoIs, supa, isStaff, bearer, hmacKey, b64u }));
 
 async function route(req, env) {
   const url = new URL(req.url);
   const parts = url.pathname.replace(/^\/+|\/+$/g, '').split('/');   // meetings/:id/...
   if (parts[0] === 'recordings') return recordingsRoute(req, env, url, parts);
   if (parts[0] === 'notes') return more().notesRoute(req, env, parts);
+  if (parts[0] === 'studynotes') return sn().studyNotesRoute(req, env, url, parts);
   if (parts[0] === 'telegram') return more().telegramRoute(req, env, parts);
   if (parts[0] === 'login') return more().loginRoute(req, env, parts);
   if (parts[0] === 'mydecks') return more().decksRoute(req, env, parts);
