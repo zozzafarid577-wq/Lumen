@@ -156,6 +156,15 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, `notes-${n}.png`) });
     check(await has(A, '#mine', 'Waiting for your teacher'), 'student: their note is saved and waiting', await text(A, '#form'));
     check((await text(A, '#mine')).includes('<b>Mitosis</b>'), 'what they typed is shown as typed, not run');
     check((await api(2, '/studynotes')).shared.length === 1, 'a classmate does not see it yet');
+    // Asking the server directly gives a student no more than the page does.
+    const wait = (await api(1, '/studynotes')).mine[0];
+    check((await api(2, '/studynotes/file/' + wait.files[0].id)).status === 404, 'nor can a classmate open its file by asking the server');
+    for (const [i, who] of [[2, 'a classmate'], [4, 'a student on another course']]) {
+      const d = await api(i, '/studynotes?from=students'), all = JSON.stringify(d);
+      check(d.waiting === undefined && !all.includes('Adam Sample') && !all.includes(wait.id), `the teacher's waiting list is not given to ${who}`, d);
+      check((await api(i, '/studynotes/' + wait.id, 'PATCH', { status: 'shared', seen: wait.updated_at })).status === 403, `${who} cannot approve it`);
+    }
+    check((await api(1, '/studynotes/' + wait.id, 'PATCH', { status: 'shared', seen: wait.updated_at })).status === 403, 'nor can its author');
     // The count on the menu, from any page of the teacher's.
     const count = p => p.evaluate(() => document.querySelector('.sidebar a[href="/teacher/notes.html"] .nav-count')?.textContent || '');
     const M = await open(0, '/teacher/settings.html');
