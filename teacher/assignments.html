@@ -395,12 +395,14 @@ async function loadRoster() {
 
 async function loadWho(testIds) {
   const ids = [...new Set(testIds)];
-  const [, sat] = await Promise.all([loadRoster(), ids.length ? allRows(() => sb.from('test_attempts')
+  const some = [];             // 80 at a time: a long year's list would not fit in one address
+  for (let i = 0; i < ids.length; i += 80) some.push(ids.slice(i, i + 80));
+  const [, ...sat] = await Promise.all([loadRoster(), ...some.map(part => allRows(() => sb.from('test_attempts')
     .select('id, test_id, student_id, completed_at, percentage, score, max_score, marking:grading->>status')
-    .in('test_id', ids).not('completed_at', 'is', null).order('id')) : { data: [] }]);
-  satFailed = !!sat.error;
+    .in('test_id', part).not('completed_at', 'is', null).order('id')))]);
+  satFailed = sat.some(x => x.error);
   satBy = new Map();
-  for (const a of sat.data || []) {
+  for (const a of sat.flatMap(x => x.data || [])) {
     if (!satBy.has(a.test_id)) satBy.set(a.test_id, new Map());
     const of = satBy.get(a.test_id), had = of.get(a.student_id) || { first: a.completed_at, best: null };
     // The first try says whether it was on time; the best one is the mark.
@@ -410,8 +412,9 @@ async function loadWho(testIds) {
   }
 }
 
-// Everyone it was given to, split in two. Late: the first hand-in came
-// after the deadline.
+// Everyone it was given to, split in two. Late: the first try at a test
+// came after the deadline. Hand-in work keeps only its latest version, so
+// there it is the latest that counts.
 function whoFor(kind, a) {
   const given = roster.filter(s => s.course_id === a.course_id && (!a.group_id || s.group_id === a.group_id));
   const sat = kind === 'test' ? satBy.get(a.test_id) || new Map()
