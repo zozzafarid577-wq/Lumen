@@ -17,3 +17,11 @@ it('says when work is due in plain words', () => {
   expect(dueLabel(at(2026, 11, 24, 23, 59), now)).toBe('Was due Thu 24 Dec');
   expect(dueLabel(null, now)).toBe('');
 });
+
+it('knows a written paper is still waiting for its mark', () => {
+  const waiting = vm.runInNewContext(`(${src.match(/function notMarkedYet.*}/)[0]})`);
+  expect(waiting({ percentage: 0, marking: 'awaiting_teacher' })).toBe(true);
+  expect(waiting({ percentage: 0, marking: 'pending' })).toBe(true);
+  expect(waiting({ percentage: 0, marking: 'graded' })).toBe(false);
+  expect(waiting({ percentage: 84, marking: null })).toBe(false);
+});

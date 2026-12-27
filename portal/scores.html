@@ -124,7 +124,7 @@
 
   const [{ data: attempts, error }, { data: subs }] = await Promise.all([
     sb.from('test_attempts')
-      .select('id, percentage, score, max_score, passed, completed_at, test_id, practice_tests(title, passing_score_pct)')
+      .select('id, percentage, score, max_score, passed, completed_at, test_id, marking:grading->>status, practice_tests(title, passing_score_pct)')
       .eq('student_id', me.id).eq('teacher_id', me.teacher_id).not('completed_at', 'is', null)
       .order('completed_at', { ascending: false }),
     sb.from('assignment_submissions')
@@ -137,11 +137,12 @@
   if (error) { tbody.innerHTML = emptyRow(4, friendlyError(error.message)); return; }
 
   const list = attempts || [];
-  const best = bestAttempts(list);
+  const marked = list.filter(a => !notMarkedYet(a));   // a 0 still waiting for its marking is not a mark
+  const best = bestAttempts(marked);
 
-  setStat('s-avg', bestTotalMarks(list));
-  setStat('s-best', bestMark(list));
-  setStat('s-count', best.length);
+  setStat('s-avg', bestTotalMarks(marked));
+  setStat('s-best', bestMark(marked));
+  setStat('s-count', bestAttempts(list).length);
   setStat('s-marked', (subs || []).length);
 
   if (!list.length) {
@@ -154,10 +155,10 @@
       <tr>
         <td>
           <div style="font-weight:600">${escHtml(a.practice_tests?.title || 'Test')}</div>
-          ${bestIds.has(a.id) ? '<div class="small muted">Your best on this test</div>' : '<div class="small muted">Earlier attempt</div>'}
+          ${notMarkedYet(a) ? '<div class="small muted">Waiting for its marking</div>' : bestIds.has(a.id) ? '<div class="small muted">Your best on this test</div>' : '<div class="small muted">Earlier attempt</div>'}
         </td>
-        <td class="num" style="font-weight:700">${mark(a)}</td>
-        <td><span class="badge ${a.passed ? 'b-green' : 'b-red'}">${a.passed ? 'Passed' : 'Not passed'}</span></td>
+        <td class="num" style="font-weight:700">${notMarkedYet(a) ? '—' : mark(a)}</td>
+        <td>${notMarkedYet(a) ? '<span class="badge b-brand">Handed in</span>' : `<span class="badge ${a.passed ? 'b-green' : 'b-red'}">${a.passed ? 'Passed' : 'Not passed'}</span>`}</td>
         <td class="small muted">${fmtDate(a.completed_at)}</td>
       </tr>`).join('');
   }

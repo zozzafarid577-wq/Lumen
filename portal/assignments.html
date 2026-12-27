@@ -212,7 +212,7 @@ async function drawSetTests() {
     sb.from('test_assignments')
       .select('id, due_at, test_id, practice_tests(id, title, is_active, time_limit_min, passing_score_pct, test_sections(name, color), courses(title))')
       .order('due_at', { nullsFirst: false }),
-    sb.from('test_attempts').select('test_id, percentage, score, max_score, passed')
+    sb.from('test_attempts').select('test_id, percentage, score, max_score, passed, marking:grading->>status')
       .eq('student_id', me.id).not('completed_at', 'is', null),
   ]);
 
@@ -224,7 +224,7 @@ async function drawSetTests() {
   const best = new Map();
   (attempts || []).forEach(a => {
     const p = parseFloat(a.percentage);
-    if (isNaN(p)) return;
+    if (isNaN(p) || notMarkedYet(a)) return;
     const seen = best.get(a.test_id);
     if (!seen || p > parseFloat(seen.percentage)) best.set(a.test_id, a);
   });

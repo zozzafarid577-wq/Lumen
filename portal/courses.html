@@ -442,12 +442,12 @@ function rememberUnit(id, open) {
   // Their own marks, so a test already done shows what they got rather
   // than inviting them to do it again as if it were new.
   const { data: attempts } = await sb.from('test_attempts')
-    .select('test_id, percentage, score, max_score, passed, completed_at')
+    .select('test_id, percentage, score, max_score, passed, marking:grading->>status, completed_at')
     .eq('student_id', me.id).not('completed_at', 'is', null);
   satIds = new Set((attempts || []).map(a => a.test_id));
   (attempts || []).forEach(a => {
     const p = parseFloat(a.percentage);
-    if (isNaN(p)) return;
+    if (isNaN(p) || notMarkedYet(a)) return;
     const cur = bestByTest.get(a.test_id);
     if (!cur || p > parseFloat(cur.percentage)) bestByTest.set(a.test_id, a);
   });
@@ -947,7 +947,7 @@ function testRow(t, under, label, sub, soft = false) {
   // for a better mark, or wait. A test whose window has closed is left
   // showing the mark, with nothing to click.
   const action = w.open
-    ? `<a href="/portal/take-test.html?id=${t.id}" class="row-btn${best || soft ? ' again' : ''}">${best ? 'Retake' : 'Solve'}</a>`
+    ? `<a href="/portal/take-test.html?id=${t.id}" class="row-btn${satIds.has(t.id) || soft ? ' again' : ''}">${satIds.has(t.id) ? 'Retake' : 'Solve'}</a>`
     : `<span class="badge b-yellow">${escHtml(w.label)}</span>`;
 
   // The name, and the deadline under it while the test is still to do: a

@@ -18,7 +18,7 @@ async function drawPapers(kind) {
     sb.from('practice_tests')
       .select('*, courses(title), modules(title, order_index, is_done, open_at), lessons(title)')
       .eq('kind', kind).eq('is_active', true).order('order_index').order('created_at'),
-    sb.from('test_attempts').select('test_id, percentage, score, max_score, passed, completed_at')
+    sb.from('test_attempts').select('test_id, percentage, score, max_score, passed, marking:grading->>status, completed_at')
       .eq('student_id', me.id).not('completed_at', 'is', null),
     sb.from('test_assignments').select('test_id, due_at'),
   ]);
@@ -38,9 +38,9 @@ async function drawPapers(kind) {
 
   const best = new Map();
   (attempts || []).forEach(a => {
-    const cur = best.get(a.test_id);
-    // A mark beats a paper still waiting for one.
-    if (!cur || parseFloat(a.percentage) > (parseFloat(cur.percentage) || -1)) best.set(a.test_id, a);
+    // A mark, even 0, beats a paper still waiting for one.
+    const worth = (x) => !x ? -2 : notMarkedYet(x) ? -1 : parseFloat(x.percentage) || 0;
+    if (worth(a) > worth(best.get(a.test_id))) best.set(a.test_id, a);
   });
   const due = new Map();
   (setForMe || []).forEach(a => {
@@ -118,7 +118,7 @@ function paperCard(t, best, dueAt, soft = false) {
       <div class="lr-title">${escHtml(t.title)}</div>
       ${dueAt && !best && !(soft && late) ? `<div class="lr-sub">${escHtml(dueLabel(dueAt))}</div>` : ''}
     </div>
-    ${best && best.percentage == null ? '<span class="badge b-brand">Handed in</span>'
+    ${notMarkedYet(best) ? '<span class="badge b-brand">Handed in</span>'
       : best ? `<span class="badge ${best.passed ? 'b-green' : 'b-red'}">${mark(best)}</span>`
       : overdue ? '<span class="badge b-red">Late</span>' : ''}
     ${action}

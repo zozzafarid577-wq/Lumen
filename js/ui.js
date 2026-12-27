@@ -270,6 +270,10 @@ function mark(attempt) {
   return pct(attempt?.percentage);
 }
 
+// A paper with written answers is saved at 0 and waits for its marking, so
+// that 0 is not a mark yet. Needs `marking:grading->>status` selected.
+function notMarkedYet(attempt) { return !!attempt?.marking && attempt.marking !== 'graded'; }
+
 // ── Toasts ────────────────────────────────────────────────────────
 
 function showToast(msg, type = '') {
