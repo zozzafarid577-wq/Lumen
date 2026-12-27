@@ -108,7 +108,7 @@
         </div>
         <div class="tbl-wrap">
           <table class="tbl">
-            <thead><tr><th>Test</th><th>Course</th><th>Given to</th><th>Due</th><th>Done</th><th></th></tr></thead>
+            <thead><tr><th>Test</th><th>Course</th><th>Given to</th><th>Due</th><th>Handed in</th><th></th></tr></thead>
             <tbody id="ta-rows"></tbody>
           </table>
         </div>
@@ -204,6 +204,27 @@
 </div>
 
 <!-- ── MARKING ────────────────────────────────────────────────── -->
+<!-- ── Who has handed in ─────────────────────────────────────────── -->
+<style>
+  .who-h { font-size: .85rem; margin: 18px 0 4px; }
+  .who-h:first-child { margin-top: 0; }
+  .who-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+  .who-name { font-size: .85rem; font-weight: 600; overflow-wrap: anywhere; }
+  .who-when { text-align: right; font-size: .82rem; flex-shrink: 0; }
+</style>
+<div class="modal-backdrop" id="who-modal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-head">
+      <div><span class="modal-title" id="who-title"></span><div class="small muted" id="who-sub"></div></div>
+      <button class="modal-close" onclick="closeModal('who-modal')" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="who-body"></div>
+    <div class="modal-foot"><button class="btn btn-primary" onclick="closeModal('who-modal')">Done</button></div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="mark-modal">
   <div class="modal" style="max-width:760px">
     <div class="modal-head">
@@ -357,9 +378,90 @@ function dueChanged() {
   }
 }
 
+// ── Who has handed in, and who has not ────────────────────────────
+let roster = null;             // the active students on each course, with their group
+let satFailed = false;
+let satBy = new Map();         // test_id -> student_id -> { first, best, waiting }
+
+async function loadRoster() {
+  if (roster) return;
+  const { data, error } = await allRows(() => sb.from('enrollments')
+    .select('student_id, course_id, group_id, profiles(full_name, is_active)')
+    .eq('teacher_id', me.teacher_id).order('student_id').order('course_id'));
+  if (error) return;
+  roster = (data || []).filter(e => e.profiles && e.profiles.is_active !== false)
+    .map(e => ({ id: e.student_id, name: e.profiles.full_name || 'No name', course_id: e.course_id, group_id: e.group_id }));
+}
+
+async function loadWho(testIds) {
+  const ids = [...new Set(testIds)];
+  const [, sat] = await Promise.all([loadRoster(), ids.length ? allRows(() => sb.from('test_attempts')
+    .select('id, test_id, student_id, completed_at, percentage, score, max_score, marking:grading->>status')
+    .in('test_id', ids).not('completed_at', 'is', null).order('id')) : { data: [] }]);
+  satFailed = !!sat.error;
+  satBy = new Map();
+  for (const a of sat.data || []) {
+    if (!satBy.has(a.test_id)) satBy.set(a.test_id, new Map());
+    const of = satBy.get(a.test_id), had = of.get(a.student_id) || { first: a.completed_at, best: null };
+    // The first try says whether it was on time; the best one is the mark.
+    if (a.completed_at < had.first) had.first = a.completed_at;
+    if (!notMarkedYet(a) && (!had.best || parseFloat(a.percentage) > parseFloat(had.best.percentage))) had.best = a;
+    of.set(a.student_id, had);
+  }
+}
+
+// Everyone it was given to, split in two. Late: the first hand-in came
+// after the deadline.
+function whoFor(kind, a) {
+  const given = roster.filter(s => s.course_id === a.course_id && (!a.group_id || s.group_id === a.group_id));
+  const sat = kind === 'test' ? satBy.get(a.test_id) || new Map()
+    : new Map((a.assignment_submissions || []).map(s => [s.student_id, { first: s.submitted_at, sub: s }]));
+  const byName = (x, y) => x.name.localeCompare(y.name, undefined, { numeric: true });
+  return {
+    given,
+    missing: given.filter(s => !sat.has(s.id)).sort(byName),
+    done: given.filter(s => sat.has(s.id)).map(s => {
+      const h = sat.get(s.id);
+      return { ...s, at: h.first, late: !!a.due_at && new Date(h.first) > new Date(a.due_at),
+        mark: h.best ? mark(h.best) : h.sub && h.sub.score != null ? marks(h.sub.score, a.max_score) : 'Not marked yet' };
+    }).sort(byName),
+  };
+}
+
+// If the names or tries could not be read: a dash, never 0.
+function whoButton(kind, a) {
+  if (!roster || (kind === 'test' && satFailed)) return '<span class="small muted">—</span>';
+  const w = whoFor(kind, a);
+  if (!w.given.length) return '<span class="small muted">No students</span>';
+  return `<button class="btn btn-outline btn-xs" onclick="openWho('${kind}', '${a.id}')" aria-label="See who has handed in: ${w.done.length} of ${w.given.length}">${w.done.length} of ${w.given.length}</button>`;
+}
+
+function openWho(kind, id) {
+  const a = (kind === 'test' ? setTests : assignments).find(x => x.id === id);
+  if (!a) return;
+  const w = whoFor(kind, a), groupOf = new Map(groups.map(g => [g.id, g.name]));
+  const late = w.done.filter(s => s.late).length;
+  // The group is worth a line only when the homework went to more than one.
+  const group = (s) => !a.group_id && groupOf.get(s.group_id) ? `<div class="small muted">${escHtml(groupOf.get(s.group_id))}</div>` : '';
+  document.getElementById('who-title').textContent = kind === 'test' ? a.practice_tests?.title || 'Homework' : a.title;
+  document.getElementById('who-sub').textContent = [
+    kind === 'test' && a.groups ? a.groups.name : 'Whole course',
+    a.due_at ? dueLabel(a.due_at) : 'No deadline',
+    `${w.done.length} of ${w.given.length} handed in${late ? `, ${late} late` : ''}`].join(' · ');
+  document.getElementById('who-body').innerHTML = `
+    <h3 class="who-h">Not handed in (${w.missing.length})</h3>
+    ${w.missing.length ? w.missing.map(s => `<div class="who-row"><div><div class="who-name">${escHtml(s.name)}</div>${group(s)}</div></div>`).join('')
+      : '<p class="small muted">Everyone has handed it in.</p>'}
+    <h3 class="who-h">Handed in (${w.done.length})</h3>
+    ${w.done.length ? w.done.map(s => `<div class="who-row"><div><div class="who-name">${escHtml(s.name)}</div>${group(s)}</div>
+      <div class="who-when"><div>${escHtml(s.mark)}</div><div class="small muted">${s.late ? '<span class="badge b-red">Late</span> ' : ''}${fmtDateTime(s.at)}</div></div></div>`).join('')
+      : '<p class="small muted">Nobody yet.</p>'}`;
+  openModal('who-modal');
+}
+
 async function loadSetTests() {
   const { data, error } = await sb.from('test_assignments')
-    .select('id, due_at, group_id, test_id, course_id, groups(name, days, start_time), practice_tests(title, test_sections(name, color), test_attempts(id))')
+    .select('id, due_at, group_id, test_id, course_id, groups(name, days, start_time), practice_tests(title, test_sections(name, color))')
     .eq('teacher_id', me.teacher_id).order('due_at', { nullsFirst: false });
 
   const tbody = document.getElementById('ta-rows');
@@ -373,6 +475,7 @@ async function loadSetTests() {
   }
 
   setTests = data || [];
+  await loadWho(setTests.map(a => a.test_id));
   document.getElementById('ta-count').textContent =
     setTests.length ? `${setTests.length} set` : 'Nothing set yet';
 
@@ -381,7 +484,6 @@ async function loadSetTests() {
   const now = new Date();
   tbody.innerHTML = setTests.map(a => {
     const course = courses.find(c => c.id === a.course_id);
-    const done = (a.practice_tests?.test_attempts || []).length;
     const late = a.due_at && new Date(a.due_at) < now;
     return `<tr>
       <td>
@@ -393,7 +495,7 @@ async function loadSetTests() {
       <td class="small ${late ? '' : 'muted'}">${a.due_at
         ? `${late ? '<span class="badge b-red">Past</span> ' : ''}${fmtDateTime(a.due_at)}`
         : 'No deadline'}</td>
-      <td class="num muted">${done}</td>
+      <td>${whoButton('test', a)}</td>
       <td style="text-align:right;white-space:nowrap">
         <button class="btn btn-ghost btn-xs" onclick="editDue('${a.id}')">Change date</button>
         <button class="btn btn-ghost btn-xs" style="color:var(--danger)" onclick="unsetTest('${a.id}')">Remove</button>
@@ -503,12 +605,13 @@ async function loadCourses() {
 
 async function loadAssignments() {
   const { data, error } = await sb.from('assignments')
-    .select('*, courses(title), assignment_submissions(id, score)')
+    .select('*, courses(title), assignment_submissions(id, score, student_id, submitted_at)')
     .eq('teacher_id', me.teacher_id).order('created_at', { ascending: false });
 
   const tbody = document.getElementById('rows');
   if (error) { tbody.innerHTML = emptyRow(6, friendlyError(error.message)); return; }
   assignments = data || [];
+  await loadRoster();
 
   document.getElementById('count').textContent = `${assignments.length} assignment${assignments.length === 1 ? '' : 's'}`;
   if (!assignments.length) { tbody.innerHTML = emptyRow(6, 'Nothing set yet.'); return; }
@@ -524,7 +627,7 @@ async function loadAssignments() {
       </td>
       <td class="small muted">${escHtml(a.courses?.title || '—')}</td>
       <td class="small ${overdue ? '' : 'muted'}">${a.due_at ? fmtDateTime(a.due_at) : 'No deadline'}</td>
-      <td class="small">${subs.length}</td>
+      <td>${whoButton('work', a)}</td>
       <td>${toMark ? `<span class="badge b-yellow">${toMark}</span>` : '<span class="small muted">—</span>'}</td>
       <td style="text-align:right;white-space:nowrap">
         <button class="btn btn-ghost btn-xs" onclick="openMarking('${a.id}')">Hand-ins</button>
