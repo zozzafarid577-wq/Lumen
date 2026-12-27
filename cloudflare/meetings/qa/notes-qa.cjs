@@ -156,6 +156,16 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, `notes-${n}.png`) });
     check(await has(A, '#mine', 'Waiting for your teacher'), 'student: their note is saved and waiting', await text(A, '#form'));
     check((await text(A, '#mine')).includes('<b>Mitosis</b>'), 'what they typed is shown as typed, not run');
     check((await api(2, '/studynotes')).shared.length === 1, 'a classmate does not see it yet');
+    // The count on the menu, from any page of the teacher's.
+    const count = p => p.evaluate(() => document.querySelector('.sidebar a[href="/teacher/notes.html"] .nav-count')?.textContent || '');
+    const M = await open(0, '/teacher/settings.html');
+    check(await until(async () => await count(M) === '1'), 'teacher: the menu shows 1 note waiting, on another page too', await count(M));
+    const r0 = await api(0, '/studynotes?from=students&before=0');
+    check(r0.waiting === 1 && r0.notes.length === 0, 'the count comes without the notes', r0);
+    for (const [i, who] of [[5, 'another teacher'], [6, 'an assistant without this page']]) {
+      const p = await open(i, '/teacher/settings.html'); await sleep(1500);
+      check(await count(p) === '', `no count for ${who}`, await count(p)); await p.close();
+    }
     await T.reload(); await has(T, '#t-students', '1 waiting');
     await T.click('#t-students');
     check(await has(T, '#list', 'Adam Sample'), 'teacher: it is under Added by students, 1 waiting', await text(T, '#t-students'));
@@ -163,6 +173,7 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, `notes-${n}.png`) });
     await shot(T, 'teacher-waiting');
     await press(T, 'Share with the class', '#list');
     check(await has(T, '#list', 'Stop sharing'), 'teacher: shares it');
+    check(await until(async () => await count(T) === ''), 'the count goes when nothing is waiting', await count(T));
     check((await api(2, '/studynotes')).shared.some(n => n.by === 'Adam Sample') && (await api(3, '/studynotes')).shared.length === 1, 'everyone on the course sees it, with the name');
     check((await api(4, '/studynotes')).shared.length === 0, 'another course does not');
     const mine = (await api(1, '/studynotes')).mine[0];

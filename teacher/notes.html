@@ -125,6 +125,7 @@ async function loadStudents(more) {
   catch (e) { if (turn === asked) $('list').innerHTML = failed(e); return; }
   if (turn !== asked) return;                 // a later search has overtaken this one
   added = before ? [...added, ...r.notes] : r.notes;
+  setNavCount('/teacher/notes.html', r.waiting || 0);
   $('t-students').textContent = 'Added by students' + (r.waiting ? ` (${r.waiting} waiting)` : '');
   $('more').hidden = !r.more;
   const STATUS = { pending: '<b>Waiting for you</b>', shared: 'Shared with the class', hidden: 'Not shared' };
