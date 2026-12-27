@@ -182,3 +182,47 @@ CREATE TABLE IF NOT EXISTS call_diag (
   PRIMARY KEY (meeting_id, user_id, bucket)
 );
 CREATE INDEX IF NOT EXISTS idx_call_diag_at ON call_diag (at);
+
+-- The Notes tab (src/study-notes.js), added 2026-12-27: study notes shared
+-- with a class. by_staff = 1: posted by the teacher (author: whose notes
+-- they are). by_staff = 0: added by a student. targets is JSON:
+-- [{ course_id, group_id, course_title, group_name }], group_id empty for
+-- the whole course. status: shared | pending (waits for the teacher) | hidden.
+CREATE TABLE IF NOT EXISTS study_notes (
+  id         TEXT PRIMARY KEY,
+  teacher_id TEXT NOT NULL,
+  owner_id   TEXT NOT NULL,
+  owner_name TEXT NOT NULL,
+  by_staff   INTEGER NOT NULL DEFAULT 0,
+  author     TEXT NOT NULL DEFAULT '',
+  status     TEXT NOT NULL,
+  title      TEXT NOT NULL,
+  body       TEXT NOT NULL DEFAULT '',
+  link       TEXT NOT NULL DEFAULT '',
+  targets    TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_study_notes_space ON study_notes (teacher_id, by_staff, updated_at);
+CREATE INDEX IF NOT EXISTS idx_study_notes_owner ON study_notes (owner_id, updated_at);
+
+-- Pictures and PDFs on a note. The file is in R2 (lumen-recordings, under
+-- study-notes/). upload_id is set only while it is still arriving.
+CREATE TABLE IF NOT EXISTS study_note_files (
+  id         TEXT PRIMARY KEY,
+  note_id    TEXT NOT NULL,
+  r2_key     TEXT NOT NULL,
+  upload_id  TEXT,
+  name       TEXT NOT NULL,
+  mime       TEXT NOT NULL,
+  size       INTEGER NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_study_note_files_note ON study_note_files (note_id);
+
+-- "Say thanks" on a student's note: one per classmate.
+CREATE TABLE IF NOT EXISTS study_note_thanks (
+  note_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  PRIMARY KEY (note_id, user_id)
+);

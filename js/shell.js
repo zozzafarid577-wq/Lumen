@@ -52,6 +52,7 @@ const NAVS = {
     { href: '/teacher/question-bank.html',  icon: 'bank',      label: 'Question bank' },
     { href: '/teacher/tests.html',          icon: 'tests',     label: 'Tests' },
     { href: '/teacher/assignments.html',    icon: 'tasks',     label: 'Assignments' },
+    { href: '/teacher/notes.html',          icon: 'frq',       label: 'Student notes' },
     { section: 'Your space' },
     { href: '/teacher/team.html',           icon: 'team',      label: 'Assistants', teacherOnly: true },
     { href: '/teacher/settings.html',       icon: 'cog',       label: 'Settings' },
@@ -71,6 +72,7 @@ const NAVS = {
     { href: '/portal/mocks.html',           icon: 'mock',      label: 'Mock tests', when: 'mock' },
     { href: '/portal/frqs.html',            icon: 'frq',       label: 'FRQs',       when: 'frq' },
     { section: 'Revision' },
+    { href: '/portal/notes.html',           icon: 'frq',       label: 'Student notes' },   // shared with the class; students add theirs
     { href: '/portal/summaries.html',       icon: 'notes',     label: 'Summary notes', when: 'notes' },
     { href: '/portal/flashcards.html',      icon: 'cards',     label: 'Flashcards' },   // students make their own too
     { section: 'Work' },

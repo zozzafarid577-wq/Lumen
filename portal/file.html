@@ -114,6 +114,8 @@ function fail(title, detail) {
   if (me.role !== 'student' && preview) me.preview = true;
   renderShell(me.role === 'student' || me.preview ? 'student' : 'teacher', me, { title: 'File' });
 
+  const note = new URLSearchParams(location.search).get('n');
+  if (note) return showNoteFile(me, note);
   const id = new URLSearchParams(location.search).get('m');
   const { data: m } = id
     ? await sb.from('lesson_materials').select('id, title, file_url, kind').eq('id', id).maybeSingle()
@@ -176,6 +178,26 @@ function fail(title, detail) {
     document.getElementById('f-download').style.display = downloadUrl ? '' : 'none';
   }
 })();
+
+// A file on a study note (the Student notes tab): kept by the class
+// server, which decides who may see it and signs the links.
+async function showNoteFile(me, id) {
+  let f;
+  try { f = await meetingsApi('/studynotes/file/' + encodeURIComponent(id)); }
+  catch (e) { fail('We could not open this file.', e.message); return; }
+  document.getElementById('f-title').textContent = f.title;
+  document.title = `${f.title} | Lumen`;
+  const dl = document.getElementById('f-download');
+  dl.href = f.download; dl.style.display = '';
+  const body = document.getElementById('f-body');
+  try {
+    if (f.mime === 'application/pdf') await showPdf(body, f.url, { big: true });
+    else body.innerHTML = `<img class="file-img" src="${escHtml(f.url)}" alt="${escHtml(f.title)}">`;
+  } catch (err) {
+    console.error('note file view failed:', err);
+    fail('We could not show this file.', 'Use Download to open it on your device instead.');
+  }
+}
 
 // ── The watermark ─────────────────────────────────────────────────
 // One tile: the name, and the email (and phone) under it, at a slant,
@@ -243,10 +265,12 @@ async function downloadMarked(url, name, btn) {
 // Every page gets a box of the right shape at once, so the scroll bar is
 // honest; a page is drawn when it comes near the screen, so a 60-page
 // booklet does not hold up the first page or fill a phone's memory.
-async function showPdf(body, url) {
+// `big`: a scanned notebook can be 100 MB. Only the pages being read are
+// fetched, and pages scrolled far past are let go so a phone keeps up.
+async function showPdf(body, url, { big = false } = {}) {
   const pdfjs = await import(PDFJS + 'pdf.min.mjs');
   pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs';
-  const doc = await pdfjs.getDocument({ url, isEvalSupported: false }).promise;
+  const doc = await pdfjs.getDocument({ url, isEvalSupported: false, ...(big ? { disableAutoFetch: true, disableStream: true, rangeChunkSize: 524288 } : {}) }).promise;
 
   body.innerHTML = '<div class="pdf-pages" id="pdf-pages"></div>';
   const host = document.getElementById('pdf-pages');
@@ -277,11 +301,18 @@ async function showPdf(body, url) {
     box.appendChild(canvas);
     await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
     wmCanvas(canvas);
+    if (big) { page.cleanup(); box.dataset.drawn = 'done'; }
   };
 
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver((entries) => {
-      entries.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); draw(e.target); } });
+      entries.forEach(e => {
+        if (e.isIntersecting) { if (!big) io.unobserve(e.target); draw(e.target); }
+        else if (big && e.target.dataset.drawn === 'done') {
+          e.target.querySelectorAll('canvas').forEach(c => { c.width = c.height = 0; c.remove(); });
+          delete e.target.dataset.drawn;
+        }
+      });
     }, { rootMargin: '600px 0px' });
     boxes.forEach(b => io.observe(b));
   } else {
