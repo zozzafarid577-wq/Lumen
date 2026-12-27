@@ -55,6 +55,8 @@
 <style>
   .chat-card { display: flex; flex-direction: column; height: calc(100vh - var(--top) - 56px); height: calc(100dvh - var(--top) - 56px); min-height: 420px; overflow: hidden; }
   @media (max-width: 900px) { .chat-card { height: calc(100dvh - var(--top) - 32px); } }
+  /* On a phone Lumi sat on the Send button. This page already writes to the teacher. */
+  @media (max-width: 768px) { #lumi, #theme-toggle { display: none; } .student .content { padding-bottom: 16px; } }
 </style>
 </head>
 <body>

@@ -803,6 +803,7 @@ html[data-theme="dark"] .chip.sun { color: var(--sun); }
                     text-align: center; white-space: pre-line; overflow: auto; }
 .fc-face.back .fc-text { font-size: clamp(.95rem, 2vw, 1.15rem); }
 .fc-hint { margin: 0 14px 14px; padding: 11px; border-radius: 8px; background: var(--brand-dark); color: #fff; text-align: center; font-size: .82rem; }
+@media (hover: none) { .fc-keys { display: none; } }   /* no keyboard on a phone */
 .fc-hint kbd { font: 700 .66rem Inter, sans-serif; background: rgba(255,255,255,.18); border-radius: 4px; padding: 2px 6px; margin-left: 4px; }
 .fc-actions { display: flex; justify-content: center; align-items: center; gap: 12px; margin: 16px 0 6px; }
 .fc-btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 999px; font: 600 .86rem Fredoka, Manrope, sans-serif;
@@ -867,3 +868,18 @@ html[data-theme="dark"] .fc-btn.know  { background: rgba(20,122,87,.18); }
 .fold > summary .chev { margin-left: auto; display: flex; color: var(--muted); transition: transform .2s; }
 .fold > summary .chev svg { width: 16px; height: 16px; }
 .fold[open] > summary .chev { transform: rotate(180deg); }
+
+/* ── THE STUDENT'S PAGES ON A PHONE ──────────────────────────────
+   renderShell() puts .student on <html>. Buttons a thumb can hit, boxes
+   an iPhone does not zoom into (it does below 16px), whole titles, and
+   room under the page so the last button scrolls clear of Lumi. */
+@media (max-width: 768px) {
+  .student .content { padding-bottom: 92px; }
+  .student .content .btn:not(.btn-icon), .student .content .row-btn, .student .modal .btn:not(.btn-icon) { min-height: 40px; }
+  .student .content .sc-btn { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; }
+  .student .content .btn-sm, .student .content .btn-xs, .student .content .row-btn { padding-left: 16px; padding-right: 16px; font-size: .82rem; }
+  .student .form-input, .student .form-select, .student .form-textarea { font-size: 16px; }
+  .student .list-row.slim .lr-title { white-space: normal; overflow-wrap: anywhere; }
+  .student .tbl th, .student .tbl td { padding-left: 10px; padding-right: 10px; }
+  .student .tbl .badge { white-space: nowrap; }
+}

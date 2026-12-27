@@ -98,6 +98,9 @@ const NAVS = {
 function renderShell(which, profile, { title } = {}) {
   const aside = document.getElementById('sidebar');
   if (aside) aside.innerHTML = sidebarHtml(which, profile);
+  // The phone sizes in portal.css are for the student's pages. The live
+  // class page lays itself out.
+  if (which === 'student' && !/^\/(meet|portal\/meetings)/.test(location.pathname)) document.documentElement.classList.add('student');
 
   const titleEl = document.querySelector('.page-title');
   if (titleEl && title) titleEl.textContent = title;

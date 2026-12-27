@@ -17,6 +17,7 @@ const noteSize = (n) => n >= 1e6 ? `${Math.round(n / 1e6)} MB` : `${Math.max(1, 
   .nt-files { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   .nt-file { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--primary-soft); color: inherit; font-size: .86rem; font-weight: 600; text-decoration: none; }
   .nt-file span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nt-file span + span { flex-shrink: 0; }
   .nt-file button { border: 0; background: none; color: inherit; cursor: pointer; font-size: 1.1rem; line-height: 1; padding: 2px 4px; }
   .nt-foot { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
   .nt-groups { display: flex; flex-direction: column; gap: 4px; }

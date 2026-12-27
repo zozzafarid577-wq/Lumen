@@ -59,7 +59,7 @@
       <div class="page-hero" id="hero"></div>
       <div id="stage"></div>
       <div class="fc-tools" id="tools" style="display:none">
-        <span class="small muted">Space flips · ← → move · 1 still learning · 2 know</span>
+        <span class="small muted fc-keys">Space flips · ← → move · 1 still learning · 2 know</span>
         <div style="display:flex;gap:8px">
           <button type="button" class="fc-btn" onclick="shuffle()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>Shuffle</button>
           <button type="button" class="fc-btn" onclick="fullScreen()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>Full screen</button>
@@ -146,7 +146,7 @@ function draw() {
   stage.innerHTML = tally + `<div class="fc-stage">
       <button type="button" class="fc-card${flipped ? ' is-flipped' : ''}" id="card" onclick="flip()" aria-label="Flip the card">
         <div class="fc-face front"><div class="fc-label">Front</div><div class="fc-text">${escHtml(c.front)}</div>
-          <div class="fc-hint">Click anywhere on the card to flip it, or tap<kbd>SPACE</kbd></div></div>
+          <div class="fc-hint">Click anywhere on the card to flip it<span class="fc-keys">, or tap<kbd>SPACE</kbd></span></div></div>
         <div class="fc-face back"><div class="fc-label">Back</div><div class="fc-text">${escHtml(c.back)}</div></div>
       </button></div>
     <div class="fc-actions">
