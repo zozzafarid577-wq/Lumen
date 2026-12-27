@@ -133,6 +133,28 @@
   </main>
 </div>
 
+<!-- ── A SET TEST'S DATE ───────────────────────────────────────── -->
+<div class="modal-backdrop" id="due-modal">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-head">
+      <span class="modal-title">Change due date</span>
+      <button class="modal-close" onclick="closeModal('due-modal')" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="alert alert-error" id="dm-alert" style="display:none;margin-bottom:16px"></div>
+      <p class="small muted" id="dm-what" style="margin-bottom:12px"></p>
+      <label class="form-label" for="dm-due">Due</label>
+      <input type="datetime-local" class="form-input" id="dm-due">
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="saveDue(true)">No deadline</button>
+      <button class="btn btn-primary" onclick="saveDue(false)">Save</button>
+    </div>
+  </div>
+</div>
+
 <!-- ── ASSIGNMENT ─────────────────────────────────────────────── -->
 <div class="modal-backdrop" id="a-modal">
   <div class="modal">
@@ -210,6 +232,7 @@ let courses = [], assignments = [];
 let tests = [], groups = [], setTests = [];
 let editingA = null;
 let markingId = null;
+let dueEditing = null;    // the set test whose date is being changed
 
 (async () => {
   me = await requireAuth(['teacher', 'assistant'], { perm: 'assignments' });
@@ -371,7 +394,8 @@ async function loadSetTests() {
         ? `${late ? '<span class="badge b-red">Past</span> ' : ''}${fmtDateTime(a.due_at)}`
         : 'No deadline'}</td>
       <td class="num muted">${done}</td>
-      <td style="text-align:right">
+      <td style="text-align:right;white-space:nowrap">
+        <button class="btn btn-ghost btn-xs" onclick="editDue('${a.id}')">Change date</button>
         <button class="btn btn-ghost btn-xs" style="color:var(--danger)" onclick="unsetTest('${a.id}')">Remove</button>
       </td>
     </tr>`;
@@ -387,6 +411,7 @@ async function assignTest() {
   const gsel = document.getElementById('ta-group').value;
   const picked = document.getElementById('ta-due').value;
   if (mode === 'date' && !picked) { say('ta-alert', 'Choose the date it is due, or pick another deadline.'); return; }
+  if (mode === 'date' && new Date(picked) < new Date()) { say('ta-alert', 'That time has already passed.'); return; }
 
   // One row per group it goes to, each with its own deadline.
   const targets = gsel === '__each' ? groups.filter(g => g.course_id === test.course_id) : [groups.find(g => g.id === gsel) || null];
@@ -424,6 +449,37 @@ async function assignTest() {
   document.getElementById('ta-due').value = '';
   await loadSetTests();
   showToast(`Set for ${rows.length} group${rows.length === 1 ? '' : 's'}.${skipped.length ? ' Skipped: ' + skipped.join(', ') + '.' : ''}`, 'success');
+}
+
+// The date on a test already set, changed in place. Taking the test off
+// and setting it again would do the same but loses the group it was on.
+function editDue(id) {
+  const a = setTests.find(x => x.id === id);
+  if (!a) return;
+  dueEditing = a;
+  document.getElementById('dm-what').textContent =
+    `${a.practice_tests?.title || 'Test'} · ${a.groups ? groupLabel(a.groups) : 'Whole course'}`;
+  document.getElementById('dm-due').value = toLocalInput(a.due_at);
+  say('dm-alert', '');
+  openModal('due-modal');
+}
+
+async function saveDue(clear) {
+  const picked = clear ? '' : document.getElementById('dm-due').value;
+  if (!clear && !picked) { say('dm-alert', 'Choose a date, or press No deadline.'); return; }
+  if (picked && new Date(picked) < new Date()) { say('dm-alert', 'That time has already passed.'); return; }
+
+  const btns = document.querySelectorAll('#due-modal .modal-foot .btn');
+  btns.forEach(b => { b.disabled = true; });
+  const { data, error } = await sb.from('test_assignments')
+    .update({ due_at: picked ? new Date(picked).toISOString() : null }).eq('id', dueEditing.id).select('id');
+  btns.forEach(b => { b.disabled = false; });
+
+  if (error) { say('dm-alert', friendlyError(error.message)); return; }
+  closeModal('due-modal');
+  await loadSetTests();
+  if (!data?.length) { showToast('That test is no longer set.', 'error'); return; }
+  showToast(picked ? 'Due date changed.' : 'Deadline removed.', 'success');
 }
 
 async function unsetTest(id) {

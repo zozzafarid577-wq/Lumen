@@ -39,7 +39,8 @@ async function drawPapers(kind) {
   const best = new Map();
   (attempts || []).forEach(a => {
     const cur = best.get(a.test_id);
-    if (!cur || parseFloat(a.percentage) > parseFloat(cur.percentage)) best.set(a.test_id, a);
+    // A mark beats a paper still waiting for one.
+    if (!cur || parseFloat(a.percentage) > (parseFloat(cur.percentage) || -1)) best.set(a.test_id, a);
   });
   const due = new Map();
   (setForMe || []).forEach(a => {
@@ -106,15 +107,20 @@ function paperCard(t, best, dueAt, soft = false) {
     `pass at ${t.passing_score_pct}%`,
     dueAt ? `${late ? 'was due' : 'due'} ${fmtDateTime(dueAt)}` : null,
   ].filter(Boolean).join(' · ');
-  // One row: the paper, its rules, the best mark, one button.
+  // One row: the paper, its deadline while it is still to do, the best
+  // mark, one button. An optional paper is never late.
+  const overdue = late && !soft;
   const action = w.open
     ? `<a class="row-btn${best || soft ? ' again' : ''}" href="/portal/take-test.html?id=${t.id}">${best ? 'Retake' : 'Solve'}</a>`
     : `<span class="badge b-yellow">${escHtml(w.label)}</span>`;
   return `<div class="list-row slim" title="${escHtml(meta)}">
     <div style="flex:1;min-width:0">
       <div class="lr-title">${escHtml(t.title)}</div>
+      ${dueAt && !best && !(soft && late) ? `<div class="lr-sub">${escHtml(dueLabel(dueAt))}</div>` : ''}
     </div>
-    ${best ? `<span class="badge ${best.passed ? 'b-green' : 'b-red'}">${mark(best)}</span>` : late ? '<span class="badge b-red">Late</span>' : ''}
+    ${best && best.percentage == null ? '<span class="badge b-brand">Handed in</span>'
+      : best ? `<span class="badge ${best.passed ? 'b-green' : 'b-red'}">${mark(best)}</span>`
+      : overdue ? '<span class="badge b-red">Late</span>' : ''}
     ${action}
   </div>`;
 }

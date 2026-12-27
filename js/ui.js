@@ -112,6 +112,20 @@ function fmtDateTime(iso) {
   });
 }
 
+// A deadline in the words a student would use: "Due today, 23:59",
+// "Due tomorrow, 23:59", "Due Thu 31 Dec, 23:59", "Was due Thu 24 Dec".
+function dueLabel(iso, now = new Date()) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate());
+  const days = Math.round((day(d) - day(now)) / 864e5);
+  const date = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short',
+    ...(d.getFullYear() !== now.getFullYear() && Math.abs(days) > 180 ? { year: 'numeric' } : {}) }).replace(',', '');
+  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  if (d < now) return 'Was due ' + (days === 0 ? 'today, ' + time : days === -1 ? 'yesterday' : date);
+  return `Due ${days === 0 ? 'today' : days === 1 ? 'tomorrow' : date}, ${time}`;
+}
+
 // For <input type="datetime-local">, which wants local time with no zone.
 function toLocalInput(iso) {
   if (!iso) return '';
