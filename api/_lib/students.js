@@ -2,6 +2,7 @@ import { admin } from './supabase.js';
 import { HttpError } from './auth.js';
 import { generatePassword, findUserByEmail } from './util.js';
 import { assertCanAddStudent } from './subscription.js';
+import { lookOf, LOOK_COLS } from './space-look.js';
 import { sendEmail, accountReady, loginUrlFor } from './email.js';
 import { sendPasswordInvite } from './invite.js';
 
@@ -105,8 +106,9 @@ export async function createStudentAccount({
   // The student should see whose space this is, not "Lumen" — they were
   // enrolled by a person, not by us.
   const { data: space } = await admin
-    .from('teachers').select('display_name').eq('id', teacherId).maybeSingle();
+    .from('teachers').select(`slug, ${LOOK_COLS}`).eq('id', teacherId).maybeSingle();
   const spaceName = space?.display_name || null;
+  const look = await lookOf(admin, space);
 
   // A student who chose their own password on the way in needs nothing
   // but a note of where the door is. One typed in by a teacher needs the
@@ -123,14 +125,14 @@ export async function createStudentAccount({
     // have forgotten by the next session.
     const mail = await sendEmail({
       to: email, toName: fullName,
-      ...accountReady({ name: fullName, email, password, spaceName, loginUrl: loginUrlFor(req) }),
+      ...accountReady({ name: fullName, email, password, spaceName, look, loginUrl: loginUrlFor(req, space?.slug) }),
     });
     return { studentId, email, inviteUrl: null, emailSent: mail.sent, emailError: mail.error || null };
   }
 
   const invite = await sendPasswordInvite({
     student: { id: studentId, email, full_name: fullName, parent_email: parentEmail },
-    teacherId, createdBy, spaceName, req, kind: 'welcome',
+    teacherId, createdBy, spaceName, look, req, kind: 'welcome',
   });
 
   return {

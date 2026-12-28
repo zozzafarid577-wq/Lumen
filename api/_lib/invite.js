@@ -50,12 +50,12 @@ export async function issuePasswordInvite({ studentId, teacherId, createdBy = nu
 // convenience, and the teacher still has a link to hand over when a mail
 // provider is having a bad afternoon — or when the student's address was
 // their parent's all along.
-export async function sendPasswordInvite({ student, teacherId, createdBy = null, spaceName = null, req, kind = 'welcome' }) {
+export async function sendPasswordInvite({ student, teacherId, createdBy = null, spaceName = null, look = null, req, kind = 'welcome' }) {
   const invite = await issuePasswordInvite({ studentId: student.id, teacherId, createdBy, req });
 
   const message = studentInvite({
     name: student.full_name, email: student.email,
-    spaceName, setupUrl: invite.url, days: INVITE_DAYS, kind,
+    spaceName, look, setupUrl: invite.url, days: INVITE_DAYS, kind,
   });
 
   const mail = await sendEmail({ to: student.email, toName: student.full_name, ...message });

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { emailStatus, sendEmail, explain, accountReady, studentInvite, teacherWelcome, signInEmailChanged, loginUrlFor } from '../../api/_lib/email.js';
+import { emailStatus, sendEmail, explain, accountReady, studentInvite, teacherWelcome, signInEmailChanged, progressReport, dailyEvaluation, weeklyReport, loginUrlFor } from '../../api/_lib/email.js';
 
 const ORIGINAL = { ...process.env };
 
@@ -108,7 +108,7 @@ describe('templates', () => {
   it('name the teacher’s space, not the product', () => {
     expect(accountReady(args).subject).toContain('Advanced Biology');
     // With no space name it still has to read as a sentence.
-    expect(accountReady({ ...args, spaceName: null }).subject).toContain('Lumen');
+    expect(accountReady({ ...args, spaceName: null }).subject).not.toContain('Lumen');
   });
 
   it('invite a student with a link and no password at all', () => {
@@ -135,17 +135,35 @@ describe('templates', () => {
     expect(studentInvite({ ...args, setupUrl, kind: 'reset' }).html).toMatch(/no longer works/i);
   });
 
-  it('carry the Lumen header on every message', () => {
+  it('carry the teacher, and no Lumen, on what students and parents get', () => {
+    const look = { name: 'Dr. Sara', subject: 'Biology', color: '#138A63', avatar: 'leaf', logo: null };
+    const stats = { testsTaken: 1, lessonsDone: 0, lessonsTotal: 0 };
+    const week = { tests: 0, average: null, lessons: 0, homeworkDue: 0, homeworkDone: 0, missed: [] };
+    const invite = { ...args, setupUrl: 'https://school.test/setup/AbC123', loginUrl: 'https://school.test/login' };
+    for (const mail of [
+      accountReady({ ...invite, look }), studentInvite({ ...invite, look }), studentInvite({ ...invite, look, kind: 'reset' }),
+      progressReport({ studentName: 'Ali', spaceName: 'Biology', stats, look }),
+      weeklyReport({ studentName: 'Ali', spaceName: 'Biology', weekLabel: 'x', week, look }),
+      dailyEvaluation({ studentName: 'Ali', spaceName: 'Biology', dayLabel: 'x', look }),
+      signInEmailChanged({ name: 'Ali', oldEmail: 'a@b.c', newEmail: 'd@e.f', spaceName: 'Biology', loginUrl: 'https://school.test/login', look }),
+    ]) {
+      expect(mail.fromName).toBe('Dr. Sara');
+      expect(mail.html).toContain('/avatar/leaf-138a63.png');
+      expect(mail.html).toContain('Dr. Sara');
+      // Pictures are served from Lumen's address; no words say Lumen.
+      expect((mail.subject + mail.html).replace(/https:\/\/lumenlearn\.site/g, '')).not.toMatch(/lumen/i);
+    }
+    // Without the teacher's look the bare name still stands in.
+    expect(accountReady(args).html).toContain('Advanced Biology</td>');
+  });
+
+  it('carry the Lumen header on what a teacher gets', () => {
     // The header is a picture, which a client may block, over a background
     // colour every client honours: the band must never be a white gap.
-    for (const html of [
-      accountReady(args).html,
-      studentInvite({ ...args, setupUrl: 'https://lumen.test/setup/AbC123' }).html,
-    ]) {
-      expect(html).toMatch(/bgcolor="#E4D8FF"/);
-      expect(html).toContain('assets/email/header.png');
-      expect(html).toContain('Educate with Excellence');
-    }
+    const { html } = teacherWelcome(args);
+    expect(html).toMatch(/bgcolor="#E4D8FF"/);
+    expect(html).toContain('assets/email/header.png');
+    expect(html).toContain('Educate with Excellence');
   });
 
   it('show both addresses when the sign-in email changes', () => {

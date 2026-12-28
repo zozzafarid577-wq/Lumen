@@ -4,6 +4,8 @@ import { cleanEmail, cleanName, cleanText, phoneKey, findUserByEmail } from './_
 import { createStudentAccount } from './_lib/students.js';
 import { runSetPassword } from './_lib/set-password.js';
 import { runSession } from './_lib/session.js';
+import { avatarPng } from './_lib/avatar-png.js';
+import { spaceLook } from './_lib/space-look.js';
 import { verifyGoogleToken } from './_lib/google.js';
 
 // The one endpoint in api/ with no signed-in caller: a student opening
@@ -31,13 +33,25 @@ import { verifyGoogleToken } from './_lib/google.js';
 // once" enforceable rather than merely checked, and it is the record of
 // who came in through which link. It is simply born approved now.
 
+function serveAvatar(req, res) {
+  const png = avatarPng(req.query.avatar);
+  if (!png) throw new HttpError(404, 'There is no such picture.');
+  res.setHeader('Content-Type', 'image/png');
+  res.setHeader('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable');
+  return res.status(200).send(png);
+}
+
 export default handler(async (req, res) => {
   // GET is the page itself: /join/... is rewritten here (vercel.json) so
   // the HTML a messaging app fetches for its link preview carries the
   // teacher's own title and picture. Browsers get the same join.html as
   // before, with those tags added; the page's script still reads the
   // token from the address, which the rewrite leaves alone.
-  if (req.method === 'GET') return servePage(req, res);
+  // /login/<teacher> comes the same way: the sign-in page, already in
+  // that teacher's name and colours.
+  // So does /avatar/<picture>-<colour>.png, for emails and tab icons.
+  if (req.method === 'GET' && req.query?.avatar) return serveAvatar(req, res);
+  if (req.method === 'GET') return req.query?.space ? serveSignIn(req, res) : servePage(req, res);
 
   const body = req.body || {};
 
@@ -111,10 +125,72 @@ async function servePage(req, res) {
     b.favicon_url ? `<link rel="apple-touch-icon" href="${esc(b.favicon_url)}">` : '',
   ].filter(Boolean).join('\n');
 
-  let html = pageHtml.replace('<title>Register | Lumen</title>', `<title>${esc(title)}</title>`);
+  let html = pageHtml.replace('<title>Register</title>', `<title>${esc(title)}</title>`);
   if (b.favicon_url) html = html.replace(/<link rel="icon"[^>]*>\n?/, '').replace(/<link rel="apple-touch-icon"[^>]*>\n?/, '');
   html = html.replace('</head>', `${tags}\n</head>`);
   return res.status(200).send(html);
+}
+
+// ── A teacher's own sign-in page: /login/<teacher> ─────────────────
+// The same login.html, with whose page it is written into the <head> so
+// it is right from the first paint, and so a shared link previews as the
+// teacher's. Only what the page shows goes in it: a name, a subject, a
+// colour and pictures. A name nobody has gives the plain Lumen page.
+let signInHtml = null;
+async function serveSignIn(req, res) {
+  if (signInHtml === null) {
+    const fs = await import('node:fs/promises');
+    const path = await import('node:path');
+    signInHtml = await fs.readFile(path.join(process.cwd(), 'login.html'), 'utf8').catch(() => null);
+  }
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  if (!signInHtml) { res.setHeader('Location', '/login'); return res.status(302).end(); }
+
+  let space = null;
+  try { space = await signInSpace(String(req.query.space || '')); } catch (err) { console.error('sign-in page:', err?.message); }
+  // A page that failed to find its teacher is not kept, so the next visit asks again.
+  res.setHeader('Cache-Control', space ? 'public, max-age=0, s-maxage=60, stale-while-revalidate=300' : 'no-store');
+  if (!space) return res.status(200).send(signInHtml);
+
+  const esc = (v) => String(v || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const title = `Sign in | ${space.name}`;
+  const image = space.share_image_url || space.cover_url || space.logo_url;
+  const tags = [
+    // "<" is escaped so that nothing a teacher typed can close the script.
+    `<script>window.LUMEN_SPACE=${JSON.stringify(space).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')}</script>`,
+    `<meta property="og:type" content="website">`,
+    `<meta property="og:site_name" content="${esc(space.name)}">`,
+    `<meta property="og:title" content="${esc(title)}">`,
+    image ? `<meta property="og:image" content="${esc(image)}">` : '',
+  ].filter(Boolean).join('\n');
+  // Replacer functions: a "$&" in a teacher's name is text, not a pattern.
+  return res.status(200).send(signInHtml
+    .replace('<title>Sign in | Lumen</title>', () => `<title>${esc(title)}</title>\n${tags}`));
+}
+
+async function signInSpace(rawSlug) {
+  const slug = rawSlug.trim().toLowerCase();
+  if (!/^[a-z0-9-]{3,40}$/.test(slug)) return null;
+  const cols = 'slug, display_name, subject, group_id, branding, logo_url';
+  const { data: space } = await admin.from('teachers').select(cols).eq('slug', slug).maybeSingle();
+  if (!space) return null;
+  // One subject of a teacher who has several: the teacher's name on top,
+  // the subject under it, and the subject's own look if it has one.
+  let main = null;
+  if (space.group_id) {
+    ({ data: main } = await admin.from('teachers').select(cols).eq('id', space.group_id).maybeSingle());
+    if (main?.slug === space.slug) main = null;
+  }
+  const look = main && !Object.keys(space.branding || {}).length && !space.logo_url ? main : space;
+  const b = look.branding || {};
+  return {
+    slug: space.slug, avatar: spaceLook(space, main).avatar,
+    name: main?.display_name || space.display_name,
+    subject: main ? space.display_name : null,
+    theme: b.theme || null, primary: b.primary || null, own_name: !!b.own_name,
+    logo_url: b.logo_url || look.logo_url || null, favicon_url: b.favicon_url || null,
+    cover_url: b.cover_url || null, share_image_url: b.share_image_url || null,
+  };
 }
 
 // ── What the student is looking at ────────────────────────────────
@@ -354,7 +430,7 @@ async function openInvite(rawToken) {
   // which class they are joining before they type anything — a link with
   // no context is a link nobody trusts.
   const [{ data: space }, { data: course }, group] = await Promise.all([
-    admin.from('teachers').select('display_name, group_id, branding, logo_url, tagline').eq('id', invite.teacher_id).maybeSingle(),
+    admin.from('teachers').select('slug, display_name, subject, group_id, branding, logo_url, tagline').eq('id', invite.teacher_id).maybeSingle(),
     admin.from('courses').select('title').eq('id', invite.course_id).maybeSingle(),
     invite.group_id
       ? admin.from('groups').select('name, days, start_time').eq('id', invite.group_id).maybeSingle()
@@ -367,9 +443,11 @@ async function openInvite(rawToken) {
   // teacher's own name on their account.
   let teacherName = null;
   let brandOf = space;
+  let mainSpace = null;
   if (space?.group_id) {
-    const { data: main } = await admin.from('teachers').select('display_name, branding, logo_url, tagline').eq('id', space.group_id).maybeSingle();
+    const { data: main } = await admin.from('teachers').select('display_name, subject, branding, logo_url, tagline').eq('id', space.group_id).maybeSingle();
     teacherName = main?.display_name || null;
+    mainSpace = main || null;
     if (!Object.keys(space.branding || {}).length && !space.logo_url) brandOf = main || space;
   } else if (space) {
     const { data: person } = await admin.from('profiles').select('full_name').eq('teacher_id', invite.teacher_id).eq('role', 'teacher').limit(1).maybeSingle();
@@ -381,6 +459,8 @@ async function openInvite(rawToken) {
     ...invite,
     teacher_name: teacherName,
     brand:        {
+      slug:            space?.slug || null,
+      avatar:          spaceLook(space, mainSpace)?.avatar || null,
       theme:           b.theme || null,
       primary:         b.primary || null,
       logo_url:        b.logo_url || brandOf?.logo_url || null,

@@ -60,6 +60,7 @@ describe('what the link shows before anything is typed', () => {
       full_name: 'Sara Ahmed',
       email: 'sara@example.com',
       space_name: 'Miss Noura',
+      look: { name: 'Miss Noura', subject: null, color: '#7C5CD6', logo: null, avatar: expect.any(String) },
     });
   });
 
@@ -67,7 +68,7 @@ describe('what the link shows before anything is typed', () => {
     // Everything here is already known to whoever holds the link, because
     // it was sent to them. Ids and anything about anybody else are not.
     const res = await call({ token: TOKEN });
-    expect(Object.keys(res.body).sort()).toEqual(['email', 'full_name', 'space_name']);
+    expect(Object.keys(res.body).sort()).toEqual(['email', 'full_name', 'look', 'space_name']);
   });
 });
 

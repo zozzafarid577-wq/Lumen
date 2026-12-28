@@ -13,7 +13,7 @@
 
   gtag('config', 'G-EXZJJ6E73E');
 </script>
-<title>Flashcards | Lumen</title>
+<title>Flashcards</title>
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -113,7 +113,7 @@ function saveState() { try { localStorage.setItem(key(), JSON.stringify(state));
   try { state = { known: [], learning: [], ...JSON.parse(localStorage.getItem(key()) || '{}') }; } catch (_) {}
   const ids = new Set(all.map(c => c.id));
   state.known = state.known.filter(i => ids.has(i)); state.learning = state.learning.filter(i => ids.has(i));
-  document.title = `${deck.title} | Lumen`;
+  document.title = `${deck.title}`;
   document.getElementById('hero').innerHTML = `
     <div class="crumbs"><a href="/portal/flashcards.html">Flashcards</a>${deck.modules?.title ? `<span class="sep">›</span><span>${escHtml(deck.modules.title)}</span>` : ''}</div>
     <h1>${escHtml(deck.title)} ${deck.courses?.title ? `<span class="soft">(${escHtml(deck.courses.title)})</span>` : ''}</h1>`;

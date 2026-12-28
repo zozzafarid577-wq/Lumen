@@ -13,7 +13,7 @@
 
   gtag('config', 'G-EXZJJ6E73E');
 </script>
-<title>Test | Lumen</title>
+<title>Test</title>
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -130,13 +130,9 @@
   .nav-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .76rem; color: var(--text-2); }
   .nav-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
   .flag-btn { white-space: nowrap; flex-shrink: 0; }
-  /* The paper's look: the Lumen word on the left, the test's name as the
+  /* The paper's look: the teacher's name on the left, the test's name as the
      page heading, numbered questions, and nothing else said — how far
      along the student is sits in a bar at the foot of the page. */
-  .exam-brand img { height: 26px; width: auto; display: block; }
-  .exam-brand .on-dark { display: none; }
-  html[data-theme="dark"] .exam-brand .on-light { display: none; }
-  html[data-theme="dark"] .exam-brand .on-dark { display: block; }
   .paper-title { text-align: center; font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 1.45rem; letter-spacing: -.02em; margin: 6px 0 24px; }
   .q-n { font-weight: 800; margin-right: 4px; }
   .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border-radius: 9999px; }
@@ -166,10 +162,7 @@
 <body>
 
 <div class="exam-bar">
-  <a class="exam-brand" href="/portal/courses.html" aria-label="Lumen">
-    <img class="on-light" src="/assets/lumen-logo.png" alt="Lumen">
-    <img class="on-dark" src="/assets/lumen-logo-light.png" alt="Lumen">
-  </a>
+  <a class="exam-brand" href="/portal/courses.html" aria-label="My courses"></a>
   <div class="row" style="flex-wrap:nowrap">
     <span class="clock" id="clock" style="display:none">--:--</span>
     <button class="btn btn-outline btn-sm icon-btn" id="sheet-btn" onclick="openSheet()" style="display:none" title="All questions" aria-label="All questions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
@@ -247,6 +240,7 @@ let flags = new Set();    // question ids the student wants to come back to
 (async () => {
   me = await requireAuth('student');
   if (!me) return;
+  applyBrand(me.teacher);
 
   const id = new URLSearchParams(location.search).get('id');
   if (!id) { fail('No test was named.', 'Go back to your tests and pick one.'); return; }
@@ -293,7 +287,7 @@ let flags = new Set();    // question ids the student wants to come back to
   }
   startClock();
 
-  document.title = `${test.title} | Lumen`;
+  document.title = `${test.title}`;
   document.getElementById('progress-foot').style.display = 'flex';
   document.getElementById('submit-btn').style.display = 'inline-flex';
   if (exam) document.getElementById('sheet-btn').style.display = 'inline-flex';
@@ -813,7 +807,7 @@ function showResult(row, outcome) {
     ? `<div class="alert alert-info mb24"><div>Your written answers are handed in. <strong>Your teacher will mark them</strong> against the official scoring guidelines, and your mark will update on your scores page. Until then the mark below counts only the multiple-choice questions.${row.grading?.status === 'awaiting_teacher' ? ' Check your answers against the guidelines below while you wait.' : ''}</div></div>`
     : outcome.saved ? ''
     : outcome.kept
-      ? `<div class="alert alert-warning mb24"><div>Your connection dropped, so this result has not reached your teacher yet. It is safe on this device and will be sent automatically next time you open Lumen — <strong>on this same device and browser</strong>.</div></div>`
+      ? `<div class="alert alert-warning mb24"><div>Your connection dropped, so this result has not reached your teacher yet. It is safe on this device and will be sent automatically next time you sign in — <strong>on this same device and browser</strong>.</div></div>`
       : `<div class="alert alert-error mb24"><div>We could not save this result and this browser would not let us keep a copy. Please screenshot this page and send it to your teacher.</div></div>`;
 
   document.getElementById('wrap').innerHTML = `

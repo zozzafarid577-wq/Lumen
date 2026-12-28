@@ -18,7 +18,7 @@
     page_location: location.origin + location.pathname.replace(/^\/(join|setup)\/[^/]+/, '/$1')
   });
 </script>
-<title>Register | Lumen</title>
+<title>Register</title>
 <!-- A batch link is sent to one class, not published. Nothing here
      should turn up in a search result. -->
 <meta name="robots" content="noindex, nofollow">
@@ -27,7 +27,7 @@
 <link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Lumen">
+<meta name="apple-mobile-web-app-title" content="My course">
 <meta name="theme-color" content="#7C5CD6">
 <!-- The purple screen an iPhone shows while Lumen opens from the home
      screen, one per screen size; without it the launch is a white flash. -->
@@ -50,9 +50,8 @@
 
 <div class="auth-wrap">
   <aside class="auth-side is-join">
-    <a href="/" aria-label="Lumen home" id="side-brand"><img src="/assets/lumen-logo-black.png" alt="Lumen" class="logo-img logo-auth"></a>
+    <a href="/" id="side-brand"></a>
     <div>
-      <img src="/assets/lumen-tagline.png" alt="Educate with Excellence" class="tagline-img tagline-auth" id="side-tagline">
       <p id="side-text">Register once and everything for your course is yours:</p>
       <ul class="auth-points">
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Lesson files and the recording after every session</li>
@@ -64,7 +63,7 @@
 
   <main class="auth-main">
     <div class="auth-card">
-      <a href="/" aria-label="Lumen home" style="display:inline-block;margin-bottom:28px" id="card-brand"><img src="/assets/lumen-logo.png" alt="Lumen" class="logo-img logo-auth-card"></a>
+      <a href="/" class="card-logo" id="card-brand"></a>
 
       <!-- Four states, one at a time: loading, the form, done, and the
            dead end (link closed, or already registered). -->
@@ -149,14 +148,13 @@
         </form>
 
         <p class="auth-foot" style="margin-top:16px;color:var(--muted)">
-          Already have a Lumen account? <a href="/login.html" class="signin-add">Sign in and add this class to it</a>
+          Already have an account? <a href="/login.html" class="signin-add">Sign in and add this class to it</a>
         </p>
       <!-- The number belongs on this page more than on any other: a
            student who cannot get in is not going to go looking for the
            contact page to say so. -->
       <p class="auth-foot" style="margin-top:18px;font-size:.8rem;color:var(--muted)">
-        Still stuck? <a href="https://wa.me/201130052584" target="_blank" rel="noopener">WhatsApp technical support</a>
-        or call <a href="tel:+201130052584">+20 113 005 2584</a>
+        Need help? <a href="https://wa.me/201130052584" target="_blank" rel="noopener">WhatsApp us</a> or call <a href="tel:+201130052584" style="white-space:nowrap">+20 113 005 2584</a>
       </p>
       </div>
 
@@ -367,19 +365,23 @@ function coverSide(url) {
   const side = document.querySelector('.auth-side');
   if (!side) return;
   side.classList.add('has-cover');
+  side.parentElement.classList.add('with-cover');
   side.style.setProperty('--cover', `url("${url.replace(/["\\]/g, '')}")`);
 }
 
+let signInSlug = '', signInName = '';
 function showTeacher(inv) {
+  signInSlug = inv.brand?.slug || ''; signInName = inv.teacher_name || '';
   const name = inv.teacher_name;
   const b = inv.brand || {};
   if (b.theme || b.primary) { try { paintBrandColors(brandColor(b)); } catch (_) {} }
   // The subject's own icon beside the name when it has one; the
   // teacher's logo otherwise.
-  const logo = b.favicon_url || b.logo_url;
+  const logo = b.logo_url || b.favicon_url;
+  const avatar = avatarKey({ avatar: b.avatar, subject: inv.space_name, name });
   const badge = (size) => logo
-    ? `<img src="${escHtml(logo)}" alt="" style="width:${size}px;height:${size}px;object-fit:contain;border-radius:12px;background:#fff">`
-    : `<span style="display:inline-flex;width:${size}px;height:${size}px;border-radius:12px;background:var(--primary);color:#fff;align-items:center;justify-content:center;font-weight:800;font-size:${Math.round(size / 2.2)}px;font-family:Manrope,sans-serif">${escHtml(name.replace(/^(dr|mr|mrs|ms|miss)\.?\s+/i, '').trim().charAt(0).toUpperCase())}</span>`;
+    ? `<img src="${escHtml(logo)}" alt="" style="height:${size}px;width:auto;max-width:120px;object-fit:contain;border-radius:12px">`
+    : avatarHtml(avatar, { size });
   const side = el('side-brand');
   side.removeAttribute('href'); side.removeAttribute('aria-label');
   side.innerHTML = `<span style="display:flex;align-items:center;gap:12px;justify-content:center;color:inherit">${badge(44)}<span style="font-family:Bricolage Grotesque,Manrope,sans-serif;font-weight:600;font-size:1.25rem;line-height:1.2">${escHtml(name)}</span></span>`;
@@ -390,19 +392,20 @@ function showTeacher(inv) {
   // in the tab. Kept on this device too, so the sign-in page a student
   // lands on next looks like the same place.
   if (b.cover_url) coverSide(b.cover_url);
-  if (b.favicon_url) setFavicon(b.favicon_url);
+  setFavicon(b.favicon_url || avatarIcon(avatar, brandColor(b)));
   try {
     localStorage.setItem('lumen_brand', JSON.stringify({
       ...(JSON.parse(localStorage.getItem('lumen_brand') || 'null') || {}),
+      slug: b.slug || null, space: { name, subject: inv.space_name || null, logo: logo || null, avatar },
       name, logo: logo || null, cover: b.cover_url || null, favicon: b.favicon_url || null,
       color: (b.theme || b.primary) ? brandColor(b) : null,
     }));
   } catch (_) {}
   const card = el('card-brand');
   card.removeAttribute('href'); card.removeAttribute('aria-label');
-  card.innerHTML = `<span style="display:flex;align-items:center;gap:12px">${badge(48)}<span style="text-align:left"><span style="display:block;font-family:Bricolage Grotesque,Manrope,sans-serif;font-weight:600;font-size:1.15rem;color:var(--ink);line-height:1.2">${escHtml(name)}</span>${inv.space_name ? `<span style="display:block;font-size:.85rem;color:var(--muted)">${escHtml(inv.space_name)}</span>` : ''}</span></span>`;
+  card.innerHTML = teacherMark({ name, subject: inv.space_name, logo, avatar });
   el('form-title').textContent = `Join ${name}'s class`;
-  document.title = `Join ${name}'s class | Lumen`;
+  document.title = `Join ${name}'s class`;
   document.querySelectorAll('#closed-text').forEach(x => { x.textContent = `Ask ${name} for the current registration link.`; });
 }
 
@@ -489,7 +492,7 @@ el('join-form').addEventListener('submit', async e => {
 let chosen = null;
 async function copyCreds() {
   if (!chosen) return;
-  const text = `Lumen: ${siteOrigin()}/login.html\nEmail: ${chosen.email}\nPassword: ${chosen.password}`;
+  const text = `${signInName || 'Sign in'}: ${siteOrigin()}/login${signInSlug ? '/' + signInSlug : ''}\nEmail: ${chosen.email}\nPassword: ${chosen.password}`;
   const btn = el('copy-creds');
   try {
     await navigator.clipboard.writeText(text);

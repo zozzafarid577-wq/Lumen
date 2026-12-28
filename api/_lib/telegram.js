@@ -46,7 +46,7 @@ export const escTg = (s) => String(s ?? '').replace(/[&<>]/g, c => ({ '&': '&amp
 export function resultText({ student, test, shown, passed, passMark, space }) {
   return `${passed ? '✅' : '📝'} <b>${escTg(student)}</b> أنهى/أنهت اختبار <b>${escTg(test)}</b>\n`
     + `الدرجة: <b>${escTg(shown)}</b> — ${passed ? 'ناجح ✔️' : 'لم يصل لدرجة النجاح'}${passMark != null ? ` (درجة النجاح ${escTg(passMark)}%)` : ''}\n\n`
-    + `<i>${escTg(space)} · Lumen</i>`;
+    + `<i>${escTg(space)}</i>`;
 }
 
 const markOf = (t) => t.score != null && t.maxScore != null ? `${t.score}/${t.maxScore}` : t.pct != null ? `${t.pct}%` : '—';
@@ -57,7 +57,7 @@ export function dailyText({ studentName, spaceName, dayLabel, tests, lessons, ho
   if (lessons) lines.push(`📖 دروس تمت مذاكرتها: ${lessons}`);
   if (homeworkDue) lines.push(`📝 الواجبات المسلّمة: ${homeworkDone} من ${homeworkDue}`);
   if (missed?.length) lines.push(`⚠️ لم يتم تسليم: ${missed.map(escTg).join('، ')}`);
-  lines.push('', `<i>${escTg(spaceName || 'Lumen')}</i>`);
+  lines.push('', `<i>${escTg(spaceName || '')}</i>`);
   return lines.join('\n');
 }
 
@@ -74,7 +74,7 @@ export function weeklyText({ studentName, spaceName, weekLabel, week, units }) {
     const weakest = [...units].sort((a, b) => a.pct - b.pct)[0];
     if (weakest && weakest.pct < 75) lines.push('', `يحتاج تركيز الأسبوع القادم: <b>${escTg(weakest.title)}</b>`);
   }
-  lines.push('', `🟢 ممتاز · 🟡 يتحسن · 🔴 يحتاج مراجعة`, `<i>${escTg(spaceName || 'Lumen')}</i>`);
+  lines.push('', `🟢 ممتاز · 🟡 يتحسن · 🔴 يحتاج مراجعة`, `<i>${escTg(spaceName || '')}</i>`);
   return lines.join('\n');
 }
 

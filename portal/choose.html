@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Choose a subject | Lumen</title>
+<title>Choose a subject</title>
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -45,7 +45,6 @@
 </head>
 <body>
 <main class="choose">
-  <img src="/assets/lumen-logo.png" alt="Lumen" class="choose-logo">
   <h1 id="hello">Welcome back</h1>
   <p class="lead">Which subject do you want to open? <span dir="rtl" style="display:block;margin-top:2px">اختر المادة التي تريد فتحها</span></p>
   <div class="spaces" id="spaces"><div class="skel" style="height:170px"></div><div class="skel" style="height:170px"></div></div>
@@ -80,10 +79,10 @@
     const color = /^#[0-9a-f]{3,8}$/i.test(s.color || '') ? s.color : '';
     const mark = s.logo
       ? `<img src="${escHtml(s.logo)}" alt="">`
-      : escHtml((s.name || '?').trim().charAt(0).toUpperCase());
+      : avatarHtml(avatarKey({ avatar: s.avatar, subject: s.subject, name: s.name }), { size: 66, color: color || '#7C5CD6' });
     const sub = s.subject && !String(s.name || '').toLowerCase().includes(String(s.subject).toLowerCase()) ? s.subject : '';
     return `<button type="button" class="space-card" data-id="${escHtml(s.id)}"${color ? ` style="--space:${color}"` : ''}>
-      <span class="space-mark">${mark}</span>
+      ${s.logo ? `<span class="space-mark">${mark}</span>` : mark}
       <span><div class="space-name">${escHtml(s.name || 'Subject')}</div>${sub ? `<div class="space-sub">${escHtml(sub)}</div>` : ''}</span>
       ${s.id === me.teacher_id ? '<span class="space-here">Last opened</span>' : ''}
       <span class="space-go">Open →</span>

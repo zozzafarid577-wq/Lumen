@@ -1,8 +1,9 @@
 // Stand-ins for Vercel's req/res, just enough for the api/ handlers.
 
-export function makeReq({ method = 'POST', body = {}, token = 'test-token', headers = {} } = {}) {
+export function makeReq({ method = 'POST', body = {}, token = 'test-token', headers = {}, query } = {}) {
   return {
     method,
+    ...(query ? { query } : {}),
     body,
     headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...headers },
   };

@@ -104,9 +104,10 @@ describe('what the link shows before anything is typed', () => {
     const res = await call({ token: TOKEN });
     // No ids, no counts, no student list. Whoever holds the link is a
     // stranger until they register.
-    // The teacher's name and brand are what the page is dressed in.
+    // The teacher's name and brand are what the page is dressed in; the
+    // slug is the public name in their /login and /join addresses.
     expect(Object.keys(res.body).sort()).toEqual(['brand', 'course_title', 'group', 'space_name', 'teacher_name']);
-    expect(Object.keys(res.body.brand).sort()).toEqual(['cover_url', 'favicon_url', 'logo_url', 'primary', 'share_image_url', 'theme']);
+    expect(Object.keys(res.body.brand).sort()).toEqual(['avatar', 'cover_url', 'favicon_url', 'logo_url', 'primary', 'share_image_url', 'slug', 'theme']);
     expect(JSON.stringify(res.body)).not.toContain(TEACHER_ID);
   });
 
@@ -600,5 +601,56 @@ describe('a link read by name', () => {
     configureSupabaseMock({ results: { ...withInvite(), 'teachers.select': spaces, 'invite_links.select': links } });
     const res = await call({ token: 'nobody/ap-biology-april' });
     expect(res.statusCode).toBeGreaterThanOrEqual(400);
+  });
+});
+
+// ── /login/<teacher>: the sign-in page in a teacher's own look ────
+describe('a teacher\'s own sign-in page', () => {
+  const page = async (space, teachers) => {
+    resetSupabaseMock();
+    configureSupabaseMock({ results: { 'teachers.select': teachers } });
+    const res = makeRes();
+    await handler(makeReq({ method: 'GET', query: { space } }), res);
+    return res;
+  };
+  const embedded = (html) => JSON.parse(html.match(/window\.LUMEN_SPACE=(.*)<\/script>/)[1]);
+  const SPACE = { slug: 'miss-noura', display_name: 'Miss Noura', group_id: null, logo_url: null,
+    branding: { theme: 'ocean', cover_url: 'https://pics.test/c.png', welcome_text: 'not for this page' } };
+
+  it('writes the name, colour and picture into the page', async () => {
+    const res = await page('Miss-Noura', { data: SPACE, error: null });
+    expect(res.statusCode).toBe(200);
+    const html = String(res.body);
+    expect(html).toContain('<title>Sign in | Miss Noura</title>');
+    expect(embedded(html)).toEqual({
+      slug: 'miss-noura', avatar: expect.any(String), name: 'Miss Noura', subject: null, theme: 'ocean', primary: null, own_name: false,
+      logo_url: null, favicon_url: null, cover_url: 'https://pics.test/c.png', share_image_url: null,
+    });
+  });
+
+  it('puts the teacher above the subject, in the teacher\'s look when the subject has none', async () => {
+    const res = await page('biology', [
+      { data: { ...SPACE, slug: 'biology', display_name: 'Biology', group_id: 'main-1', branding: {} }, error: null },
+      { data: SPACE, error: null },
+    ]);
+    expect(embedded(String(res.body))).toMatchObject({ slug: 'biology', name: 'Miss Noura', subject: 'Biology', theme: 'ocean' });
+  });
+
+  it('does not let a name break out of the page', async () => {
+    const name = '</script><script>alert(1)</script> $& "x"';
+    const html = String((await page('miss-noura', { data: { ...SPACE, display_name: name }, error: null })).body);
+    expect(html).not.toContain('<script>alert(1)');
+    expect(embedded(html).name).toBe(name);
+  });
+
+  it('is the plain Lumen page for a name nobody has', async () => {
+    const html = String((await page('nobody-here', { data: null, error: null })).body);
+    expect(html).toContain('<title>Sign in | Lumen</title>');
+    expect(html).not.toContain('window.LUMEN_SPACE={');
+  });
+
+  it('does not look up something that is not a space name', async () => {
+    await page('../admin', { data: SPACE, error: null });
+    expect(getSupabaseCalls('teachers.select')).toHaveLength(0);
   });
 });

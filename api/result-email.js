@@ -1,6 +1,7 @@
 import { admin } from './_lib/supabase.js';
 import { handler, HttpError, authenticate, requireRoles } from './_lib/auth.js';
 import { sendEmail } from './_lib/email.js';
+import { lookOf, spaceLook, LOOK_COLS } from './_lib/space-look.js';
 import { emailFrame, reportBits } from './_lib/email-frame.js';
 import { telegramSend, resultText, ownLink } from './_lib/telegram.js';
 
@@ -47,7 +48,7 @@ export default handler(async (req, res) => {
   const [{ data: student }, { data: test }, { data: teacher }] = await Promise.all([
     admin.from('profiles').select('full_name, parent_email').eq('id', profile.id).single(),
     admin.from('practice_tests').select('title, passing_score_pct').eq('id', testId).single(),
-    admin.from('teachers').select('display_name').eq('id', profile.teacher_id).maybeSingle(),
+    admin.from('teachers').select(LOOK_COLS).eq('id', profile.teacher_id).maybeSingle(),
   ]);
 
   // The mark as marks — 18/20 — which is how Lumen shows every score.
@@ -59,15 +60,16 @@ export default handler(async (req, res) => {
   // Cloudflare: api/_lib/telegram.js). The key makes it go once only.
   const telegram = await telegramSend([{ student_id: profile.id, key: `tg-result:${attempt.id}`, html: resultText({
     student: student.full_name, test: test?.title || 'a test', shown,
-    passed: attempt.passed, passMark: test?.passing_score_pct, space: teacher?.display_name || 'Lumen',
+    passed: attempt.passed, passMark: test?.passing_score_pct, space: teacher?.display_name || '',
   }) }]);
   const tgOut = () => (telegram ? { telegram } : {});
 
   const to = (student?.parent_email || '').trim();
   if (!to) return res.status(200).json({ sent: false, ...tgOut(), why: 'no-parent-email' });
   const telegramLink = await ownLink((req.headers?.authorization || '').replace(/^Bearer\s+/i, ''));
+  const look = await lookOf(admin, teacher) || spaceLook({});
   const mail = await sendEmail({
-    to,
+    to, fromName: look.name,
     subject: `${student.full_name} — ${test?.title || 'test'} — ${shown}`,
     html: resultEmail({
       student: student.full_name,
@@ -77,7 +79,7 @@ export default handler(async (req, res) => {
       maxScore: attempt.max_score,
       passed: attempt.passed,
       passMark: test?.passing_score_pct,
-      space: teacher?.display_name || 'Lumen',
+      look,
       when: attempt.completed_at,
       telegramLink,
     }),
@@ -98,12 +100,12 @@ export default handler(async (req, res) => {
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function resultEmail({ student, test, shown, score, maxScore, passed, passMark, space, when, telegramLink = null }) {
+export function resultEmail({ student, test, shown, score, maxScore, passed, passMark, look, when, telegramLink = null }) {
   const colour = passed ? '#147A57' : '#C62F45';
   const date = when ? new Date(when).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   const { INK_2, MUTED, SOFT, LINE, HEAD_FONT } = reportBits;
   return emailFrame({
-    eyebrow: space,
+    space: look,
     heading: `${student}'s result`,
     body: `
           <p style="margin:0 0 20px;color:${MUTED};font-size:14px;line-height:1.5">${esc(test)}${date ? ` · ${esc(date)}` : ''}</p>
