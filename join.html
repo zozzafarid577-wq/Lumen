@@ -381,7 +381,7 @@ function showTeacher(inv) {
   const avatar = avatarKey({ avatar: b.avatar, subject: inv.space_name, name });
   const badge = (size) => logo
     ? `<img src="${escHtml(logo)}" alt="" style="height:${size}px;width:auto;max-width:120px;object-fit:contain;border-radius:12px">`
-    : avatarSvg(avatar, { size });
+    : avatarHtml(avatar, { size });
   const side = el('side-brand');
   side.removeAttribute('href'); side.removeAttribute('aria-label');
   side.innerHTML = `<span style="display:flex;align-items:center;gap:12px;justify-content:center;color:inherit">${badge(44)}<span style="font-family:Bricolage Grotesque,Manrope,sans-serif;font-weight:600;font-size:1.25rem;line-height:1.2">${escHtml(name)}</span></span>`;

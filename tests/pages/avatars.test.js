@@ -2,14 +2,15 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { avatarKey, AVATARS, THEME_COLOR } from '../../api/_lib/space-look.js';
+import { avatarPng } from '../../api/_lib/avatar-png.js';
 
 // The pages (js/ui.js) and the emails (api/_lib/space-look.js) each pick a
 // teacher's picture and colour. They have to pick the same one.
 const ui = fs.readFileSync('js/ui.js', 'utf8');
 const cut = (from, to) => ui.slice(ui.indexOf(from), ui.indexOf(to, ui.indexOf(from)));
-const page = vm.runInNewContext(`${cut('const AVATAR_ART', 'function avatarSvg')}
+const page = vm.runInNewContext(`${cut('const AVATARS = ', '// A doodle in pencil')}
 ${cut('const BRAND_THEMES', '];')}];
-({ avatarKey, keys: Object.keys(AVATAR_ART), themes: BRAND_THEMES.map(t => [t.key, t.color]) })`);
+({ avatarKey, keys: AVATARS, themes: BRAND_THEMES.map(t => [t.key, t.color]) })`);
 
 describe('a teacher\'s picture', () => {
   it('is the same on the pages and in the emails', () => {
@@ -21,8 +22,14 @@ describe('a teacher\'s picture', () => {
     }
   });
 
-  it('has a file for every email', () => {
-    for (const k of AVATARS) expect(fs.existsSync(`assets/email/avatars/${k}.png`), k).toBe(true);
+  it('is drawn for every name, on the pages and as a PNG in any colour', () => {
+    for (const k of AVATARS) {
+      for (const part of ['patch', 'line']) expect(fs.existsSync(`assets/avatars/${k}-${part}.webp`), k).toBe(true);
+      const png = avatarPng(`${k}-138a63.png`);
+      expect(png.subarray(1, 4).toString()).toBe('PNG');
+      expect(png.equals(avatarPng(`${k}-C93F72.png`))).toBe(false);
+    }
+    for (const bad of ['leaf', 'leaf-12.png', 'constructor-138a63.png', '../leaf-138a63.png', 'dragon-138a63.png', null]) expect(avatarPng(bad)).toBe(null);
   });
 
   it('leaves Lumen off the pages a student sees', () => {

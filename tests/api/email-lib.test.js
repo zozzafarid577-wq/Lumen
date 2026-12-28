@@ -148,7 +148,7 @@ describe('templates', () => {
       signInEmailChanged({ name: 'Ali', oldEmail: 'a@b.c', newEmail: 'd@e.f', spaceName: 'Biology', loginUrl: 'https://school.test/login', look }),
     ]) {
       expect(mail.fromName).toBe('Dr. Sara');
-      expect(mail.html).toContain('email/avatars/leaf.png');
+      expect(mail.html).toContain('/avatar/leaf-138a63.png');
       expect(mail.html).toContain('Dr. Sara');
       // Pictures are served from Lumen's address; no words say Lumen.
       expect((mail.subject + mail.html).replace(/https:\/\/lumenlearn\.site/g, '')).not.toMatch(/lumen/i);

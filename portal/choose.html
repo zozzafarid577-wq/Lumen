@@ -79,10 +79,10 @@
     const color = /^#[0-9a-f]{3,8}$/i.test(s.color || '') ? s.color : '';
     const mark = s.logo
       ? `<img src="${escHtml(s.logo)}" alt="">`
-      : avatarSvg(avatarKey({ avatar: s.avatar, subject: s.subject, name: s.name }), { size: 54, color: color || '#7C5CD6' });
+      : avatarHtml(avatarKey({ avatar: s.avatar, subject: s.subject, name: s.name }), { size: 66, color: color || '#7C5CD6' });
     const sub = s.subject && !String(s.name || '').toLowerCase().includes(String(s.subject).toLowerCase()) ? s.subject : '';
     return `<button type="button" class="space-card" data-id="${escHtml(s.id)}"${color ? ` style="--space:${color}"` : ''}>
-      <span class="space-mark">${mark}</span>
+      ${s.logo ? `<span class="space-mark">${mark}</span>` : mark}
       <span><div class="space-name">${escHtml(s.name || 'Subject')}</div>${sub ? `<div class="space-sub">${escHtml(sub)}</div>` : ''}</span>
       ${s.id === me.teacher_id ? '<span class="space-here">Last opened</span>' : ''}
       <span class="space-go">Open →</span>

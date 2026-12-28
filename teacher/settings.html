@@ -833,15 +833,15 @@ function drawThemes() {
     + (look.theme === 'custom' ? `<button type="button" class="swatch on"><i style="background:${escHtml(look.primary)}"></i>Your colour</button>` : '');
 }
 
-// One of the ready pictures (js/ui.js AVATAR_ART). Until one is chosen the
+// One of the ready pictures (js/ui.js AVATARS). Until one is chosen the
 // space wears the one that fits its subject or name.
 function myAvatar() {
   return avatarKey({ avatar: look.avatar, subject: me.teacher.subject, name: me.teacher.display_name });
 }
 function drawAvatars() {
   const on = myAvatar();
-  document.getElementById('lk-avatars').innerHTML = Object.keys(AVATAR_ART).map(k =>
-    `<button type="button" class="av-pick" aria-label="${k}" aria-pressed="${k === on}" onclick="pickAvatar('${k}')">${avatarSvg(k, { size: 40, color: brandColor(look) })}</button>`).join('');
+  document.getElementById('lk-avatars').innerHTML = AVATARS.map(k =>
+    `<button type="button" class="av-pick" aria-label="${k}" aria-pressed="${k === on}" onclick="pickAvatar('${k}')">${avatarHtml(k, { size: 50, color: brandColor(look) })}</button>`).join('');
 }
 function pickAvatar(key) { look.avatar = key; drawPreview(); }
 
@@ -865,7 +865,7 @@ function drawPreview() {
   const logo = look.logo_url;
   // What students see: always the teacher's, never Lumen's.
   const brand = logo ? `<img src="${escHtml(logo)}" alt="" style="max-width:96px;max-height:28px;object-fit:contain">`
-    : `<div style="display:flex;align-items:center;gap:7px;font-weight:600;font-size:.82rem;line-height:1.15">${avatarSvg(myAvatar(), { size: 26 })}<span>${escHtml(name)}</span></div>`;
+    : `<div style="display:flex;align-items:center;gap:7px;font-weight:600;font-size:.82rem;line-height:1.15">${avatarHtml(myAvatar(), { size: 32 })}<span>${escHtml(name)}</span></div>`;
   const fill = (t) => escHtml(t).replace(/\{name\}/gi, 'Ahmed').replace(/\{course\}/gi, 'Senior 2');
   const title = document.getElementById('lk-title').value.trim();
   const text = document.getElementById('lk-text').value.trim();

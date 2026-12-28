@@ -834,24 +834,8 @@ function paintBrandColors(hex) {
 // follows the subject; a space without one gets a picture picked from its
 // name, so it is always the same. Settings can choose another. The rule is
 // also in api/_lib/space-look.js, for the emails.
-const AVATAR_ART = {
-  atom: '<circle cx="12" cy="12" r="1.5" fill="currentColor"/><ellipse cx="12" cy="12" rx="9.2" ry="3.7"/><ellipse cx="12" cy="12" rx="9.2" ry="3.7" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9.2" ry="3.7" transform="rotate(120 12 12)"/>',
-  flask: '<path d="M9 3h6M10.3 3v6.2L4.9 18.4A1.7 1.7 0 0 0 6.4 21h11.2a1.7 1.7 0 0 0 1.5-2.6L13.7 9.2V3M7.6 14.8h8.8"/>',
-  leaf: '<path d="M20 4C10 4 5 8.5 5 14.4c0 1.7.5 3.1 1.2 4.1C14 19 20 14 20 4zM4 21c2-5 5.2-8.4 9.7-11"/>',
-  bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.7c.7.6 1 1.3 1 2.3h5.6c0-1 .3-1.7 1-2.3A6 6 0 0 0 12 3z"/>',
-  shapes: '<path d="M3.5 20.5V5L19 20.5zM7.5 16.5v-3.2l3.2 3.2z"/><circle cx="17" cy="7" r="3.5"/>',
-  code: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/>',
-  globe: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
-  column: '<path d="M4 9l8-5 8 5zM6.5 9v8M12 9v8M17.5 9v8M5 17h14M4 20.5h16"/>',
-  book: '<path d="M12 6.5C10 5 7 4.5 3.5 4.8v13.5C7 18 10 18.5 12 20c2-1.5 5-2 8.5-1.7V4.8C17 4.5 14 5 12 6.5zM12 6.5V20"/>',
-  pen: '<path d="M4 20l1-4.5L16.5 4a2 2 0 0 1 2.9 0l.6.6a2 2 0 0 1 0 2.9L8.5 19zM14 6.5l3.5 3.5"/>',
-  star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/>',
-  planet: '<circle cx="12" cy="12" r="5.3"/><ellipse cx="12" cy="12" rx="10.3" ry="3" transform="rotate(-22 12 12)"/>',
-  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3L7 7M17 17l1.7 1.7M18.7 5.3L17 7M7 17l-1.7 1.7"/>',
-  mountain: '<path d="M2.5 19.5L9 6.5l4 7.5 2.5-4 6 9.5zM7 10.5l2 1.7 2-1.7"/>',
-  kite: '<path d="M12 2.5l6 7-6 8-6-8zM12 2.5v15M6 9.5h12M12 17.5c0 2.5 3 1.5 3 4"/>',
-  compass: '<circle cx="12" cy="12" r="9"/><path d="M15.7 8.3l-2.2 5.2-5.2 2.2 2.2-5.2z"/>',
-};
+const AVATARS = ['atom', 'flask', 'leaf', 'bulb', 'shapes', 'code', 'globe', 'column', 'book', 'pen',
+  'star', 'planet', 'sun', 'mountain', 'kite', 'compass'];
 const AVATAR_WORDS = [
   ['atom', /physic|فيزي/i], ['flask', /chem|كيمي/i], ['leaf', /biolog|أحياء|احياء/i],
   ['bulb', /psych|نفس/i], ['shapes', /math|calculus|algebra|geometr|statist|رياض/i],
@@ -860,7 +844,7 @@ const AVATAR_WORDS = [
 ];
 const AVATAR_ANY = ['star', 'planet', 'sun', 'mountain', 'kite', 'compass'];
 function avatarKey({ avatar, subject, name } = {}) {
-  if (Object.keys(AVATAR_ART).includes(avatar)) return avatar;
+  if (AVATARS.includes(avatar)) return avatar;
   const text = `${subject || ''} ${name || ''}`;
   const hit = AVATAR_WORDS.find(([, re]) => re.test(text));
   if (hit) return hit[0];
@@ -868,11 +852,17 @@ function avatarKey({ avatar, subject, name } = {}) {
   for (const c of String(name || '')) h = (h * 31 + c.codePointAt(0)) % 100003;
   return AVATAR_ANY[h % AVATAR_ANY.length];
 }
-function avatarSvg(key, { size = 48, color = 'var(--primary)' } = {}) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="${size}" height="${size}" style="display:block;flex:none;color:#fff" aria-hidden="true"><rect width="48" height="48" rx="14" fill="${color}"/><g transform="translate(9 9) scale(1.25)" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${AVATAR_ART[key] || AVATAR_ART.star}</g></svg>`;
+// A doodle in pencil on a patch of crayon: two pictures used as stencils
+// (assets/avatars), so one drawing takes any teacher's colour.
+function avatarHtml(key, { size = 48, color = 'var(--primary)' } = {}) {
+  const layer = (part, shade) => {
+    const m = `url(/assets/avatars/${AVATARS.includes(key) ? key : 'star'}-${part}.webp) center/100% 100% no-repeat`;
+    return `<span style="position:absolute;inset:0;background:linear-gradient(${shade},${shade}),${color};-webkit-mask:${m};mask:${m}"></span>`;
+  };
+  return `<span aria-hidden="true" style="position:relative;display:block;flex:none;width:${size}px;height:${size}px">${layer('patch', 'rgba(255,255,255,.5)')}${layer('line', 'rgba(27,18,64,.45)')}</span>`;
 }
 // The tab icon, for a space that has not uploaded one.
-function avatarIcon(key, color) { return 'data:image/svg+xml,' + encodeURIComponent(avatarSvg(key, { color }).replace('color:#fff', 'color:white')); }
+function avatarIcon(key, color) { return `/avatar/${key}-${String(color).replace('#', '')}.png`; }
 
 // The brand mark in the sidebar: the space's logo, or its name in the
 // sidebar's own type, instead of Lumen's.
@@ -892,19 +882,19 @@ function paintBrandMark(teacher) {
     full.innerHTML = logo
       ? `<img src="${escHtml(logo)}" alt="${escHtml(name)}" style="max-height:34px;max-width:170px;object-fit:contain;display:block">`
         + (b.tagline_under_logo === false ? '' : `<span class="brand-sub">${escHtml(teacher.tagline || name)}</span>`)
-      : `<span style="display:flex;align-items:center;gap:10px">${avatarSvg(key, { size: 34 })}<span style="font-family:Bricolage Grotesque,Manrope,sans-serif;font-weight:600;font-size:1rem;color:var(--text);line-height:1.2">${escHtml(name)}</span></span>`
+      : `<span style="display:flex;align-items:center;gap:10px">${avatarHtml(key, { size: 40 })}<span style="font-family:Bricolage Grotesque,Manrope,sans-serif;font-weight:600;font-size:1rem;color:var(--text);line-height:1.2">${escHtml(name)}</span></span>`
         + (teacher.tagline ? `<span class="brand-sub">${escHtml(teacher.tagline)}</span>` : '');
   }
   if (mark) {
     mark.innerHTML = logo
       ? `<img src="${escHtml(logo)}" alt="" style="width:30px;height:30px;object-fit:contain;border-radius:8px">`
-      : avatarSvg(key, { size: 34 });
+      : avatarHtml(key, { size: 40 });
   }
   // The test page has no menu, only this corner.
   const exam = document.querySelector('.exam-brand');
   if (exam) {
     exam.setAttribute('aria-label', name);
-    exam.innerHTML = teacherMark({ name, logo, avatar: key, size: 32 });
+    exam.innerHTML = teacherMark({ name, logo, avatar: key, size: 38 });
   }
 }
 
@@ -936,10 +926,10 @@ function applyBrand(teacher) {
 // /login/<teacher> comes with whose page it is (window.LUMEN_SPACE, put
 // there by api/join.js). The password pages have no teacher in their
 // address, so they use what this device saw last.
-function teacherMark({ name, subject, logo, avatar, size = 48 }) {
+function teacherMark({ name, subject, logo, avatar, size = 66 }) {
   const mark = logo
     ? `<img src="${escHtml(logo)}" alt="" style="height:${size}px;width:auto;max-width:130px;object-fit:contain;border-radius:12px;flex:none">`
-    : avatarSvg(avatarKey({ avatar, subject, name }), { size });
+    : avatarHtml(avatarKey({ avatar, subject, name }), { size });
   return `<span style="display:flex;align-items:center;justify-content:center;gap:12px">${mark}<span style="text-align:left;min-width:0"><span style="display:block;font-family:Bricolage Grotesque,Manrope,sans-serif;font-weight:600;font-size:${size > 40 ? 1.15 : 1}rem;color:var(--ink, var(--text));line-height:1.2">${escHtml(name)}</span>${subject ? `<span style="display:block;font-size:.85rem;color:var(--muted)">${escHtml(subject)}</span>` : ''}</span></span>`;
 }
 

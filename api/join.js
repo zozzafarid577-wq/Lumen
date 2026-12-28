@@ -4,6 +4,7 @@ import { cleanEmail, cleanName, cleanText, phoneKey, findUserByEmail } from './_
 import { createStudentAccount } from './_lib/students.js';
 import { runSetPassword } from './_lib/set-password.js';
 import { runSession } from './_lib/session.js';
+import { avatarPng } from './_lib/avatar-png.js';
 import { spaceLook } from './_lib/space-look.js';
 import { verifyGoogleToken } from './_lib/google.js';
 
@@ -32,6 +33,14 @@ import { verifyGoogleToken } from './_lib/google.js';
 // once" enforceable rather than merely checked, and it is the record of
 // who came in through which link. It is simply born approved now.
 
+function serveAvatar(req, res) {
+  const png = avatarPng(req.query.avatar);
+  if (!png) throw new HttpError(404, 'There is no such picture.');
+  res.setHeader('Content-Type', 'image/png');
+  res.setHeader('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable');
+  return res.status(200).send(png);
+}
+
 export default handler(async (req, res) => {
   // GET is the page itself: /join/... is rewritten here (vercel.json) so
   // the HTML a messaging app fetches for its link preview carries the
@@ -40,6 +49,8 @@ export default handler(async (req, res) => {
   // token from the address, which the rewrite leaves alone.
   // /login/<teacher> comes the same way: the sign-in page, already in
   // that teacher's name and colours.
+  // So does /avatar/<picture>-<colour>.png, for emails and tab icons.
+  if (req.method === 'GET' && req.query?.avatar) return serveAvatar(req, res);
   if (req.method === 'GET') return req.query?.space ? serveSignIn(req, res) : servePage(req, res);
 
   const body = req.body || {};

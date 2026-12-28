@@ -31,15 +31,15 @@ export const buttonHtml = (url, label) => `<a href="${esc(url)}" style="display:
 //
 // With `space` (space-look.js) it is a teacher's email to a student or a
 // parent: their picture and name at the top, and no Lumen anywhere.
-const AVATAR_IMG = (key) => `https://lumenlearn.site/assets/email/avatars/${key}.png`;
+const AVATAR_IMG = (space) => `https://lumenlearn.site/avatar/${space.avatar}-${space.color.slice(1).toLowerCase()}.png`;
 const tint = (hex, k) => '#' + [1, 3, 5].map(i => Math.round(255 - (255 - parseInt(hex.slice(i, i + 2), 16)) * k).toString(16).padStart(2, '0')).join('');
 function spaceHeader(space) {
   const pic = space.logo
     ? `<img src="${esc(space.logo)}" height="48" alt="" style="display:block;border:0;height:48px;width:auto;max-width:150px;border-radius:12px">`
-    : `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="${space.color}" style="background-color:${space.color};border-radius:14px;width:48px;height:48px;line-height:0"><img src="${AVATAR_IMG(space.avatar)}" width="48" height="48" alt="" style="display:block;border:0;width:48px;height:48px"></td></tr></table>`;
-  return `<tr><td bgcolor="${tint(space.color, 0.14)}" style="background-color:${tint(space.color, 0.14)};padding:20px 30px">
+    : `<img src="${AVATAR_IMG(space)}" width="60" height="60" alt="" style="display:block;border:0;width:60px;height:60px">`;
+  return `<tr><td bgcolor="${tint(space.color, 0.1)}" style="background-color:${tint(space.color, 0.1)};padding:16px 26px">
           <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-            <td style="padding-right:14px">${pic}</td>
+            <td style="padding-right:12px">${pic}</td>
             <td style="font-family:${HEAD_FONT};font-size:19px;line-height:1.25;font-weight:600;color:${INK}">${esc(space.name)}${space.subject ? `<div style="font-family:${FONT};font-size:13px;font-weight:400;color:${INK_2}">${esc(space.subject)}</div>` : ''}</td>
           </tr></table>
         </td></tr>`;
