@@ -107,7 +107,7 @@ describe('what the link shows before anything is typed', () => {
     // The teacher's name and brand are what the page is dressed in; the
     // slug is the public name in their /login and /join addresses.
     expect(Object.keys(res.body).sort()).toEqual(['brand', 'course_title', 'group', 'space_name', 'teacher_name']);
-    expect(Object.keys(res.body.brand).sort()).toEqual(['cover_url', 'favicon_url', 'logo_url', 'primary', 'share_image_url', 'slug', 'theme']);
+    expect(Object.keys(res.body.brand).sort()).toEqual(['avatar', 'cover_url', 'favicon_url', 'logo_url', 'primary', 'share_image_url', 'slug', 'theme']);
     expect(JSON.stringify(res.body)).not.toContain(TEACHER_ID);
   });
 
@@ -623,7 +623,7 @@ describe('a teacher\'s own sign-in page', () => {
     const html = String(res.body);
     expect(html).toContain('<title>Sign in | Miss Noura</title>');
     expect(embedded(html)).toEqual({
-      slug: 'miss-noura', name: 'Miss Noura', subject: null, theme: 'ocean', primary: null, own_name: false,
+      slug: 'miss-noura', avatar: expect.any(String), name: 'Miss Noura', subject: null, theme: 'ocean', primary: null, own_name: false,
       logo_url: null, favicon_url: null, cover_url: 'https://pics.test/c.png', share_image_url: null,
     });
   });

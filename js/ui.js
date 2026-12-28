@@ -331,9 +331,9 @@ function markActiveNav() {
 // Better than a skeleton that never resolves: say what happened, and
 // leave the session alone so a reload puts them straight back.
 const SERVICE_DOWN_MESSAGE =
-  'Lumen is temporarily unavailable while we carry out maintenance. Nothing has been lost — your work and your students’ results are safe. Please try again in a little while.';
+  'This page is temporarily unavailable while we carry out maintenance. Nothing has been lost — your work and your students’ results are safe. Please try again in a little while.';
 const CONNECTION_FAILED_MESSAGE =
-  'We could not reach Lumen. Please check your internet connection and try again. Your work is safe.';
+  'We could not connect. Please check your internet connection and try again. Your work is safe.';
 
 // ── Sections, and the colour a teacher gave them ──────────────────
 // A section is a label — Vocabulary, Grammar, Listening — and on a unit
@@ -637,11 +637,11 @@ function openInstallGuide() {
   const arrow = d.iphoneSafari && !d.inApp;
   veil.className = 'install-veil' + (arrow ? ' with-arrow' : '');
   veil.innerHTML = `
-    <div class="install-sheet" role="dialog" aria-modal="true" aria-label="Install Lumen">
+    <div class="install-sheet" role="dialog" aria-modal="true" aria-label="Install the app">
       <div style="text-align:center"><img src="/assets/app/icon-192.png" alt="" width="64" height="64" style="border-radius:15px"></div>
-      <h3>${d.android && !d.inApp && apkUrl() ? 'Installing the Lumen app' : 'Put Lumen on your home screen'}</h3>
+      <h3>${d.android && !d.inApp && apkUrl() ? 'Installing the app' : 'Put this on your home screen'}</h3>
       <p class="lead">${d.inApp
-        ? 'This app’s browser can’t install Lumen, and it forgets your sign-in.'
+        ? 'This app’s browser can’t install it, and it forgets your sign-in.'
         : 'It opens like an app, and you stay signed in.'}</p>
       ${steps}
       <button type="button" class="install-close">${d.android && !d.inApp && apkUrl() ? 'Done' : 'Not now'}</button>
@@ -829,26 +829,82 @@ function paintBrandColors(hex) {
   if (meta) meta.setAttribute('content', brandPalette(hex)['--primary']);
 }
 
+// ── A picture for every teacher ───────────────────────────────────
+// A space with no logo of its own wears one of these, in its colour. It
+// follows the subject; a space without one gets a picture picked from its
+// name, so it is always the same. Settings can choose another. The rule is
+// also in api/_lib/space-look.js, for the emails.
+const AVATAR_ART = {
+  atom: '<circle cx="12" cy="12" r="1.5" fill="currentColor"/><ellipse cx="12" cy="12" rx="9.2" ry="3.7"/><ellipse cx="12" cy="12" rx="9.2" ry="3.7" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9.2" ry="3.7" transform="rotate(120 12 12)"/>',
+  flask: '<path d="M9 3h6M10.3 3v6.2L4.9 18.4A1.7 1.7 0 0 0 6.4 21h11.2a1.7 1.7 0 0 0 1.5-2.6L13.7 9.2V3M7.6 14.8h8.8"/>',
+  leaf: '<path d="M20 4C10 4 5 8.5 5 14.4c0 1.7.5 3.1 1.2 4.1C14 19 20 14 20 4zM4 21c2-5 5.2-8.4 9.7-11"/>',
+  bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.7c.7.6 1 1.3 1 2.3h5.6c0-1 .3-1.7 1-2.3A6 6 0 0 0 12 3z"/>',
+  shapes: '<path d="M3.5 20.5V5L19 20.5zM7.5 16.5v-3.2l3.2 3.2z"/><circle cx="17" cy="7" r="3.5"/>',
+  code: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
+  column: '<path d="M4 9l8-5 8 5zM6.5 9v8M12 9v8M17.5 9v8M5 17h14M4 20.5h16"/>',
+  book: '<path d="M12 6.5C10 5 7 4.5 3.5 4.8v13.5C7 18 10 18.5 12 20c2-1.5 5-2 8.5-1.7V4.8C17 4.5 14 5 12 6.5zM12 6.5V20"/>',
+  pen: '<path d="M4 20l1-4.5L16.5 4a2 2 0 0 1 2.9 0l.6.6a2 2 0 0 1 0 2.9L8.5 19zM14 6.5l3.5 3.5"/>',
+  star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/>',
+  planet: '<circle cx="12" cy="12" r="5.3"/><ellipse cx="12" cy="12" rx="10.3" ry="3" transform="rotate(-22 12 12)"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3L7 7M17 17l1.7 1.7M18.7 5.3L17 7M7 17l-1.7 1.7"/>',
+  mountain: '<path d="M2.5 19.5L9 6.5l4 7.5 2.5-4 6 9.5zM7 10.5l2 1.7 2-1.7"/>',
+  kite: '<path d="M12 2.5l6 7-6 8-6-8zM12 2.5v15M6 9.5h12M12 17.5c0 2.5 3 1.5 3 4"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="M15.7 8.3l-2.2 5.2-5.2 2.2 2.2-5.2z"/>',
+};
+const AVATAR_WORDS = [
+  ['atom', /physic|فيزي/i], ['flask', /chem|كيمي/i], ['leaf', /biolog|أحياء|احياء/i],
+  ['bulb', /psych|نفس/i], ['shapes', /math|calculus|algebra|geometr|statist|رياض/i],
+  ['code', /comput|program|coding|برمج|حاسب/i], ['globe', /geograph|social|جغراف/i], ['column', /histor|تاريخ/i],
+  ['book', /english|literat|reading|french|german|spanish|انجليز|إنجليز/i], ['pen', /arabic|writing|عربي/i],
+];
+const AVATAR_ANY = ['star', 'planet', 'sun', 'mountain', 'kite', 'compass'];
+function avatarKey({ avatar, subject, name } = {}) {
+  if (Object.keys(AVATAR_ART).includes(avatar)) return avatar;
+  const text = `${subject || ''} ${name || ''}`;
+  const hit = AVATAR_WORDS.find(([, re]) => re.test(text));
+  if (hit) return hit[0];
+  let h = 7;
+  for (const c of String(name || '')) h = (h * 31 + c.codePointAt(0)) % 100003;
+  return AVATAR_ANY[h % AVATAR_ANY.length];
+}
+function avatarSvg(key, { size = 48, color = 'var(--primary)' } = {}) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="${size}" height="${size}" style="display:block;flex:none;color:#fff" aria-hidden="true"><rect width="48" height="48" rx="14" fill="${color}"/><g transform="translate(9 9) scale(1.25)" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${AVATAR_ART[key] || AVATAR_ART.star}</g></svg>`;
+}
+// The tab icon, for a space that has not uploaded one.
+function avatarIcon(key, color) { return 'data:image/svg+xml,' + encodeURIComponent(avatarSvg(key, { color }).replace('color:#fff', 'color:white')); }
+
 // The brand mark in the sidebar: the space's logo, or its name in the
 // sidebar's own type, instead of Lumen's.
+// A student always sees their teacher's; the teacher and their assistants
+// see it when "own name" is on in Settings.
+const inStudentPages = () => /^\/portal\//.test(location.pathname);
 function paintBrandMark(teacher) {
   const b = teacher?.branding || {};
-  if (!b.own_name) return;
+  if (!b.own_name && !inStudentPages()) return;
   const name = teacher.display_name || 'My space';
+  const logo = b.logo_url || teacher.logo_url;
+  const key = avatarKey({ avatar: b.avatar, subject: teacher.subject, name });
   const full = document.querySelector('.sidebar-brand .b-full');
   const mark = document.querySelector('.sidebar-brand .b-mark');
-  const logo = b.logo_url || teacher.logo_url;
+  document.querySelector('.sidebar-brand')?.setAttribute('aria-label', name);
   if (full) {
     full.innerHTML = logo
       ? `<img src="${escHtml(logo)}" alt="${escHtml(name)}" style="max-height:34px;max-width:170px;object-fit:contain;display:block">`
         + (b.tagline_under_logo === false ? '' : `<span class="brand-sub">${escHtml(teacher.tagline || name)}</span>`)
-      : `<span style="font-family:Manrope,sans-serif;font-weight:800;font-size:1.05rem;color:var(--text);line-height:1.15;letter-spacing:-.01em">${escHtml(name)}</span>`
+      : `<span style="display:flex;align-items:center;gap:10px">${avatarSvg(key, { size: 34 })}<span style="font-family:Bricolage Grotesque,Manrope,sans-serif;font-weight:600;font-size:1rem;color:var(--text);line-height:1.2">${escHtml(name)}</span></span>`
         + (teacher.tagline ? `<span class="brand-sub">${escHtml(teacher.tagline)}</span>` : '');
   }
   if (mark) {
     mark.innerHTML = logo
       ? `<img src="${escHtml(logo)}" alt="" style="width:30px;height:30px;object-fit:contain;border-radius:8px">`
-      : `<span style="display:inline-flex;width:32px;height:32px;border-radius:10px;background:var(--primary);color:#fff;align-items:center;justify-content:center;font-weight:800;font-family:Manrope,sans-serif">${escHtml(name.trim().charAt(0).toUpperCase())}</span>`;
+      : avatarSvg(key, { size: 34 });
+  }
+  // The test page has no menu, only this corner.
+  const exam = document.querySelector('.exam-brand');
+  if (exam) {
+    exam.setAttribute('aria-label', name);
+    exam.innerHTML = teacherMark({ name, logo, avatar: key, size: 32 });
   }
 }
 
@@ -858,13 +914,18 @@ function applyBrand(teacher) {
   paintBrandColors(brandColor(b));
   paintTemplate(brandTemplate(b));
   paintBrandMark(teacher);
+  const name = teacher.display_name || null;
+  const avatar = avatarKey({ avatar: b.avatar, subject: teacher.subject, name });
   if (b.favicon_url) setFavicon(b.favicon_url);
+  else if (inStudentPages()) setFavicon(avatarIcon(avatar, brandColor(b)));
+  // What an iPhone calls the page when it is added to the home screen.
+  if (inStudentPages() && name) document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', name);
   try {
     const before = JSON.parse(localStorage.getItem('lumen_brand') || 'null') || {};
     const slug = teacher.slug || null;
     localStorage.setItem('lumen_brand', JSON.stringify({
       slug, space: slug && before.slug === slug ? before.space || null : null,
-      color: brandColor(b), template: brandTemplate(b), own: !!b.own_name,
+      color: brandColor(b), template: brandTemplate(b), own: !!b.own_name, avatar,
       name: teacher.display_name || null, logo: b.logo_url || teacher.logo_url || null,
       cover: b.cover_url || null, favicon: b.favicon_url || null,
     }));
@@ -875,35 +936,35 @@ function applyBrand(teacher) {
 // /login/<teacher> comes with whose page it is (window.LUMEN_SPACE, put
 // there by api/join.js). The password pages have no teacher in their
 // address, so they use what this device saw last.
-function teacherMark({ name, subject, logo }) {
-  const initial = String(name || '').replace(/^(dr|mr|mrs|ms|miss)\.?\s+/i, '').trim().charAt(0).toUpperCase();
+function teacherMark({ name, subject, logo, avatar, size = 48 }) {
   const mark = logo
-    ? `<img src="${escHtml(logo)}" alt="" style="height:48px;width:auto;max-width:130px;object-fit:contain;border-radius:12px;flex:none">`
-    : `<span style="display:inline-flex;width:48px;height:48px;flex:none;border-radius:12px;background:var(--primary);color:#fff;align-items:center;justify-content:center;font-weight:800;font-size:22px;font-family:Manrope,sans-serif">${escHtml(initial)}</span>`;
-  return `<span style="display:flex;align-items:center;justify-content:center;gap:12px">${mark}<span style="text-align:left;min-width:0"><span style="display:block;font-family:Bricolage Grotesque,Manrope,sans-serif;font-weight:600;font-size:1.15rem;color:var(--ink);line-height:1.2">${escHtml(name)}</span>${subject ? `<span style="display:block;font-size:.85rem;color:var(--muted)">${escHtml(subject)}</span>` : ''}</span></span>`;
+    ? `<img src="${escHtml(logo)}" alt="" style="height:${size}px;width:auto;max-width:130px;object-fit:contain;border-radius:12px;flex:none">`
+    : avatarSvg(avatarKey({ avatar, subject, name }), { size });
+  return `<span style="display:flex;align-items:center;justify-content:center;gap:12px">${mark}<span style="text-align:left;min-width:0"><span style="display:block;font-family:Bricolage Grotesque,Manrope,sans-serif;font-weight:600;font-size:${size > 40 ? 1.15 : 1}rem;color:var(--ink, var(--text));line-height:1.2">${escHtml(name)}</span>${subject ? `<span style="display:block;font-size:.85rem;color:var(--muted)">${escHtml(subject)}</span>` : ''}</span></span>`;
 }
 
-function brandAuthPage() {
+// `look` is the server's answer on a page opened from an emailed link.
+function brandAuthPage(look = null) {
   let last = null;
   try { last = JSON.parse(localStorage.getItem('lumen_brand') || 'null'); } catch (_) {}
   const sp = window.LUMEN_SPACE || null;
   if (sp) {
     last = { slug: sp.slug, own: !!sp.own_name, color: brandColor(sp),
       template: last?.slug === sp.slug ? last?.template : undefined,
-      name: sp.name, logo: sp.logo_url, cover: sp.cover_url, favicon: sp.favicon_url,
-      space: { name: sp.name, subject: sp.subject, logo: sp.favicon_url || sp.logo_url } };
+      name: sp.name, avatar: sp.avatar, logo: sp.logo_url, cover: sp.cover_url, favicon: sp.favicon_url,
+      space: { name: sp.name, subject: sp.subject, avatar: sp.avatar, logo: sp.logo_url || sp.favicon_url } };
     try { localStorage.setItem('lumen_brand', JSON.stringify(last)); } catch (_) {}
   }
+  if (look) last = { color: look.color, name: look.name, space: look };
   if (!last) return;
   if (last.color) { try { paintBrandColors(last.color); } catch (_) {} }
-  if (last.favicon) setFavicon(last.favicon);
-  const who = last.space || (last.name ? { name: last.name, logo: last.favicon || last.logo } : null);
+  const who = last.space || (last.name ? { name: last.name, avatar: last.avatar, logo: last.logo || last.favicon } : null);
   const top = document.querySelector('.auth-card .card-logo');
+  if (last.favicon) setFavicon(last.favicon);
+  else if (who) setFavicon(avatarIcon(avatarKey(who), last.color || '#7C5CD6'));
   if (who && top) {
     top.removeAttribute('href'); top.removeAttribute('aria-label');
     top.innerHTML = teacherMark(who);
-    if (!last.own) document.querySelector('.auth-card').insertAdjacentHTML('beforeend',
-      '<div class="auth-by"><img src="/assets/lumen-logo.png" alt="Lumen"></div>');
     document.title = document.title.replace(/\| Lumen$/, () => `| ${who.name}`);
   }
   const side = document.querySelector('.auth-side');
@@ -1168,13 +1229,13 @@ function ensureLumenSketchCss() {
   document.head.appendChild(st);
 }
 
-// Once per browser session, the first portal page a person opens is
-// greeted by the sketch while it signs them in. Tap, click or any key
+// Once per browser session, the first page a teacher opens is
+// greeted by the sketch while it signs them in; students never see it. Tap, click or any key
 // skips it. Not for people who asked their device for less motion, and
 // not in a space that shows its own name instead of Lumen's.
 (function lumenSplash() {
   try {
-    if (!/^\/(portal|teacher)\//.test(location.pathname)) return;
+    if (!/^\/teacher\//.test(location.pathname)) return;
     if (sessionStorage.getItem('lumen_splash')) return;
     sessionStorage.setItem('lumen_splash', '1');
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;

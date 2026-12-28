@@ -345,8 +345,6 @@ html[style*="--primary"] .auth-side {
 .auth-card { width: 100%; min-width: 0; max-width: 420px; background: #fff; border-radius: 20px; padding: 36px 36px 30px; box-shadow: 0 0 0 1px rgba(42,35,68,.06), 0 30px 60px -28px rgba(42,35,68,.38); }
 .auth-card h1 { font-size: 1.55rem; font-weight: 600; margin-bottom: 8px; text-align: center; }
 .auth-card .lead { text-align: center; }
-.auth-by { margin-top: 16px; text-align: center; }
-.auth-by img { display: inline-block; height: 15px; width: auto; opacity: .55; }
 .auth-card .card-logo { display: block !important; margin-bottom: 20px !important; }
 .auth-card .card-logo .logo-auth-card { height: auto; width: 116px; margin: 0 auto; }
 .auth-card .btn { border-radius: 10px; box-shadow: none; font-weight: 600; }

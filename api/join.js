@@ -4,6 +4,7 @@ import { cleanEmail, cleanName, cleanText, phoneKey, findUserByEmail } from './_
 import { createStudentAccount } from './_lib/students.js';
 import { runSetPassword } from './_lib/set-password.js';
 import { runSession } from './_lib/session.js';
+import { spaceLook } from './_lib/space-look.js';
 import { verifyGoogleToken } from './_lib/google.js';
 
 // The one endpoint in api/ with no signed-in caller: a student opening
@@ -113,7 +114,7 @@ async function servePage(req, res) {
     b.favicon_url ? `<link rel="apple-touch-icon" href="${esc(b.favicon_url)}">` : '',
   ].filter(Boolean).join('\n');
 
-  let html = pageHtml.replace('<title>Register | Lumen</title>', `<title>${esc(title)}</title>`);
+  let html = pageHtml.replace('<title>Register</title>', `<title>${esc(title)}</title>`);
   if (b.favicon_url) html = html.replace(/<link rel="icon"[^>]*>\n?/, '').replace(/<link rel="apple-touch-icon"[^>]*>\n?/, '');
   html = html.replace('</head>', `${tags}\n</head>`);
   return res.status(200).send(html);
@@ -159,7 +160,7 @@ async function serveSignIn(req, res) {
 async function signInSpace(rawSlug) {
   const slug = rawSlug.trim().toLowerCase();
   if (!/^[a-z0-9-]{3,40}$/.test(slug)) return null;
-  const cols = 'slug, display_name, group_id, branding, logo_url';
+  const cols = 'slug, display_name, subject, group_id, branding, logo_url';
   const { data: space } = await admin.from('teachers').select(cols).eq('slug', slug).maybeSingle();
   if (!space) return null;
   // One subject of a teacher who has several: the teacher's name on top,
@@ -172,7 +173,7 @@ async function signInSpace(rawSlug) {
   const look = main && !Object.keys(space.branding || {}).length && !space.logo_url ? main : space;
   const b = look.branding || {};
   return {
-    slug: space.slug,
+    slug: space.slug, avatar: spaceLook(space, main).avatar,
     name: main?.display_name || space.display_name,
     subject: main ? space.display_name : null,
     theme: b.theme || null, primary: b.primary || null, own_name: !!b.own_name,
@@ -418,7 +419,7 @@ async function openInvite(rawToken) {
   // which class they are joining before they type anything — a link with
   // no context is a link nobody trusts.
   const [{ data: space }, { data: course }, group] = await Promise.all([
-    admin.from('teachers').select('slug, display_name, group_id, branding, logo_url, tagline').eq('id', invite.teacher_id).maybeSingle(),
+    admin.from('teachers').select('slug, display_name, subject, group_id, branding, logo_url, tagline').eq('id', invite.teacher_id).maybeSingle(),
     admin.from('courses').select('title').eq('id', invite.course_id).maybeSingle(),
     invite.group_id
       ? admin.from('groups').select('name, days, start_time').eq('id', invite.group_id).maybeSingle()
@@ -431,9 +432,11 @@ async function openInvite(rawToken) {
   // teacher's own name on their account.
   let teacherName = null;
   let brandOf = space;
+  let mainSpace = null;
   if (space?.group_id) {
-    const { data: main } = await admin.from('teachers').select('display_name, branding, logo_url, tagline').eq('id', space.group_id).maybeSingle();
+    const { data: main } = await admin.from('teachers').select('display_name, subject, branding, logo_url, tagline').eq('id', space.group_id).maybeSingle();
     teacherName = main?.display_name || null;
+    mainSpace = main || null;
     if (!Object.keys(space.branding || {}).length && !space.logo_url) brandOf = main || space;
   } else if (space) {
     const { data: person } = await admin.from('profiles').select('full_name').eq('teacher_id', invite.teacher_id).eq('role', 'teacher').limit(1).maybeSingle();
@@ -446,6 +449,7 @@ async function openInvite(rawToken) {
     teacher_name: teacherName,
     brand:        {
       slug:            space?.slug || null,
+      avatar:          spaceLook(space, mainSpace)?.avatar || null,
       theme:           b.theme || null,
       primary:         b.primary || null,
       logo_url:        b.logo_url || brandOf?.logo_url || null,

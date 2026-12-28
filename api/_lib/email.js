@@ -12,6 +12,7 @@
 //      send is reported back to the teacher rather than swallowed.
 
 import { esc, emailFrame, buttonHtml, reportBits } from './email-frame.js';
+import { spaceLook } from './space-look.js';
 
 const { BRAND, INK, INK_2, MUTED, LINE, SOFT, HEAD_FONT } = reportBits;
 export { reportBits };
@@ -28,10 +29,13 @@ const TIMEOUT_MS = 8000;
 
 function key() { return (process.env.BREVO_API_KEY || '').trim(); }
 
-function sender() {
+// Students and parents see their teacher's name on the mail, not Lumen's;
+// the address behind it stays the verified one.
+function sender(fromName) {
   const email = (process.env.BREVO_SENDER_EMAIL || '').trim();
   const name = (process.env.BREVO_SENDER_NAME || 'Lumen').trim();
-  return email ? { email, name } : null;
+  const theirs = String(fromName || '').replace(/[\r\n<>"]+/g, ' ').trim().slice(0, 70);
+  return email ? { email, name: theirs || name } : null;
 }
 
 // Where a reply goes, when the address mail is sent FROM is not one
@@ -55,7 +59,7 @@ export function emailStatus() {
   return { ready: true };
 }
 
-export async function sendEmail({ to, toName, subject, html, replyTo, attachments, pdf = true }) {
+export async function sendEmail({ to, toName, subject, html, replyTo, attachments, pdf = true, fromName }) {
   const status = emailStatus();
   if (!status.ready) return { sent: false, error: status.why };
   if (!to || !subject || !html) return { sent: false, error: 'Nothing to send.' };
@@ -71,7 +75,7 @@ export async function sendEmail({ to, toName, subject, html, replyTo, attachment
   }
 
   const payload = {
-    sender: sender(),
+    sender: sender(fromName),
     to: [{ email: to, name: toName || undefined }],
     replyTo: replyAddress(replyTo),
     subject,
@@ -318,7 +322,7 @@ export function explain(raw) {
 // of the small print and into a panel of its own. `bullets` are the
 // short, cheerful "here is what is waiting" lines; they are optional and
 // left out of anything serious.
-function layout({ heading, intro, rows = [], highlight, bullets = [], note, loginUrl, cta = 'Sign in to Lumen', arabic = null }) {
+function layout({ heading, intro, rows = [], highlight, bullets = [], note, loginUrl, cta = 'Sign in', arabic = null, space = null }) {
   // The same message again, in Arabic, under a rule. Two rules it has to
   // follow to arrive readable: dir="rtl" on the block, because Arabic
   // punctuation lands on the wrong side of a sentence without it, and
@@ -380,14 +384,14 @@ function layout({ heading, intro, rows = [], highlight, bullets = [], note, logi
           </table>` : '';
 
   const footNote = loginUrl
-    ? `Sent by Lumen. If the button does not work, open <span style="color:${INK_2}">${esc(loginUrl)}</span>`
-    : 'Sent by Lumen on behalf of your teacher.';
+    ? `${space ? '' : 'Sent by Lumen. '}If the button does not work, open <span style="color:${INK_2}">${esc(loginUrl)}</span>`
+    : space ? '' : 'Sent by Lumen.';
 
   // The charset is not decoration: a teacher's space is called things
   // like "Dr. Hany — Biology", and without it that dash arrives as
   // mojibake in half the mail clients there are.
   return emailFrame({
-    heading,
+    space, heading,
     body: `
           <p style="margin:0 0 22px;font-size:15px;line-height:1.65;color:${INK_2}">${intro}</p>
 ${detail}${chip}${list}
@@ -398,6 +402,10 @@ ${rtl}`,
   });
 }
 
+// The teacher a student's or parent's email comes from: what the caller
+// read from the database, or the bare name when that is all there is.
+const from = (look, spaceName) => look || spaceLook({ display_name: spaceName });
+
 const firstName = (name) => (name ? esc(String(name).trim().split(/\s+/)[0]) : '');
 
 // The one email a new student gets, and the one a student gets when a
@@ -407,15 +415,18 @@ const firstName = (name) => (name ? esc(String(name).trim().split(/\s+/)[0]) : '
 //
 // `kind` picks the wording. Everything else about the message is the
 // same, because it is the same link doing the same thing.
-export function studentInvite({ name, email, spaceName, setupUrl, days = 14, kind = 'welcome' }) {
+export function studentInvite({ name, email, spaceName, setupUrl, days = 14, kind = 'welcome', look = null }) {
+  const space = from(look, spaceName);
   const welcome = kind === 'welcome';
   const where = spaceName ? ` on <strong>${esc(spaceName)}</strong>` : '';
 
   return {
+    fromName: space.name,
     subject: welcome
-      ? `Set up your ${spaceName || 'Lumen'} account 🎉`
-      : `Choose a new password for ${spaceName || 'Lumen'}`,
+      ? `Set up your ${spaceName ? spaceName + ' ' : ''}account 🎉`
+      : `Choose a new password${spaceName ? ` for ${spaceName}` : ''}`,
     html: layout({
+      space,
       heading: welcome
         ? `Welcome${name ? ', ' + firstName(name) : ''}!`
         : `${name ? firstName(name) + ', let' : 'Let'}'s get you back in`,
@@ -434,7 +445,7 @@ export function studentInvite({ name, email, spaceName, setupUrl, days = 14, kin
       cta: welcome ? 'Choose my password' : 'Choose a new password',
       arabic: {
         heading: welcome
-          ? '\u0645\u0631\u062d\u0628\u064b\u0627 \u0628\u0643 \u0641\u064a Lumen'
+          ? `\u0645\u0631\u062d\u0628\u064b\u0627 \u0628\u0643${spaceName ? ` \u0641\u064a ${esc(spaceName)}` : ''}`
           : '\u0627\u062e\u062a\u0631 \u0643\u0644\u0645\u0629 \u0645\u0631\u0648\u0631 \u062c\u062f\u064a\u062f\u0629',
         intro: welcome
           ? '\u0623\u0646\u0634\u0623 \u0644\u0643 \u0645\u062f\u0631\u0651\u0633\u0643 \u062d\u0633\u0627\u0628\u064b\u0627. \u0627\u0636\u063a\u0637 \u0639\u0644\u0649 \u0627\u0644\u0632\u0631 \u0628\u0627\u0644\u0623\u0639\u0644\u0649 \u0648\u0627\u062e\u062a\u0631 \u0643\u0644\u0645\u0629 \u0645\u0631\u0648\u0631 \u062e\u0627\u0635\u0629 \u0628\u0643 \u2014 \u0623\u0646\u062a \u0648\u062d\u062f\u0643 \u0645\u0646 \u064a\u0639\u0631\u0641\u0647\u0627\u060c \u0648\u0644\u0627 \u064a\u0631\u0627\u0647\u0627 \u0623\u062d\u062f \u063a\u064a\u0631\u0643.'
@@ -463,12 +474,15 @@ export function studentInvite({ name, email, spaceName, setupUrl, days = 14, kin
 // In both languages, because half these students read the Arabic and
 // skip the English, and the ones who need this most are the ones least
 // likely to puzzle it out.
-export function accountReady({ name, email, password, spaceName, loginUrl }) {
+export function accountReady({ name, email, password, spaceName, loginUrl, look = null }) {
+  const space = from(look, spaceName);
   const where = spaceName ? ` on <strong>${esc(spaceName)}</strong>` : '';
 
   return {
-    subject: `Your ${spaceName || 'Lumen'} sign-in details 🎉 — بيانات الدخول`,
+    fromName: space.name,
+    subject: `Your ${spaceName ? spaceName + ' ' : ''}sign-in details 🎉 — بيانات الدخول`,
     html: layout({
+      space,
       heading: `You're in${name ? ', ' + firstName(name) : ''}!`,
       intro: `Your account${where} is ready. These are the two things you sign in with — <strong>write them down somewhere you will find them again.</strong>`,
       rows: [['Your email · بريدك الإلكتروني', email]],
@@ -498,7 +512,8 @@ export function accountReady({ name, email, password, spaceName, loginUrl }) {
 // jargon: "best mark", "lessons watched", and the last few papers with
 // what they got. The teacher's name is on it because the reply belongs
 // to them, not to us.
-export function progressReport({ studentName, spaceName, stats, recent = [], teacherEmail }) {
+export function progressReport({ studentName, spaceName, stats, recent = [], teacherEmail, look = null }) {
+  const space = from(look, spaceName);
   const when = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   // Marks, as the teacher sees them: 18/20, never a percentage.
   const marks = (score, max) => (score == null || max == null ? '—' : `${score}/${max}`);
@@ -514,10 +529,12 @@ export function progressReport({ studentName, spaceName, stats, recent = [], tea
   }
 
   return {
+    fromName: space.name,
     subject: `${studentName} — progress report · تقرير المستوى`,
     html: layout({
+      space,
       heading: `${studentName} — how it is going`,
-      intro: `A short progress report from <strong>${esc(spaceName || 'Lumen')}</strong>, as of ${esc(when)}.`,
+      intro: `A short progress report from <strong>${esc(spaceName || space.name)}</strong>, as of ${esc(when)}.`,
       rows,
       bullets: recent.length ? [
         '<strong>The last few tests</strong>',
@@ -536,7 +553,7 @@ export function progressReport({ studentName, spaceName, stats, recent = [], tea
       arabic: {
         heading: `${esc(studentName)} — تقرير المستوى`,
         intro: 'هذا تقرير مختصر عن مستوى ابنك / ابنتك '
-          + `في <strong>${esc(spaceName || 'Lumen')}</strong>. `
+          + `في <strong>${esc(spaceName || space.name)}</strong>. `
           + 'الأرقام بالأعلى توضّح عدد الاختبارات والمتوسط وأفضل درجة والدروس التي تمت مشاهدتها.',
         note: 'أرسل هذا التقرير مدرّس ابنك / ابنتك. '
           + 'للتواصل بشأن التقرير، يرجى الرد عليه مباشرة.',
@@ -548,7 +565,8 @@ export function progressReport({ studentName, spaceName, stats, recent = [], tea
 // The morning after a day with something in it (api/_lib/parent-reports.js):
 // what the child finished, watched and missed — nothing more. Sent on its
 // own, so it says plainly who it is from and that it comes every such day.
-export function dailyEvaluation({ studentName, spaceName, teacherEmail, dayLabel, tests = [], lessons = 0, homeworkDue = 0, homeworkDone = 0, missed = [] }) {
+export function dailyEvaluation({ studentName, spaceName, teacherEmail, dayLabel, tests = [], lessons = 0, homeworkDue = 0, homeworkDone = 0, missed = [], look = null }) {
+  const space = from(look, spaceName);
   const marks = (score, max) => (score == null || max == null ? '—' : `${score}/${max}`);
   const rows = [['Tests finished · الاختبارات', String(tests.length)], ['Lessons watched · الدروس', String(lessons)]];
   if (homeworkDue) rows.push(['Homework handed in · الواجبات', `${homeworkDone} / ${homeworkDue}`]);
@@ -557,17 +575,19 @@ export function dailyEvaluation({ studentName, spaceName, teacherEmail, dayLabel
     ...missed.map(m => `<strong style="color:#B42318">Homework not handed in:</strong> ${esc(m)}`),
   ];
   return {
+    fromName: space.name,
     subject: `${studentName} — ${dayLabel} · التقييم اليومي`,
     html: layout({
+      space,
       heading: `${studentName} — ${dayLabel}`,
-      intro: `Yesterday at <strong>${esc(spaceName || 'Lumen')}</strong>, at a glance.`,
+      intro: `Yesterday at <strong>${esc(spaceName || space.name)}</strong>, at a glance.`,
       rows, bullets,
       note: 'You get this the morning after any day your child sat a test, watched a lesson or had homework due. '
         + 'Reply to talk it through with their teacher' + (teacherEmail ? ` — ${esc(teacherEmail)}.` : '.'),
       loginUrl: '', cta: '',
       arabic: {
         heading: `${esc(studentName)} — التقييم اليومي`,
-        intro: `ملخص يوم أمس في <strong>${esc(spaceName || 'Lumen')}</strong>: الاختبارات اللي اتحلت ودرجاتها، والدروس اللي اتشافت، والواجبات اللي ماتسلّمتش.`,
+        intro: `ملخص يوم أمس في <strong>${esc(spaceName || space.name)}</strong>: الاختبارات اللي اتحلت ودرجاتها، والدروس اللي اتشافت، والواجبات اللي ماتسلّمتش.`,
         note: 'بيوصلك التقييم ده الصبح بعد أي يوم فيه امتحان أو درس أو واجب. للتواصل، رد على الإيميل ده.',
       },
     }),
@@ -578,7 +598,8 @@ export function dailyEvaluation({ studentName, spaceName, teacherEmail, dayLabel
 // tested on, sorted by how they are doing in it, with the weakest named
 // as the focus. Marks per unit are averages of best attempts, so they are
 // shown as percentages — the one place a parent gets one.
-export function weeklyReport({ studentName, spaceName, teacherEmail, weekLabel, week, units = [] }) {
+export function weeklyReport({ studentName, spaceName, teacherEmail, weekLabel, week, units = [], look = null }) {
+  const space = from(look, spaceName);
   const rows = [
     ['Tests this week · اختبارات الأسبوع', String(week.tests)],
     ['Average this week · متوسط الأسبوع', week.average == null ? '—' : `${week.average}%`],
@@ -600,13 +621,15 @@ export function weeklyReport({ studentName, spaceName, teacherEmail, weekLabel, 
     ...week.missed.map(m => `<strong style="color:#B42318">Homework not handed in:</strong> ${esc(m)}`),
   ];
   return {
+    fromName: space.name,
     subject: `${studentName} — weekly report · التقرير الأسبوعي`,
     html: layout({
+      space,
       heading: `${studentName} — the week of ${weekLabel}`,
-      intro: `This week at <strong>${esc(spaceName || 'Lumen')}</strong>, and where your child stands in each unit so far. `
+      intro: `This week at <strong>${esc(spaceName || space.name)}</strong>, and where your child stands in each unit so far. `
         + 'A unit counts each test once, at your child’s best attempt.',
       rows, bullets,
-      note: 'Sent every week by your child’s teacher through Lumen. Reply to talk it through'
+      note: 'Sent every week by your child’s teacher. Reply to talk it through'
         + (teacherEmail ? ` — ${esc(teacherEmail)}.` : '.'),
       loginUrl: '', cta: '',
       arabic: {
@@ -638,14 +661,19 @@ export function teacherWelcome({ name, email, password, spaceName, loginUrl }) {
 // Sent when Lumen changes the address a teacher signs in with. It goes
 // to the new address, which is the one they now have to use — and which
 // arriving at all proves the new address was typed correctly.
-export function signInEmailChanged({ name, oldEmail, newEmail, spaceName, loginUrl }) {
+// `look` is there when it is a student's address, changed by their teacher.
+export function signInEmailChanged({ name, oldEmail, newEmail, spaceName, loginUrl, look = null }) {
+  const hi = name ? `, ${esc(name.split(' ')[0])}` : '';
+  const where = spaceName ? ` <strong>${esc(spaceName)}</strong>` : '';
   return {
-    subject: 'Your Lumen sign-in email has changed',
+    ...(look ? { fromName: look.name } : {}),
+    subject: look ? 'Your sign-in email has changed' : 'Your Lumen sign-in email has changed',
     html: layout({
+      space: look,
       heading: 'A new sign-in email',
-      intro: `Lumen has changed the email address on your${spaceName ? ` <strong>${esc(spaceName)}</strong>` : ''} account${name ? `, ${esc(name.split(' ')[0])}` : ''}. Sign in with the new one from now on — your password has not changed.`,
+      intro: `${look ? 'Your teacher' : 'Lumen'} has changed the email address on your${where} account${hi}. Sign in with the new one from now on — your password has not changed.`,
       rows: [['Was', oldEmail], ['Now', newEmail]],
-      note: 'If you did not ask for this, contact Lumen straight away.',
+      note: `If you did not ask for this, contact ${look ? 'your teacher' : 'Lumen'} straight away.`,
       loginUrl,
     }),
   };

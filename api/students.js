@@ -3,6 +3,7 @@ import { handler, HttpError, authenticate, requireRoles, requirePerm, tenantFor,
 import { cleanEmail, cleanName, cleanText, generatePassword, findUserByEmail, phoneKey } from './_lib/util.js';
 import { assertCanAddStudent } from './_lib/subscription.js';
 import { createStudentAccount } from './_lib/students.js';
+import { lookOf, LOOK_COLS } from './_lib/space-look.js';
 import { sendEmail, signInEmailChanged, progressReport, loginUrlFor } from './_lib/email.js';
 import { sendPasswordInvite } from './_lib/invite.js';
 
@@ -180,7 +181,7 @@ async function updateStudent(res, actor, teacherId, body, req) {
   // to know what to type next time. A corrected phone number is not news.
   let mail = { sent: false };
   if (emailChange) {
-    const { data: space } = await admin.from('teachers').select('display_name, slug').eq('id', teacherId).maybeSingle();
+    const { data: space } = await admin.from('teachers').select(`slug, ${LOOK_COLS}`).eq('id', teacherId).maybeSingle();
     mail = await sendEmail({
       to: emailChange.to,
       toName: patch.full_name || student.full_name,
@@ -188,7 +189,8 @@ async function updateStudent(res, actor, teacherId, body, req) {
         name: patch.full_name || student.full_name,
         oldEmail: emailChange.from,
         newEmail: emailChange.to,
-        spaceName: space?.display_name || 'Lumen',
+        spaceName: space?.display_name || null,
+        look: await lookOf(admin, space || {}),
         loginUrl: loginUrlFor(req, space?.slug),
       }),
     });
@@ -216,11 +218,11 @@ async function resetPassword(res, actor, teacherId, body, req) {
   await logActivity(teacherId, actor, 'student_password_reset', student.full_name);
 
   const { data: space } = await admin
-    .from('teachers').select('display_name').eq('id', teacherId).maybeSingle();
+    .from('teachers').select(LOOK_COLS).eq('id', teacherId).maybeSingle();
 
   const invite = await sendPasswordInvite({
     student, teacherId, createdBy: actor.id,
-    spaceName: space?.display_name || null, req, kind: 'reset',
+    spaceName: space?.display_name || null, look: await lookOf(admin, space), req, kind: 'reset',
   });
 
   return res.status(200).json({
@@ -252,8 +254,9 @@ async function remindPassword(res, actor, teacherId, body, req) {
   if (!ids.length) throw new HttpError(400, 'No student was named.');
 
   const { data: space } = await admin
-    .from('teachers').select('display_name').eq('id', teacherId).maybeSingle();
+    .from('teachers').select(LOOK_COLS).eq('id', teacherId).maybeSingle();
   const spaceName = space?.display_name || null;
+  const look = await lookOf(admin, space);
 
   const sent = [];
   const skipped = [];
@@ -286,7 +289,7 @@ async function remindPassword(res, actor, teacherId, body, req) {
     // emailed is still a link the teacher can send on WhatsApp, and the
     // single-student caller gets it back to do exactly that.
     const invite = await sendPasswordInvite({
-      student, teacherId, createdBy: actor.id, spaceName, req, kind: 'welcome',
+      student, teacherId, createdBy: actor.id, spaceName, look, req, kind: 'welcome',
     });
     lastUrl = invite.url;
 
@@ -335,7 +338,7 @@ async function emailProgress(res, actor, teacherId, body, req) {
     admin.from('lesson_completions').select('lesson_id')
       .eq('teacher_id', teacherId).eq('student_id', student.id),
     admin.from('enrollments').select('course_id').eq('teacher_id', teacherId).eq('student_id', student.id),
-    admin.from('teachers').select('display_name, contact_email').eq('id', teacherId).maybeSingle(),
+    admin.from('teachers').select(`contact_email, ${LOOK_COLS}`).eq('id', teacherId).maybeSingle(),
   ]);
 
   const titles = new Map((tests.data || []).map(t => [t.id, t.title]));
@@ -382,6 +385,7 @@ async function emailProgress(res, actor, teacherId, body, req) {
     ...progressReport({
       studentName: student.full_name,
       spaceName: space.data?.display_name || null,
+      look: await lookOf(admin, space.data),
       teacherEmail: space.data?.contact_email || null,
       stats: {
         testsTaken: bests.length,

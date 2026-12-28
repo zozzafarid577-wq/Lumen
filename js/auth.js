@@ -302,7 +302,9 @@ async function guardPage(roles, { perm } = {}) {
   // that will let them straight back in.
   if (profile.teacher && !profile.teacher.is_active && profile.role !== 'owner') {
     onBodyReady(() => showOutageScreen(
-      'This Lumen space is paused. Please contact Lumen to reactivate it — nothing has been deleted.'));
+      profile.role === 'student'
+        ? 'This class is paused for now. Please ask your teacher about it — nothing has been deleted.'
+        : 'This Lumen space is paused. Please contact Lumen to reactivate it — nothing has been deleted.'));
     return null;
   }
 
@@ -358,7 +360,7 @@ function paintIdentity(profile) {
   set('[data-me-name]', profile.full_name);
   set('[data-me-initials]', initials(profile.full_name));
   set('[data-me-role]', ROLE_LABEL[profile.role] || profile.role);
-  set('[data-tenant-name]', profile.teacher?.display_name || 'Lumen');
+  set('[data-tenant-name]', profile.teacher?.display_name || (profile.role === 'student' ? 'Your class' : 'Lumen'));
 }
 
 const ROLE_LABEL = {

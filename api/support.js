@@ -1,3 +1,4 @@
+import { lookOf, spaceLook, LOOK_COLS } from './_lib/space-look.js';
 import { admin } from './_lib/supabase.js';
 import { handler, HttpError, authenticate, requirePerm } from './_lib/auth.js';
 import { sendEmail, emailStatus } from './_lib/email.js';
@@ -44,7 +45,7 @@ export default handler(async (req, res) => {
       const spaces = await studentSpaces(profile);
       return res.status(200).json({ current: profile.teacher_id,
         spaces: spaces.map(x => ({ id: x.id, name: x.display_name, subject: x.subject || null,
-          logo: x.logo_url || x.branding?.logo_url || null, color: x.branding?.primary || null })) });
+          logo: x.logo_url || x.branding?.logo_url || null, color: spaceLook(x).color, avatar: x.branding?.avatar || null })) });
     }
     if (!['teacher', 'assistant'].includes(profile.role) || !profile.teacher_id) return res.status(200).json({ spaces: [] });
     const { groupSpaces } = await import('./_lib/spaces.js');
@@ -100,8 +101,8 @@ export default handler(async (req, res) => {
     const { sendEmailSamples } = await import('./_lib/email-samples.js');
     const { runGroupReportTest } = await import('./_lib/group-report.js');
     const { runHardQuestions } = await import('./_lib/hard-questions.js');
-    const { data: t } = await admin.from('teachers').select('display_name').eq('id', profile.teacher_id).maybeSingle();
-    const samples = await sendEmailSamples(inbox, { spaceName: t?.display_name || 'Lumen' });
+    const { data: t } = await admin.from('teachers').select(LOOK_COLS).eq('id', profile.teacher_id).maybeSingle();
+    const samples = await sendEmailSamples(inbox, { spaceName: t?.display_name || 'Sample space', look: await lookOf(admin, t) });
     const groups = await runGroupReportTest(profile.teacher_id, inbox);
     const hard = await runHardQuestions(new Date(), { onlyTeacher: profile.teacher_id, to: inbox });
     return res.status(200).json({

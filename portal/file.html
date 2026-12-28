@@ -13,7 +13,7 @@
 
   gtag('config', 'G-EXZJJ6E73E');
 </script>
-<title>File | Lumen</title>
+<title>File</title>
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -124,7 +124,7 @@ function fail(title, detail) {
   if (!m) { fail('This file is not available.', 'Its lesson may not be open yet, or it has been removed.'); return; }
 
   document.getElementById('f-title').textContent = m.title;
-  document.title = `${m.title} | Lumen`;
+  document.title = `${m.title}`;
   if (!isLessonFile(m.file_url)) { location.replace(m.file_url); return; }
 
   // Two links that work for an hour: one to show the file, one that
@@ -187,7 +187,7 @@ async function showNoteFile(me, id) {
   try { f = await meetingsApi('/studynotes/file/' + encodeURIComponent(id)); }
   catch (e) { fail('We could not open this file.', e.message); return; }
   document.getElementById('f-title').textContent = f.title;
-  document.title = `${f.title} | Lumen`;
+  document.title = `${f.title}`;
   const dl = document.getElementById('f-download');
   dl.href = f.download; dl.style.display = '';
   const body = document.getElementById('f-body');

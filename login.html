@@ -156,7 +156,7 @@ const REASONS = {
   signed_out: 'You have been signed out.',
   reset: 'Your password has been changed. Please sign in with the new one.',
   google_registered: 'You are registered. Press Sign in with Google to come in.',
-  no_google: 'No Lumen account uses that Google address. Register first from your teacher\u2019s link, '
+  no_google: 'No account uses that Google address. Register first from your teacher\u2019s link, '
     + 'or sign in with your email and password.',
 };
 // A Google sign-in that found no account lands here as no_profile.
@@ -164,7 +164,7 @@ try {
   if (params.get('e') === 'no_profile' && sessionStorage.getItem('lumen_g')) params.set('e', 'no_google');
   sessionStorage.removeItem('lumen_g');
 } catch (_) {}
-mountInstallButton(document.getElementById('install-home'), { style: 'block', label: 'Install the Lumen app' });
+mountInstallButton(document.getElementById('install-home'), { style: 'block', label: 'Install the app' });
 if (REASONS[params.get('e')]) say(['reset', 'google_registered'].includes(params.get('e')) ? 'ok' : 'err', REASONS[params.get('e')]);
 
 // Already signed in? Don't make them do it again — send them where they

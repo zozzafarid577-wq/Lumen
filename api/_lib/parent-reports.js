@@ -1,3 +1,4 @@
+import { lookOf, LOOK_COLS } from './space-look.js';
 import { admin } from './supabase.js';
 import { sendEmail, dailyEvaluation, weeklyReport } from './email.js';
 import { logActivity } from './auth.js';
@@ -107,7 +108,7 @@ async function loadSpace(teacherId, since) {
     everyRow(() => admin.from('assignments').select('id, title, course_id, due_at')
       .eq('teacher_id', teacherId).eq('is_active', true)
       .gte('due_at', since.toISOString()).order('id')),
-    admin.from('teachers').select('display_name, contact_email').eq('id', teacherId).maybeSingle(),
+    admin.from('teachers').select(`contact_email, ${LOOK_COLS}`).eq('id', teacherId).maybeSingle(),
   ]);
   // A parent is reached by email, by Telegram (telegram.js), or both.
   const chats = await linkedStudents(teacherId);
@@ -127,6 +128,7 @@ async function loadSpace(teacherId, since) {
     homework,
     handedIn: new Set(handedIn.map(h => `${h.assignment_id}:${h.student_id}`)),
     spaceName: space.data?.display_name || null,
+    look: await lookOf(admin, space.data),
     teacherEmail: space.data?.contact_email || null,
   };
 }
@@ -249,7 +251,7 @@ async function sendDaily(space, student, { yesterday, dayFrom, dayUntil, to }) {
   const day = periodFor(space, student, dayFrom, dayUntil);
   if (!day.tests.length && !day.lessons && !day.missed.length) return { kind: 'daily', quiet: true };
   const mail = dailyEvaluation({
-    studentName: student.full_name, spaceName: space.spaceName, teacherEmail: space.teacherEmail,
+    studentName: student.full_name, spaceName: space.spaceName, look: space.look, teacherEmail: space.teacherEmail,
     dayLabel: dayLabel(yesterday), ...day,
   });
   const onTelegram = space.chats.has(student.id);
@@ -260,7 +262,7 @@ async function sendDaily(space, student, { yesterday, dayFrom, dayUntil, to }) {
   }
   if (!to && !student.parent_email) return { kind: 'daily', student: student.full_name, sent: onTelegram, telegramOnly: true };
   const res = await once(`parent-daily:${student.id}:${yesterday}`, to, () => sendEmail({
-    to: to || student.parent_email, subject: `${to ? '[TEST] ' : ''}${mail.subject}`, html: mail.html, pdf: false, replyTo: space.teacherEmail || undefined,
+    to: to || student.parent_email, subject: `${to ? '[TEST] ' : ''}${mail.subject}`, html: mail.html, fromName: mail.fromName, pdf: false, replyTo: space.teacherEmail || undefined,
   }));
   return { kind: 'daily', student: student.full_name, sent: !!res.sent, already: !!res.already, error: res.error || null };
 }
@@ -273,7 +275,7 @@ async function sendWeekly(space, student, { weekIso, weekDays, weekFrom, weekUnt
   const units = unitBreakdown(all, space.tests, space.modules);
   const marks = week.tests.filter(t => t.pct != null);
   const report = {
-    studentName: student.full_name, spaceName: space.spaceName, teacherEmail: space.teacherEmail,
+    studentName: student.full_name, spaceName: space.spaceName, look: space.look, teacherEmail: space.teacherEmail,
     weekLabel: `${dayLabel(weekDays[0])} – ${dayLabel(weekDays[1])}`,
     week: {
       tests: week.tests.length,
@@ -289,7 +291,7 @@ async function sendWeekly(space, student, { weekIso, weekDays, weekFrom, weekUnt
   if (!to && !student.parent_email) return { kind: 'weekly', student: student.full_name, sent: onTelegram, telegramOnly: true };
   const mail = weeklyReport(report);
   const res = await once(`parent-weekly:${student.id}:${weekIso}`, to, () => sendEmail({
-    to: to || student.parent_email, subject: `${to ? '[TEST] ' : ''}${mail.subject}`, html: mail.html, pdf: false, replyTo: space.teacherEmail || undefined,
+    to: to || student.parent_email, subject: `${to ? '[TEST] ' : ''}${mail.subject}`, html: mail.html, fromName: mail.fromName, pdf: false, replyTo: space.teacherEmail || undefined,
   }));
   return { kind: 'weekly', student: student.full_name, sent: !!res.sent, already: !!res.already, error: res.error || null };
 }

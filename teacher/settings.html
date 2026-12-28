@@ -43,6 +43,8 @@
   .look-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; align-items: start; }
   @media (max-width: 900px) { .look-grid { grid-template-columns: 1fr; } }
   .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+  .av-pick { padding: 3px; border: 2px solid transparent; border-radius: 16px; background: none; cursor: pointer; line-height: 0; }
+  .av-pick[aria-pressed="true"] { border-color: var(--text); }
   .swatch { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px 7px 8px; border: 1.5px solid var(--border);
     border-radius: 9999px; background: var(--card); cursor: pointer; font: inherit; font-size: .8rem; font-weight: 600; color: var(--text); }
   .swatch i { width: 18px; height: 18px; border-radius: 50%; display: inline-block; }
@@ -204,7 +206,12 @@
               </div>
             </div>
             <div class="form-group">
-              <label class="form-check" style="margin:0"><input type="checkbox" id="lk-own" onchange="drawPreview()"> Show my space’s name instead of the Lumen logo</label>
+              <div class="form-label">Your picture</div>
+              <div class="swatches" id="lk-avatars" role="group" aria-label="Your picture"></div>
+              <p class="form-hint">Beside your name on your sign-in page, your students’ pages and their emails. A logo of your own takes its place.</p>
+            </div>
+            <div class="form-group">
+              <label class="form-check" style="margin:0"><input type="checkbox" id="lk-own" onchange="drawPreview()"> Show my space’s name in my own menu too, instead of the Lumen logo</label>
               <div class="row" style="gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap">
                 <label class="btn btn-outline btn-sm" style="cursor:pointer">Upload a logo<input type="file" id="lk-logo" accept="image/png,image/jpeg,image/webp,image/svg+xml" onchange="uploadPic(this, 'logo_url')" hidden></label>
                 <button type="button" class="btn btn-ghost btn-sm" id="lk-logo_url-clear" onclick="clearPic('logo_url')" style="display:none">Remove logo</button>
@@ -826,6 +833,18 @@ function drawThemes() {
     + (look.theme === 'custom' ? `<button type="button" class="swatch on"><i style="background:${escHtml(look.primary)}"></i>Your colour</button>` : '');
 }
 
+// One of the ready pictures (js/ui.js AVATAR_ART). Until one is chosen the
+// space wears the one that fits its subject or name.
+function myAvatar() {
+  return avatarKey({ avatar: look.avatar, subject: me.teacher.subject, name: me.teacher.display_name });
+}
+function drawAvatars() {
+  const on = myAvatar();
+  document.getElementById('lk-avatars').innerHTML = Object.keys(AVATAR_ART).map(k =>
+    `<button type="button" class="av-pick" aria-label="${k}" aria-pressed="${k === on}" onclick="pickAvatar('${k}')">${avatarSvg(k, { size: 40, color: brandColor(look) })}</button>`).join('');
+}
+function pickAvatar(key) { look.avatar = key; drawPreview(); }
+
 function pickTheme(key) {
   look.theme = key; delete look.primary;
   document.getElementById('lk-color').value = brandColor(look);
@@ -838,15 +857,15 @@ function pickCustom(hex) {
 }
 
 function drawPreview() {
-  const own = document.getElementById('lk-own').checked;
+  drawAvatars();
   const pal = brandPalette(brandColor(look));
   const box = document.getElementById('lk-preview');
   Object.entries(pal).forEach(([k, v]) => box.style.setProperty(k, v));
   const name = me.teacher.display_name || 'Your space';
   const logo = look.logo_url;
-  const brand = own
-    ? (logo ? `<img src="${escHtml(logo)}" alt="" style="max-width:96px;max-height:28px;object-fit:contain">` : `<div style="font-family:Manrope,sans-serif;font-weight:800;font-size:.86rem;line-height:1.15">${escHtml(name)}</div>`)
-    : `<img src="/assets/lumen-logo.png" alt="Lumen" style="height:16px">`;
+  // What students see: always the teacher's, never Lumen's.
+  const brand = logo ? `<img src="${escHtml(logo)}" alt="" style="max-width:96px;max-height:28px;object-fit:contain">`
+    : `<div style="display:flex;align-items:center;gap:7px;font-weight:600;font-size:.82rem;line-height:1.15">${avatarSvg(myAvatar(), { size: 26 })}<span>${escHtml(name)}</span></div>`;
   const fill = (t) => escHtml(t).replace(/\{name\}/gi, 'Ahmed').replace(/\{course\}/gi, 'Senior 2');
   const title = document.getElementById('lk-title').value.trim();
   const text = document.getElementById('lk-text').value.trim();

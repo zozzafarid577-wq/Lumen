@@ -1,6 +1,7 @@
 import { admin } from './supabase.js';
 import { HttpError } from './auth.js';
 import { openPasswordInvite } from './invite.js';
+import { lookOf, LOOK_COLS } from './space-look.js';
 import { sendEmail, accountReady, loginUrlFor } from './email.js';
 
 // A student opening a set-up link has no password yet, which is what
@@ -40,12 +41,13 @@ export async function runSetPassword(res, body, req) {
 // ── What the student is looking at ────────────────────────────────
 async function info(res, student) {
   const { data: space } = await admin
-    .from('teachers').select('display_name').eq('id', student.teacher_id).maybeSingle();
+    .from('teachers').select(LOOK_COLS).eq('id', student.teacher_id).maybeSingle();
 
   return res.status(200).json({
     full_name: student.full_name,
     email: student.email,
     space_name: space?.display_name || null,
+    look: await lookOf(admin, space),
   });
 }
 
@@ -76,12 +78,13 @@ async function submit(res, invite, student, body, req) {
   // teacher, not us — so the moment it exists is the only moment there
   // is to put it somewhere they can find it again.
   const { data: space } = await admin
-    .from('teachers').select('display_name, slug').eq('id', student.teacher_id).maybeSingle();
+    .from('teachers').select(`slug, ${LOOK_COLS}`).eq('id', student.teacher_id).maybeSingle();
 
   const mail = await sendEmail({
     to: student.email, toName: student.full_name,
     ...accountReady({
       name: student.full_name, email: student.email, password,
+      look: await lookOf(admin, space),
       spaceName: space?.display_name || null, loginUrl: loginUrlFor(req, space?.slug),
     }),
   });
