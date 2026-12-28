@@ -938,6 +938,7 @@ async function saveLook() {
   say('lk-alert', '');
   me.teacher.branding = branding;
   applyBrand(me.teacher);
+  refreshSpaceSwitcher(me);
   showToast('Saved — your students will see the new look on their next page.', 'success');
 }
 </script>

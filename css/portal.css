@@ -868,10 +868,19 @@ html[data-theme="dark"] .fc-btn.know  { background: rgba(20,122,87,.18); }
 .fold > summary .chev svg { width: 16px; height: 16px; }
 .fold[open] > summary .chev { transform: rotate(180deg); }
 
-/* The subjects of a teacher who has several, each with its doodle. */
-.space-pick { display: flex; align-items: center; gap: 10px; width: 100%; padding: 5px 10px 5px 6px; margin-top: 2px; border: 0; border-radius: 12px;
-              background: none; color: var(--text-2); font: inherit; font-size: .88rem; font-weight: 500; text-align: left; line-height: 1.25; cursor: pointer; }
-.space-pick:hover { background: var(--bg); }
-.space-pick[aria-current] { background: var(--primary-soft); color: var(--text); font-weight: 600; cursor: default; }
-.space-pick:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
-.space-pick:disabled { opacity: .55; cursor: wait; }
+/* The subject drop-down at the top of the menu, each subject with its doodle. */
+#space-switch { position: relative; z-index: 5; }
+.space-now, .space-pick { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; color: var(--text); font: inherit; font-size: .88rem; text-align: left; line-height: 1.25; cursor: pointer; }
+.space-now > span:not(.av), .space-pick > span:not(.av) { min-width: 0; }
+.space-now { padding: 6px 12px 6px 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); font-weight: 600; }
+.space-now:hover, .space-now[aria-expanded="true"] { border-color: var(--primary); }
+.space-now:disabled { opacity: .55; cursor: wait; }
+.space-arrow { flex: none; margin-left: auto; color: var(--muted); transition: transform .15s; }
+.space-now[aria-expanded="true"] .space-arrow { transform: rotate(180deg); }
+.space-list { position: absolute; left: 0; right: 0; top: calc(100% - 4px); padding: 5px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); box-shadow: 0 12px 30px rgba(42,35,68,.14); }
+.space-list[hidden] { display: none; }
+.space-pick { padding: 5px 8px 5px 4px; border-radius: 10px; color: var(--text-2); font-weight: 500; }
+.space-pick:hover, .space-pick:focus { background: var(--bg); color: var(--text); }
+.space-pick[aria-selected="true"] { background: var(--primary-soft); color: var(--text); font-weight: 600; }
+.space-now:focus-visible, .space-pick:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+html[data-theme="dark"] .space-pick[aria-selected="true"] { background: color-mix(in srgb, var(--primary) 24%, transparent); }
