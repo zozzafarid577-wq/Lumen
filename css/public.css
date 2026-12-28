@@ -44,3 +44,8 @@ h1,h2,h3{font-family:'Bricolage Grotesque','Trebuchet MS',sans-serif}
 @media (prefers-reduced-motion:reduce){header *{animation:none!important}}
 a:focus-visible,summary:focus-visible{outline:3px solid #7C5CD6;outline-offset:3px;border-radius:6px}
 .form-msg{grid-column:1/-1;font-size:15px;font-weight:500;color:#2A2344}.form-msg.err{color:#B3261E}.form-msg.ok{color:#14694B}
+/* the portfolio: two more teacher screens, six phones, four emails */
+#p6:checked~.tabs .g6{background:#F1EAFF;border-color:#FFC91F}#p6:checked~.tabs .g6 span{display:block}#p6:focus-visible~.tabs .g6{outline:3px dashed #7C5CD6}#p6:checked~.frame .g6{visibility:visible;animation:slip .35s ease-out}#p7:checked~.tabs .g7{background:#F1EAFF;border-color:#FFC91F}#p7:checked~.tabs .g7 span{display:block}#p7:focus-visible~.tabs .g7{outline:3px dashed #7C5CD6}#p7:checked~.frame .g7{visibility:visible;animation:slip .35s ease-out}
+.phones.six{grid-template-columns:repeat(6,1fr);gap:clamp(14px,1.8vw,26px)}.phones.mails{gap:clamp(18px,2.4vw,34px)}.phones.mails li{max-width:min(260px,40vh)}
+.ml{display:block;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px #E3DAF7,0 18px 34px -18px rgba(42,35,68,.4)}.ml img{display:block;width:100%;height:auto}
+@media (max-width:899px){.phones.six,.phones.mails{grid-template-columns:1fr 1fr;gap:26px 18px}}

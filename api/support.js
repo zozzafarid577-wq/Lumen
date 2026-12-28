@@ -1,6 +1,7 @@
 import { admin } from './_lib/supabase.js';
 import { handler, HttpError, authenticate, requirePerm } from './_lib/auth.js';
 import { sendEmail, emailStatus } from './_lib/email.js';
+import { emailFrame, reportBits } from './_lib/email-frame.js';
 import { cleanName, cleanText } from './_lib/util.js';
 import { runPush } from './_lib/push.js';
 
@@ -202,22 +203,15 @@ export default handler(async (req, res) => {
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 export function supportEmail({ name, from, kind, message, role }) {
-  return `<!DOCTYPE html>
-<html><body style="margin:0;padding:0;background:#FDF6F7">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FDF6F7;padding:32px 16px">
-    <tr><td align="center">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid #EDDDE6;border-radius:18px;padding:34px;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
-        <tr><td>
-          <div style="font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#A2509F">Lumen · help request</div>
-          <h1 style="margin:10px 0 4px;font-size:21px;color:#1B1519">${esc(kind)}</h1>
-          <p style="margin:0 0 20px;color:#8B8089;font-size:14px">
+  const { INK, MUTED, SOFT, LINE } = reportBits;
+  return emailFrame({
+    eyebrow: 'Help request',
+    heading: kind,
+    body: `
+          <p style="margin:0 0 20px;color:${MUTED};font-size:14px;line-height:1.5">
             From ${esc(name)}${from ? ` &lt;${esc(from)}&gt;` : ''}${role ? ` · ${esc(role)}` : ''}
           </p>
-          <div style="background:#FAF8FA;border:1px solid #EDDDE6;border-radius:12px;padding:16px;color:#1B1519;font-size:15px;line-height:1.6;white-space:pre-wrap">${esc(message)}</div>
-          <p style="margin:20px 0 0;color:#8B8089;font-size:13px">Reply to this email to answer them directly.</p>
-        </td></tr>
-      </table>
-    </td></tr>
-  </table>
-</body></html>`;
+          <div style="background:${SOFT};border:1px solid ${LINE};border-radius:12px;padding:16px;color:${INK};font-size:15px;line-height:1.6;white-space:pre-wrap">${esc(message)}</div>
+          <p style="margin:20px 0 0;color:${MUTED};font-size:13px;line-height:1.5">Reply to this email to answer them directly.</p>`,
+  });
 }
