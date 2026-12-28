@@ -180,7 +180,7 @@ async function updateStudent(res, actor, teacherId, body, req) {
   // to know what to type next time. A corrected phone number is not news.
   let mail = { sent: false };
   if (emailChange) {
-    const { data: space } = await admin.from('teachers').select('display_name').eq('id', teacherId).maybeSingle();
+    const { data: space } = await admin.from('teachers').select('display_name, slug').eq('id', teacherId).maybeSingle();
     mail = await sendEmail({
       to: emailChange.to,
       toName: patch.full_name || student.full_name,
@@ -189,7 +189,7 @@ async function updateStudent(res, actor, teacherId, body, req) {
         oldEmail: emailChange.from,
         newEmail: emailChange.to,
         spaceName: space?.display_name || 'Lumen',
-        loginUrl: loginUrlFor(req),
+        loginUrl: loginUrlFor(req, space?.slug),
       }),
     });
   }

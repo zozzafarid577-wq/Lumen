@@ -370,7 +370,9 @@ function coverSide(url) {
   side.style.setProperty('--cover', `url("${url.replace(/["\\]/g, '')}")`);
 }
 
+let signInSlug = '';
 function showTeacher(inv) {
+  signInSlug = inv.brand?.slug || '';
   const name = inv.teacher_name;
   const b = inv.brand || {};
   if (b.theme || b.primary) { try { paintBrandColors(brandColor(b)); } catch (_) {} }
@@ -394,13 +396,14 @@ function showTeacher(inv) {
   try {
     localStorage.setItem('lumen_brand', JSON.stringify({
       ...(JSON.parse(localStorage.getItem('lumen_brand') || 'null') || {}),
+      slug: b.slug || null, space: { name, subject: inv.space_name || null, logo: logo || null },
       name, logo: logo || null, cover: b.cover_url || null, favicon: b.favicon_url || null,
       color: (b.theme || b.primary) ? brandColor(b) : null,
     }));
   } catch (_) {}
   const card = el('card-brand');
   card.removeAttribute('href'); card.removeAttribute('aria-label');
-  card.innerHTML = `<span style="display:flex;align-items:center;justify-content:center;gap:12px">${badge(48)}<span style="text-align:left"><span style="display:block;font-family:Bricolage Grotesque,Manrope,sans-serif;font-weight:600;font-size:1.15rem;color:var(--ink);line-height:1.2">${escHtml(name)}</span>${inv.space_name ? `<span style="display:block;font-size:.85rem;color:var(--muted)">${escHtml(inv.space_name)}</span>` : ''}</span></span>`;
+  card.innerHTML = teacherMark({ name, subject: inv.space_name, logo });
   el('form-title').textContent = `Join ${name}'s class`;
   document.title = `Join ${name}'s class | Lumen`;
   document.querySelectorAll('#closed-text').forEach(x => { x.textContent = `Ask ${name} for the current registration link.`; });
@@ -489,7 +492,7 @@ el('join-form').addEventListener('submit', async e => {
 let chosen = null;
 async function copyCreds() {
   if (!chosen) return;
-  const text = `Lumen: ${siteOrigin()}/login.html\nEmail: ${chosen.email}\nPassword: ${chosen.password}`;
+  const text = `Lumen: ${siteOrigin()}/login${signInSlug ? '/' + signInSlug : ''}\nEmail: ${chosen.email}\nPassword: ${chosen.password}`;
   const btn = el('copy-creds');
   try {
     await navigator.clipboard.writeText(text);

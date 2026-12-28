@@ -186,6 +186,15 @@
         <div class="alert alert-error" id="lk-alert" style="display:none;margin-bottom:16px"></div>
         <div class="look-grid">
           <div>
+            <div class="form-group" id="lk-link-row" style="display:none">
+              <label class="form-label" for="lk-link">Your sign-in page</label>
+              <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
+                <input type="text" class="form-input" id="lk-link" readonly onclick="this.select()" style="flex:1 1 220px;width:auto">
+                <button type="button" class="btn btn-outline btn-sm" onclick="copySignInLink(this)">Copy</button>
+                <a class="btn btn-ghost btn-sm" id="lk-link-open" target="_blank" rel="noopener">Open</a>
+              </div>
+              <p class="form-hint">Send this link to your students. It shows your name, colour and pictures.</p>
+            </div>
             <div class="form-group">
               <label class="form-label">Colour theme</label>
               <div class="swatches" id="lk-themes"></div>
@@ -792,10 +801,23 @@ function openLook() {
   look = { ...(me.teacher.branding || {}) };
   if (!look.theme) look.theme = 'lumen';
   document.getElementById('lk-own').checked = !!look.own_name;
+  if (me.teacher.slug) {
+    document.getElementById('lk-link').value = `${siteOrigin()}/login/${me.teacher.slug}`;
+    document.getElementById('lk-link-open').href = `/login/${me.teacher.slug}?preview=1`;
+    document.getElementById('lk-link-row').style.display = '';
+  }
   document.getElementById('lk-title').value = look.welcome_title || '';
   document.getElementById('lk-text').value = look.welcome_text || '';
   document.getElementById('lk-color').value = brandColor(look);
   drawThemes(); drawPreview();
+}
+
+async function copySignInLink(btn) {
+  const box = document.getElementById('lk-link');
+  try { await navigator.clipboard.writeText(box.value); }
+  catch (_) { box.select(); document.execCommand('copy'); }
+  btn.textContent = 'Copied';
+  setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
 }
 
 function drawThemes() {

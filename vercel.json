@@ -14,6 +14,10 @@
       "destination": "/api/join?page=:space/:name"
     },
     {
+      "source": "/login/:space",
+      "destination": "/api/join?space=:space"
+    },
+    {
       "source": "/setup/:token",
       "destination": "/set-password"
     },
@@ -143,7 +147,7 @@
   "functions": {
     "api/*.js": {
       "maxDuration": 60,
-      "includeFiles": "{node_modules/@sparticuz/chromium/bin/**,api/_lib/fonts/**,join.html}"
+      "includeFiles": "{node_modules/@sparticuz/chromium/bin/**,api/_lib/fonts/**,join.html,login.html}"
     }
   }
 }

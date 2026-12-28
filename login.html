@@ -46,7 +46,8 @@
 // session did not work, and the check further down decides then.
 (function () {
   try {
-    if (/[?&]next=/.test(location.search)) return;
+    // ?preview is a signed-in teacher looking at their own page from Settings.
+    if (/[?&](next|preview)=/.test(location.search)) return;
     var signedIn = false;
     for (var i = 0; i < localStorage.length; i++) {
       if (/^sb-.+-auth-token$/.test(localStorage.key(i))) { signedIn = true; break; }
@@ -59,26 +60,16 @@
 })();
 </script>
 <script>
-// A student who registered through their teacher's link, or has signed
-// in here before, sees that teacher's picture and icon rather than
-// Lumen's: the join page and the portal leave them in lumen_brand.
-window.addEventListener('DOMContentLoaded', () => {
-  let last = null;
-  try { last = JSON.parse(localStorage.getItem('lumen_brand') || 'null'); } catch (_) {}
-  if (!last) return;
-  if (last.cover) {
-    const side = document.querySelector('.auth-side');
-    if (side) {
-      side.classList.add('has-cover');
-      side.parentElement.classList.add('with-cover');
-      side.style.setProperty('--cover', `url("${String(last.cover).replace(/["\\]/g, '')}")`);
-    }
-    const t = document.getElementById('side-tagline');
-    if (t) t.remove();
-  }
-  if (last.favicon && typeof setFavicon === 'function') setFavicon(last.favicon);
-  if (last.color && typeof paintBrandColors === 'function') { try { paintBrandColors(last.color); } catch (_) {} }
-});
+// This device has been in a teacher's space before: open that teacher's
+// own sign-in page. The address then says whose it is, and the look is
+// today's rather than the one remembered here.
+(function () {
+  try {
+    if (window.LUMEN_SPACE || /^\/login\/./.test(location.pathname)) return;
+    var slug = (JSON.parse(localStorage.getItem('lumen_brand') || 'null') || {}).slug;
+    if (/^[a-z0-9-]{3,40}$/.test(slug || '')) location.replace('/login/' + slug + location.search);
+  } catch (e) { /* storage blocked: Lumen's own page */ }
+})();
 </script>
 </head>
 <body>
@@ -151,6 +142,8 @@ window.addEventListener('DOMContentLoaded', () => {
 // The wordmark is sketched in on arrival; the PNG inside stays as the
 // picture for anyone whose browser runs no script.
 document.querySelectorAll('[data-lumen-sketch]').forEach(el => { el.innerHTML = lumenWordmark({ animate: true }); });
+// Then the teacher's name and look, when this is a teacher's page.
+brandAuthPage();
 
 const params = new URLSearchParams(location.search);
 const msg = document.getElementById('msg');
@@ -177,7 +170,7 @@ if (REASONS[params.get('e')]) say(['reset', 'google_registered'].includes(params
 // Already signed in? Don't make them do it again — send them where they
 // belong. A signed-out visitor falls through with nothing on screen.
 (async () => {
-  if (!sb) return;
+  if (!sb || params.has('preview')) return;
   try {
     const session = await getSession();
     if (session) await handlePostLogin(params.get('next'));
@@ -296,10 +289,12 @@ document.getElementById('login-form').addEventListener('submit', async e => {
           : friendlyError(String(err?.message || err)));
       }
     } });
+    // Shown first: a hidden box has no width to measure, and a button
+    // drawn too wide pushes a phone's page sideways.
+    document.getElementById('g-block').hidden = false;
     const box = document.getElementById('g-btn');
     google.accounts.id.renderButton(box, { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'en',
-      width: Math.min(380, box.clientWidth || 320) });
-    document.getElementById('g-block').hidden = false;
+      width: Math.min(380, box.clientWidth || 280) });
   };
   document.head.appendChild(s);
 })();

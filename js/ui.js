@@ -860,12 +860,60 @@ function applyBrand(teacher) {
   paintBrandMark(teacher);
   if (b.favicon_url) setFavicon(b.favicon_url);
   try {
+    const before = JSON.parse(localStorage.getItem('lumen_brand') || 'null') || {};
+    const slug = teacher.slug || null;
     localStorage.setItem('lumen_brand', JSON.stringify({
+      slug, space: slug && before.slug === slug ? before.space || null : null,
       color: brandColor(b), template: brandTemplate(b), own: !!b.own_name,
       name: teacher.display_name || null, logo: b.logo_url || teacher.logo_url || null,
       cover: b.cover_url || null, favicon: b.favicon_url || null,
     }));
   } catch (_) {}
+}
+
+// ── The sign-in pages in a teacher's own look ─────────────────────
+// /login/<teacher> comes with whose page it is (window.LUMEN_SPACE, put
+// there by api/join.js). The password pages have no teacher in their
+// address, so they use what this device saw last.
+function teacherMark({ name, subject, logo }) {
+  const initial = String(name || '').replace(/^(dr|mr|mrs|ms|miss)\.?\s+/i, '').trim().charAt(0).toUpperCase();
+  const mark = logo
+    ? `<img src="${escHtml(logo)}" alt="" style="height:48px;width:auto;max-width:130px;object-fit:contain;border-radius:12px;flex:none">`
+    : `<span style="display:inline-flex;width:48px;height:48px;flex:none;border-radius:12px;background:var(--primary);color:#fff;align-items:center;justify-content:center;font-weight:800;font-size:22px;font-family:Manrope,sans-serif">${escHtml(initial)}</span>`;
+  return `<span style="display:flex;align-items:center;justify-content:center;gap:12px">${mark}<span style="text-align:left;min-width:0"><span style="display:block;font-family:Bricolage Grotesque,Manrope,sans-serif;font-weight:600;font-size:1.15rem;color:var(--ink);line-height:1.2">${escHtml(name)}</span>${subject ? `<span style="display:block;font-size:.85rem;color:var(--muted)">${escHtml(subject)}</span>` : ''}</span></span>`;
+}
+
+function brandAuthPage() {
+  let last = null;
+  try { last = JSON.parse(localStorage.getItem('lumen_brand') || 'null'); } catch (_) {}
+  const sp = window.LUMEN_SPACE || null;
+  if (sp) {
+    last = { slug: sp.slug, own: !!sp.own_name, color: brandColor(sp),
+      template: last?.slug === sp.slug ? last.template : undefined,
+      name: sp.name, logo: sp.logo_url, cover: sp.cover_url, favicon: sp.favicon_url,
+      space: { name: sp.name, subject: sp.subject, logo: sp.favicon_url || sp.logo_url } };
+    try { localStorage.setItem('lumen_brand', JSON.stringify(last)); } catch (_) {}
+  }
+  if (!last) return;
+  if (last.color) { try { paintBrandColors(last.color); } catch (_) {} }
+  if (last.favicon) setFavicon(last.favicon);
+  const who = last.space || (last.name ? { name: last.name, logo: last.favicon || last.logo } : null);
+  const top = document.querySelector('.auth-card .card-logo');
+  if (who && top) {
+    top.removeAttribute('href'); top.removeAttribute('aria-label');
+    top.innerHTML = teacherMark(who);
+    if (!last.own) document.querySelector('.auth-card').insertAdjacentHTML('beforeend',
+      '<div class="auth-by"><img src="/assets/lumen-logo.png" alt="Lumen"></div>');
+    document.title = document.title.replace(/\| Lumen$/, () => `| ${who.name}`);
+  }
+  const side = document.querySelector('.auth-side');
+  if (last.cover && side) {
+    side.classList.add('has-cover');
+    side.parentElement.classList.add('with-cover');
+    side.style.setProperty('--cover', `url("${String(last.cover).replace(/["\\]/g, '')}")`);
+    // The picture is the teacher's: nothing of Lumen's goes over it.
+    side.replaceChildren();
+  }
 }
 
 // The colour from the last visit, straight away, before the page has

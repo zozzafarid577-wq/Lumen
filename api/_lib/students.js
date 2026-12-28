@@ -105,7 +105,7 @@ export async function createStudentAccount({
   // The student should see whose space this is, not "Lumen" — they were
   // enrolled by a person, not by us.
   const { data: space } = await admin
-    .from('teachers').select('display_name').eq('id', teacherId).maybeSingle();
+    .from('teachers').select('display_name, slug').eq('id', teacherId).maybeSingle();
   const spaceName = space?.display_name || null;
 
   // A student who chose their own password on the way in needs nothing
@@ -123,7 +123,7 @@ export async function createStudentAccount({
     // have forgotten by the next session.
     const mail = await sendEmail({
       to: email, toName: fullName,
-      ...accountReady({ name: fullName, email, password, spaceName, loginUrl: loginUrlFor(req) }),
+      ...accountReady({ name: fullName, email, password, spaceName, loginUrl: loginUrlFor(req, space?.slug) }),
     });
     return { studentId, email, inviteUrl: null, emailSent: mail.sent, emailError: mail.error || null };
   }

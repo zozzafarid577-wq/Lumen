@@ -661,8 +661,9 @@ export function signInEmailChanged({ name, oldEmail, newEmail, spaceName, loginU
 //
 // The trade is preview deployments — mail triggered from one carries
 // that deployment's throwaway URL. Pin it once the final domain exists.
-export function loginUrlFor(req) {
-  return siteUrlFor(req, '/login.html');
+// With a space's slug it is that teacher's own sign-in page.
+export function loginUrlFor(req, slug = null) {
+  return siteUrlFor(req, slug ? `/login/${slug}` : '/login.html');
 }
 
 // An absolute link back to this deployment. Everything sent outwards
