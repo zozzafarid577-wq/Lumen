@@ -115,7 +115,7 @@ function renderShell(which, profile, { title } = {}) {
   // page that will not load is exactly the page they are stuck on.
   if (which === 'student' && !profile.preview) mountHelper(profile);
   if (profile.preview) mountPreviewBanner();
-  if (which === 'teacher' && !profile.preview) { mountStudentView(); mountPageTabs(); }
+  if (which === 'teacher' && !profile.preview) { mountStudentView(); mountPageTabs(); countNotesWaiting(profile); }
   // The bell, the unread count on Messages, and phone pop-ups.
   if (which !== 'admin' && !profile.preview) mountBell(which, profile);
   if (which === 'teacher' && profile.role === 'teacher' && !profile.preview) mountSpaceSwitcher(profile);
@@ -731,7 +731,7 @@ function bellStyles() {
   .nav-count { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--danger); color: #fff;
     font-size: .7rem; font-weight: 800; line-height: 20px; text-align: center; }
   .nav-item { position: relative; }
-  @media (min-width: 901px) { .sidebar:not(:hover) .nav-count { position: absolute; top: 4px; left: 30px; min-width: 16px; height: 16px; line-height: 16px; padding: 0 4px; font-size: .62rem; } }
+  @media (min-width: 769px) { html.nav-collapsed .nav-count { position: absolute; top: 4px; left: 30px; min-width: 16px; height: 16px; line-height: 16px; padding: 0 4px; font-size: .62rem; } }
   `;
   document.head.appendChild(st);
 }
@@ -898,15 +898,24 @@ function drawBell() {
   if (b) b.onclick = () => ensurePush(true);
 }
 
-// ── Unread count on the Messages menu item ────────────────────────
-function setMessagesCount(n) {
-  const href = BELL.which === 'student' ? '/portal/messages.html' : '/teacher/messages.html';
+// ── A count on a menu item: unread messages, notes waiting ────────
+function setMessagesCount(n) { setNavCount(BELL.which === 'student' ? '/portal/messages.html' : '/teacher/messages.html', n); }
+function setNavCount(href, n) {
   const a = document.querySelector(`.sidebar a.nav-item[href="${href}"]`);
   if (!a) return;
   let c = a.querySelector('.nav-count');
   if (!n) { if (c) c.remove(); return; }
   if (!c) { c = document.createElement('span'); c.className = 'nav-count'; a.appendChild(c); }
   c.textContent = n > 99 ? '99+' : String(n);
+}
+
+// Students' notes waiting for a yes or no (teacher/notes.html). before=0
+// asks for the count alone, no notes. An assistant without that page is
+// not asked for.
+function countNotesWaiting(profile) {
+  if (!staffHasPerm(profile, 'announcements')) return;
+  meetingsApi('/studynotes?from=students&before=0')
+    .then(r => setNavCount('/teacher/notes.html', r.waiting || 0)).catch(() => {});
 }
 
 // A new message lands on any open page straight away, not on the next
