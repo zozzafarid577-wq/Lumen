@@ -355,29 +355,14 @@ el('acct-new').addEventListener('click', async e => {
   show('form-state');
 });
 
-// ── The teacher's own page ────────────────────────────────────────
-// A link from Dr. X should look like Dr. X's: their name where Lumen's
-// logo was, their logo if they have one, and their colours.
-// The teacher's picture is the whole left panel, edge to edge, with
-// the name and the three points over it. Not a card inside the panel:
-// a picture made for this page is the page.
-function coverSide(url) {
-  const side = document.querySelector('.auth-side');
-  if (!side) return;
-  side.classList.add('has-cover');
-  side.parentElement.classList.add('with-cover');
-  side.style.setProperty('--cover', `url("${url.replace(/["\\]/g, '')}")`);
-}
-
 let signInSlug = '', signInName = '';
 function showTeacher(inv) {
   signInSlug = inv.brand?.slug || ''; signInName = inv.teacher_name || '';
   const name = inv.teacher_name;
   const b = inv.brand || {};
   if (b.theme || b.primary) { try { paintBrandColors(brandColor(b)); } catch (_) {} }
-  // The subject's own icon beside the name when it has one; the
-  // teacher's logo otherwise.
-  const logo = b.logo_url || b.favicon_url;
+  // The teacher's logo beside the name, or their doodle.
+  const logo = b.logo_url;
   const avatar = avatarKey({ avatar: b.avatar, subject: inv.space_name, name });
   const badge = (size) => logo
     ? `<img src="${escHtml(logo)}" alt="" style="height:${size}px;width:auto;max-width:120px;object-fit:contain;border-radius:12px">`
@@ -391,13 +376,12 @@ function showTeacher(inv) {
   // The teacher's own picture where Lumen's tagline was, and their icon
   // in the tab. Kept on this device too, so the sign-in page a student
   // lands on next looks like the same place.
-  if (b.cover_url) coverSide(b.cover_url);
   setFavicon(b.favicon_url || avatarIcon(avatar, brandColor(b)));
   try {
     localStorage.setItem('lumen_brand', JSON.stringify({
       ...(JSON.parse(localStorage.getItem('lumen_brand') || 'null') || {}),
       slug: b.slug || null, space: { name, subject: inv.space_name || null, logo: logo || null, avatar },
-      name, logo: logo || null, cover: b.cover_url || null, favicon: b.favicon_url || null,
+      name, logo: logo || null, favicon: b.favicon_url || null,
       color: (b.theme || b.primary) ? brandColor(b) : null,
     }));
   } catch (_) {}

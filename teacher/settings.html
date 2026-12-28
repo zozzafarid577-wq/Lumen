@@ -263,18 +263,6 @@
                     </div>
                   </div>
                 </div>
-                <div class="pic-row">
-                  <span class="pic-thumb" id="lk-cover_url-thumb"></span>
-                  <div>
-                    <div class="pic-name">Sign-in page picture</div>
-                    <div class="small muted">On the left of the registration and sign-in pages, in place of the Lumen tagline.</div>
-                    <div class="row" style="gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">
-                      <label class="btn btn-outline btn-sm" style="cursor:pointer">Upload<input type="file" accept="image/png,image/jpeg,image/webp" onchange="uploadPic(this, 'cover_url')" hidden></label>
-                      <button type="button" class="btn btn-ghost btn-sm" id="lk-cover_url-clear" onclick="clearPic('cover_url')" style="display:none">Remove</button>
-                      <span class="small muted" id="lk-cover_url-note"></span>
-                    </div>
-                  </div>
-                </div>
               </div>
             </div>
             <div class="form-group">
@@ -888,7 +876,7 @@ function drawPreview() {
   drawPics();
 }
 
-const PIC_KEYS = ['logo_url', 'favicon_url', 'share_image_url', 'cover_url', 'banner_url'];
+const PIC_KEYS = ['logo_url', 'favicon_url', 'share_image_url', 'banner_url'];
 
 async function uploadPic(input, key) {
   const f = input.files?.[0];

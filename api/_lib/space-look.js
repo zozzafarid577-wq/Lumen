@@ -22,8 +22,10 @@ export const AVATARS = [...AVATAR_WORDS.map(w => w[0]), ...AVATAR_ANY, 'dna'];
 
 export function avatarKey({ avatar, subject, name } = {}) {
   if (AVATARS.includes(avatar)) return avatar;
-  const text = `${subject || ''} ${name || ''}`;
-  const hit = AVATAR_WORDS.find(([, re]) => re.test(text));
+  // The name first: a space called "ACT/EST Biology" is Biology, whatever
+  // else its subject line lists.
+  const word = (text) => AVATAR_WORDS.find(([, re]) => re.test(String(text || '')));
+  const hit = word(name) || word(subject);
   if (hit) return hit[0];
   let h = 7;
   for (const c of String(name || '')) h = (h * 31 + c.codePointAt(0)) % 100003;

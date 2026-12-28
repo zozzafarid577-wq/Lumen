@@ -845,8 +845,10 @@ const AVATAR_WORDS = [
 const AVATAR_ANY = ['star', 'planet', 'sun', 'mountain', 'kite', 'compass'];
 function avatarKey({ avatar, subject, name } = {}) {
   if (AVATARS.includes(avatar)) return avatar;
-  const text = `${subject || ''} ${name || ''}`;
-  const hit = AVATAR_WORDS.find(([, re]) => re.test(text));
+  // The name first: a space called "ACT/EST Biology" is Biology, whatever
+  // else its subject line lists.
+  const word = (text) => AVATAR_WORDS.find(([, re]) => re.test(String(text || '')));
+  const hit = word(name) || word(subject);
   if (hit) return hit[0];
   let h = 7;
   for (const c of String(name || '')) h = (h * 31 + c.codePointAt(0)) % 100003;
@@ -917,7 +919,7 @@ function applyBrand(teacher) {
       slug, space: slug && before.slug === slug ? before.space || null : null,
       color: brandColor(b), template: brandTemplate(b), own: !!b.own_name, avatar,
       name: teacher.display_name || null, logo: b.logo_url || teacher.logo_url || null,
-      cover: b.cover_url || null, favicon: b.favicon_url || null,
+      favicon: b.favicon_url || null,
     }));
   } catch (_) {}
 }
@@ -941,14 +943,14 @@ function brandAuthPage(look = null) {
   if (sp) {
     last = { slug: sp.slug, own: !!sp.own_name, color: brandColor(sp),
       template: last?.slug === sp.slug ? last?.template : undefined,
-      name: sp.name, avatar: sp.avatar, logo: sp.logo_url, cover: sp.cover_url, favicon: sp.favicon_url,
-      space: { name: sp.name, subject: sp.subject, avatar: sp.avatar, logo: sp.logo_url || sp.favicon_url } };
+      name: sp.name, avatar: sp.avatar, logo: sp.logo_url, favicon: sp.favicon_url,
+      space: { name: sp.name, subject: sp.subject, avatar: sp.avatar, logo: sp.logo_url } };
     try { localStorage.setItem('lumen_brand', JSON.stringify(last)); } catch (_) {}
   }
   if (look) last = { color: look.color, name: look.name, space: look };
   if (!last) return;
   if (last.color) { try { paintBrandColors(last.color); } catch (_) {} }
-  const who = last.space || (last.name ? { name: last.name, avatar: last.avatar, logo: last.logo || last.favicon } : null);
+  const who = last.space || (last.name ? { name: last.name, avatar: last.avatar, logo: last.logo } : null);
   const top = document.querySelector('.auth-card .card-logo');
   if (last.favicon) setFavicon(last.favicon);
   else if (who) setFavicon(avatarIcon(avatarKey(who), last.color || '#7C5CD6'));
@@ -956,14 +958,6 @@ function brandAuthPage(look = null) {
     top.removeAttribute('href'); top.removeAttribute('aria-label');
     top.innerHTML = teacherMark(who);
     document.title = document.title.replace(/\| Lumen$/, () => `| ${who.name}`);
-  }
-  const side = document.querySelector('.auth-side');
-  if (last.cover && side) {
-    side.classList.add('has-cover');
-    side.parentElement.classList.add('with-cover');
-    side.style.setProperty('--cover', `url("${String(last.cover).replace(/["\\]/g, '')}")`);
-    // The picture is the teacher's: nothing of Lumen's goes over it.
-    side.replaceChildren();
   }
 }
 
