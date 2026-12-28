@@ -87,15 +87,7 @@ window.addEventListener('DOMContentLoaded', () => {
     <a href="/" aria-label="Lumen home"><span class="logo-img logo-auth" data-lumen-sketch style="color:#fff"><img src="/assets/lumen-logo-light.png" alt="Lumen" class="logo-img logo-auth"></span></a>
     <div>
       <img src="/assets/lumen-tagline-light.png" alt="Educate with Excellence" class="tagline-img tagline-auth" id="side-tagline">
-      <p>One page for everybody. Sign in and you are taken straight to your own dashboard.</p>
-
-      <ul class="auth-points">
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Your lessons, recordings and materials</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Your tests, your homework and your marks</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Forgotten your password? Your teacher can reset it</li>
-      </ul>
     </div>
-    <p style="font-size:.8rem;opacity:.6">© <span class="year">2026</span> Lumen</p>
   </aside>
 
   <main class="auth-main">
@@ -156,7 +148,6 @@ window.addEventListener('DOMContentLoaded', () => {
 <script src="/js/ui.js"></script>
 <script src="/js/auth.js"></script>
 <script>
-document.querySelectorAll('.year').forEach(el => { el.textContent = new Date().getFullYear(); });
 
 // The wordmark is sketched in on arrival; the PNG inside stays as the
 // picture for anyone whose browser runs no script.
