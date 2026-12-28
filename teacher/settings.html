@@ -251,18 +251,6 @@
                     </div>
                   </div>
                 </div>
-                <div class="pic-row">
-                  <span class="pic-thumb wide" id="lk-banner_url-thumb"></span>
-                  <div>
-                    <div class="pic-name">Students’ page banner</div>
-                    <div class="small muted">The wide picture across the top of your students’ page, like a cover photo. It is shown whole, with the welcome words under it. 1600 × 400 works best.</div>
-                    <div class="row" style="gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">
-                      <label class="btn btn-outline btn-sm" style="cursor:pointer">Upload<input type="file" accept="image/png,image/jpeg,image/webp" onchange="uploadPic(this, 'banner_url')" hidden></label>
-                      <button type="button" class="btn btn-ghost btn-sm" id="lk-banner_url-clear" onclick="clearPic('banner_url')" style="display:none">Remove</button>
-                      <span class="small muted" id="lk-banner_url-note"></span>
-                    </div>
-                  </div>
-                </div>
               </div>
             </div>
             <div class="form-group">
@@ -863,7 +851,6 @@ function drawPreview() {
         <div class="lp-item">Messages</div><div class="lp-item">Assignments</div><div class="lp-item">My scores</div>
       </div>
       <div>
-        ${look.banner_url ? `<img src="${escHtml(look.banner_url)}" alt="" style="display:block;width:100%;height:auto;max-height:120px;object-fit:cover">` : ''}
         <div class="lp-banner" style="background:var(--primary)">
           <div style="font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;opacity:.8;font-weight:700">English course</div>
           <div class="lp-hi">${title ? fill(title) : 'Hi Ahmed,<br>Welcome to Senior 2 !'}</div>
@@ -876,7 +863,7 @@ function drawPreview() {
   drawPics();
 }
 
-const PIC_KEYS = ['logo_url', 'favicon_url', 'share_image_url', 'banner_url'];
+const PIC_KEYS = ['logo_url', 'favicon_url', 'share_image_url'];
 
 async function uploadPic(input, key) {
   const f = input.files?.[0];
