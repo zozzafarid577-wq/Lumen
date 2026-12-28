@@ -55,17 +55,17 @@
     </div>
   </header>
 
-  <main class="content" style="max-width:880px">
+  <main class="content" style="max-width:1080px">
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px">
       <button class="btn btn-sm btn-primary" id="t-posted" onclick="show('posted')">Posted by you</button>
       <button class="btn btn-sm btn-ghost" id="t-students" onclick="show('students')">Added by students</button>
       <button class="btn btn-primary" id="add" style="margin-left:auto" onclick="editor && editor.open()">Add notes</button>
     </div>
     <div id="form" hidden></div>
-    <div id="posted"><div class="skel" style="height:140px"></div></div>
+    <div id="posted" class="nt-grid"><div class="skel" style="height:220px"></div></div>
     <div id="students" hidden>
       <input class="form-input" id="find" type="search" placeholder="Find a student or a title" aria-label="Find a student or a title" style="margin-bottom:14px">
-      <div id="list"><div class="skel" style="height:140px"></div></div>
+      <div id="list" class="nt-grid"><div class="skel" style="height:220px"></div></div>
       <button class="btn btn-ghost" id="more" hidden onclick="loadStudents(true)">Show more</button>
     </div>
   </main>
@@ -133,7 +133,7 @@ async function loadStudents(more) {
     meta: `${escHtml(n.by)} · ${escHtml(places(n))} · ${escHtml(timeAgo(n.updated_at))} · ${STATUS[n.status] || ''}${n.thanks ? ` · ${n.thanks} said thanks` : ''}`,
     actions: (n.status !== 'shared' ? `<button class="btn btn-primary btn-sm" onclick="decide('${n.id}', 'shared')">Share with the class</button>` : '')
       + (n.status !== 'hidden' ? `<button class="btn btn-ghost btn-sm" onclick="decide('${n.id}', 'hidden')">${n.status === 'shared' ? 'Stop sharing' : 'Do not share'}</button>` : ''),
-  })).join('') || (q ? emptyState('Nothing found', 'Try another name or title.') : emptyState('Nothing from students yet', 'When a student adds notes, they appear here.'));
+  })).join('') || (q ? emptyState('Nothing found', 'Try another name or title.') : emptyState('Nothing from students yet', 'Students add theirs from Student notes in their own menu. You see each one here before the class does.'));
 }
 async function decide(id, status) {
   const n = added.find(x => x.id === id);

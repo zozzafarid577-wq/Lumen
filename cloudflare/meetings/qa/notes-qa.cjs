@@ -152,7 +152,7 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, `notes-${n}.png`) });
     await A.type('#nf-body', '<b>Mitosis</b> has four phases');
     await A.type('#nf-link', 'example.com/video');
     await shot(A, 'student-form');
-    await press(A, 'Save', '#form');
+    await press(A, 'Share my notes', '#form');
     check(await has(A, '#mine', 'Waiting for your teacher'), 'student: their note is saved and waiting', await text(A, '#form'));
     check((await text(A, '#mine')).includes('<b>Mitosis</b>'), 'what they typed is shown as typed, not run');
     check((await api(2, '/studynotes')).shared.length === 1, 'a classmate does not see it yet');
