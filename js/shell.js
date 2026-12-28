@@ -512,8 +512,8 @@ function setStat(id, value, suffix = '') {
 // ─────────────────────────────────────────────────────────────────
 
 // ── The menu: collapse to icons, and fold a group's sub-pages ─────
-// Both start shut and are remembered on this device once changed.
-try { if (localStorage.getItem('lumen_nav_collapsed') !== '0') document.documentElement.classList.add('nav-collapsed'); } catch (_) { document.documentElement.classList.add('nav-collapsed'); }
+// The menu starts open and its groups shut; both are remembered on this device once changed.
+try { if (localStorage.getItem('lumen_nav_collapsed') === '1') document.documentElement.classList.add('nav-collapsed'); } catch (_) {}
 function toggleNav() {
   const on = document.documentElement.classList.toggle('nav-collapsed');
   try { localStorage.setItem('lumen_nav_collapsed', on ? '1' : '0'); } catch (_) {}

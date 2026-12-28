@@ -21,7 +21,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lumen">
-<meta name="theme-color" content="#7B3FE4">
+<meta name="theme-color" content="#7C5CD6">
 <!-- The purple screen an iPhone shows while Lumen opens from the home
      screen, one per screen size; without it the launch is a white flash. -->
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1320x2868.png">
@@ -80,7 +80,7 @@
   .course-tile { position: relative; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 18px; background: var(--card); overflow: hidden; cursor: pointer; transition: transform .15s, box-shadow .15s; }
   .course-tile.course-pick { padding: 0; gap: 0; align-items: stretch; border-radius: 18px; border-color: var(--border); }
   .course-tile:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(60, 30, 120, .12); }
-  .course-tile .ct-art { height: 92px; display: grid; place-items: center; background: linear-gradient(135deg, var(--primary), #A57BF0); color: #fff; font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 2rem; letter-spacing: .02em; }
+  .course-tile .ct-art { height: 92px; display: grid; place-items: center; background: linear-gradient(135deg, var(--primary), #A57BF0); color: #fff; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 2rem; letter-spacing: .02em; }
   .course-tile:nth-child(3n+2) .ct-art { background: linear-gradient(135deg, #6B3FA0, #E07BB0); }
   .course-tile:nth-child(3n+3) .ct-art { background: linear-gradient(135deg, #4B5BD6, #7BC4F0); }
   .course-tile .ct-body { display: flex; align-items: center; gap: 8px; padding: 12px 14px; }
@@ -92,6 +92,7 @@
   .course-new:hover { border-color: var(--primary-line); background: var(--primary-soft); }
   @media (max-width: 520px) { .course-gallery { grid-template-columns: 1fr 1fr; gap: 10px; } .course-tile .ct-art { height: 72px; font-size: 1.6rem; } .course-tile .ct-body { padding: 10px; } .course-tile .ct-title { font-size: .88rem; } }
 </style>
+<link rel="stylesheet" href="/css/portal-look.css">
 </head>
 <body>
 <div class="sidebar-overlay" id="overlay" onclick="closeSidebar()"></div>

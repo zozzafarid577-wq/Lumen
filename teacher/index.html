@@ -39,6 +39,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/assets/app/splash/splash-640x1136.png">
 <link rel="stylesheet" href="/css/portal.css">
 <script>try{if(localStorage.getItem('lumen_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<link rel="stylesheet" href="/css/portal-look.css">
 </head>
 <body>
 <div class="sidebar-overlay" id="overlay" onclick="closeSidebar()"></div>
@@ -64,13 +65,7 @@
 
     <div class="welcome-banner">
       <div class="welcome-text">
-        <div class="welcome-sub">Your space</div>
-        <div class="welcome-name" id="hero-name">Welcome back</div>
-        <p class="welcome-note" id="hero-note">Here is where your class stands today.</p>
-      </div>
-      <div class="welcome-actions">
-        <a href="/teacher/tests.html?action=new" class="btn btn-white btn-sm">New test</a>
-        <a href="/teacher/announcements.html?action=new" class="btn btn-outline btn-sm" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.45)">Announce</a>
+        <div class="welcome-name" id="hero-name">&nbsp;</div>
       </div>
     </div>
 
@@ -166,12 +161,7 @@ const QUICK = [
   if (!me) return;
   renderShell('teacher', me, { title: 'Dashboard' });
 
-  // "Dr Mai …" is greeted as "Dr Mai", not "Dr": a title keeps the name after it.
-  const words = String(me.full_name || '').trim().split(/\s+/);
-  const titled = /^(dr|mr|mrs|ms|miss|prof|mx)\.?$/i.test(words[0] || '') && words[1];
-  document.getElementById('hero-name').textContent = 'Welcome back, ' + (titled ? `${words[0]} ${words[1]}` : words[0]);
-  document.getElementById('hero-note').textContent =
-    me.teacher ? `${me.teacher.display_name}${me.teacher.subject ? ' · ' + me.teacher.subject : ''}` : '';
+  document.getElementById('hero-name').textContent = me.teacher ? me.teacher.display_name : me.full_name;
 
   document.getElementById('quick-actions').innerHTML = QUICK
     .filter(q => staffHasPerm(me, q.perm))

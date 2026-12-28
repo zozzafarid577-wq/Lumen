@@ -30,7 +30,7 @@
   .sn-badge { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); }
   .sn-badge svg { width: 21px; height: 21px; }
   .sn-titles { flex: 1; min-width: 0; }
-  .sn-title { font-family: 'Fredoka', 'Manrope', system-ui, sans-serif; font-weight: 600; font-size: 1.18rem; line-height: 1.3; color: var(--text); }
+  .sn-title { font-family: 'Bricolage Grotesque', 'Manrope', system-ui, sans-serif; font-weight: 600; font-size: 1.18rem; line-height: 1.3; color: var(--text); }
   .sn-meta { font-size: .8rem; color: var(--muted); margin-top: 3px; }
   .sn-when { display: inline-flex; align-items: center; gap: 5px; font-size: .78rem; font-weight: 600; color: var(--primary); background: var(--primary-soft); border-radius: 999px; padding: 3px 10px 3px 8px; margin-top: 7px; }
   .sn-when svg { width: 13px; height: 13px; stroke-width: 2.2; }
@@ -104,17 +104,17 @@
   // frame, so the browser's print window (which also offers "Save as
   // PDF") shows nothing else of the site.
   const cards = new Map();
-  const VARS = ':root{--card:#fff;--bg:#F8F7FC;--border:#E6E3F0;--text:#1B1240;--text-2:#4A4466;--muted:#7E7896;--primary:#7B3FE4;--primary-soft:#F2ECFC;--primary-line:#DAC9F7;--sun-soft:#FFF6D6}';
+  const VARS = ':root{--card:#fff;--bg:#F8F7FC;--border:#E6E3F0;--text:#1B1240;--text-2:#4A4466;--muted:#7E7896;--primary:#7C5CD6;--primary-soft:#F2ECFC;--primary-line:#DAC9F7;--sun-soft:#FFF6D6}';
   window.printSummaryCard = function (key) {
     const n = cards.get(key); if (!n) return;
     const html = window.summaryCardHtml(n, { meta: n.__meta || '', print: false });
     const doc = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escHtml(n.title || 'Summary')}</title>
-      <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+      <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
       <style>${VARS}${css}
       body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;color:var(--text);-webkit-print-color-adjust:exact;print-color-adjust:exact}
       .sn-card,.rp-card{border:none;margin:0}.sn-print,.rp-tools{display:none}
       .sn-brand{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;color:var(--muted);padding:0 20px 10px;border-bottom:2px solid var(--primary)}
-      .sn-brand b{font-family:Fredoka,sans-serif;font-size:1.3rem;color:var(--primary)}
+      .sn-brand b{font-family:Bricolage Grotesque,sans-serif;font-size:1.3rem;color:var(--primary)}
       @page{size:A4;margin:14mm}
       .sn-h,.sn-term,.sn-pts li,.sn-ex,.sn-hw,.sn-rem{break-inside:avoid}</style></head>
       <body><div class="sn-brand"><b>lumen</b><span>Summary notes</span></div>${html}</body></html>`;

@@ -21,7 +21,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lumen">
-<meta name="theme-color" content="#7B3FE4">
+<meta name="theme-color" content="#7C5CD6">
 <!-- The purple screen an iPhone shows while Lumen opens from the home
      screen, one per screen size; without it the launch is a white flash. -->
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1320x2868.png">
@@ -71,7 +71,7 @@
   /* What they are studying, said once at the top. A student with two
      courses open needs to see at a glance which one this is. */
   .hero-kicker {
-    display: inline-block; font: 700 .7rem/1 'Fredoka', sans-serif; letter-spacing: .08em; text-transform: uppercase;
+    display: inline-block; font: 700 .7rem/1 'Bricolage Grotesque', sans-serif; letter-spacing: .08em; text-transform: uppercase;
     color: #1B1240; background: var(--sun); padding: 7px 11px 8px; border-radius: 7px; transform: rotate(-2deg);
     margin-bottom: 14px; position: relative; z-index: 1;
   }
@@ -297,6 +297,7 @@
     .hero-chip { font-size: .7rem; padding: 5px 11px; }
   }
 </style>
+<link rel="stylesheet" href="/css/portal-look.css">
 </head>
 <body>
 <div class="sidebar-overlay" id="overlay" onclick="closeSidebar()"></div>
@@ -543,7 +544,7 @@ function heroWords(first, course) {
   const text = (b.welcome_text || '').trim();
   const head = title
     ? `<div class="hero-hi">${fill(title)}</div>`
-    : `<div class="hero-hi">Hi ${escHtml(first || 'there')},<br><span class="thin">Welcome to</span> ${escHtml(course || 'your course')}&nbsp;!</div>`;
+    : `<div class="hero-hi">Hi ${escHtml(first || 'there')}, <span class="thin">welcome to</span> ${escHtml(course || 'your course')}</div>`;
   return head + (text ? `<p class="hero-text">${fill(text)}</p>` : '');
 }
 
