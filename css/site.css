@@ -324,36 +324,32 @@ svg { stroke-linecap: round; stroke-linejoin: round; }
 .form-msg.err::before { content: '!'; background: var(--primary); color: #fff; }
 
 /* ── AUTH PAGES ──────────────────────────────────────────────── */
-/* The home page's look: white, one pencil line, the black logo on it.
-   The line is Lumen's lilac, or the teacher's own colour once the page
-   has been painted in it (paintBrandColors puts --primary on <html>). */
-.auth-wrap { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; background: #fff; }
-.auth-side {
-  --line: #CBAEFF; --line-d: #AE8AEB;
-  color: var(--ink); padding: 48px; background: #fff;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
-  position: sticky; top: 0; height: 100vh; overflow: hidden; isolation: isolate;
-}
+/* One white card in the middle of the page, with the home page's pencil
+   line running across the whole page behind it. The line is Lumen's
+   lilac, or the teacher's own colour once the page has been painted in
+   it (paintBrandColors puts --primary on <html>). A teacher's own cover
+   picture (.with-cover, further down) takes the left half instead. */
+.auth-wrap { min-height: 100vh; display: grid; background: #fff; }
+.auth-side { --line: #D9C6FF; --line-d: #BFA3F3; position: fixed; inset: 0; z-index: 0; overflow: hidden; }
 html[style*="--primary"] .auth-side {
-  --line: color-mix(in srgb, var(--primary) 45%, #fff); --line-d: color-mix(in srgb, var(--primary) 68%, #fff);
+  --line: color-mix(in srgb, var(--primary) 34%, #fff); --line-d: color-mix(in srgb, var(--primary) 52%, #fff);
 }
-.auth-side::before, .auth-side::after { content: ''; position: absolute; inset: 0; z-index: -1; }
+.auth-side:not(.has-cover) > * { display: none; }
+.auth-side::before, .auth-side::after { content: ''; position: absolute; inset: 0; }
 .auth-side::before { background: var(--line-d); -webkit-mask: url(/assets/pencil/edge.svg) 0 0/100% 100% no-repeat; mask: url(/assets/pencil/edge.svg) 0 0/100% 100% no-repeat; }
 .auth-side::after { background: url(/assets/pencil/shade.webp) 0 0/768px, var(--line); -webkit-mask: url(/assets/pencil/line.svg) 0 0/100% 100% no-repeat; mask: url(/assets/pencil/line.svg) 0 0/100% 100% no-repeat; }
-.auth-side .logo-auth { height: auto; width: min(270px, 60vw); margin: 0 auto; color: var(--ink); }
-.auth-side .tagline-auth { height: 24px; margin: 14px auto 0; }
-.auth-side p { font-size: 1rem; max-width: 40ch; margin: 18px auto 0; }
 .auth-points { list-style: none; display: grid; gap: 11px; margin-top: 18px; text-align: left; }
 .auth-points li { display: flex; align-items: flex-start; gap: 11px; font-size: .88rem; }
 .auth-points svg { width: 17px; height: 17px; color: currentColor; flex-shrink: 0; margin-top: 2px; }
-.auth-main { display: flex; align-items: center; justify-content: center; padding: 48px 24px; }
-.auth-card { width: 100%; max-width: 410px; }
-.auth-card h1 { font-size: 1.8rem; font-weight: 600; margin-bottom: 9px; }
+.auth-main { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; padding: 40px 20px; }
+.auth-card { width: 100%; max-width: 420px; background: #fff; border-radius: 20px; padding: 36px 36px 30px; box-shadow: 0 0 0 1px rgba(42,35,68,.06), 0 30px 60px -28px rgba(42,35,68,.38); }
+.auth-card h1 { font-size: 1.55rem; font-weight: 600; margin-bottom: 8px; text-align: center; }
+.auth-card .lead { text-align: center; }
+.auth-card .card-logo { display: block !important; margin-bottom: 20px !important; }
+.auth-card .card-logo .logo-auth-card { height: auto; width: 116px; margin: 0 auto; }
 .auth-card .btn { border-radius: 10px; box-shadow: none; font-weight: 600; }
 .auth-card .btn:hover { transform: none; box-shadow: none; }
-/* The logo is already on the line beside the form. */
-.auth-side:not(.has-cover):not(.is-join) ~ .auth-main .card-logo { display: none !important; }
-.auth-card .lead { font-size: .92rem; margin-bottom: 30px; }
+.auth-card .lead { font-size: .92rem; margin-bottom: 24px; }
 .auth-foot { margin-top: 26px; font-size: .86rem; text-align: center; }
 .auth-foot a { color: var(--primary); font-weight: 600; }
 
@@ -419,13 +415,8 @@ html[style*="--primary"] .auth-side {
   .hero-inner { grid-template-columns: 1fr; gap: 42px; }
   .grid-3, .steps { grid-template-columns: repeat(2, 1fr); }
   .footer-top { grid-template-columns: 1fr 1fr; }
-  .auth-wrap { grid-template-columns: 1fr; }
-  .auth-wrap { grid-template-rows: auto 1fr; }
-  .auth-side { position: relative; height: auto; padding: 26px 24px 30px; }
-  .auth-side .logo-auth { width: 128px; }
-  .auth-side .tagline-auth { height: 15px; margin-top: 8px; }
-  .auth-side.has-cover, .auth-side.is-join { display: none; }
-  .auth-main { align-items: flex-start; padding: 28px 24px 40px; }
+  .auth-main { padding: 28px 16px; }
+  .auth-card { padding: 28px 22px 24px; }
 }
 @media (max-width: 720px) {
   .nav-links { display: none; }
@@ -450,12 +441,18 @@ html[style*="--primary"] .auth-side {
    name stays at the top and the three points drop to the bottom on a
    dark fade. No card, no margin:
    a picture made for this page is the page. */
-/* Without a picture, the register page's line carries the teacher's name and nothing else. */
-.auth-side.is-join:not(.has-cover) :is(p, .auth-points) { display: none; }
-.auth-side.is-join:not(.has-cover) #side-brand { zoom: 1.5; }
-.auth-side.has-cover { background: #241C22; color: rgba(255,255,255,.9); align-items: stretch; justify-content: space-between; text-align: left; }
-.auth-side.has-cover .logo-auth { width: 150px; margin: 0; color: #fff; }
-.auth-side.has-cover p { margin-left: 0; }
+.auth-side.has-cover {
+  position: sticky; top: 0; height: 100vh; padding: 48px; isolation: isolate;
+  display: flex; flex-direction: column; justify-content: space-between;
+  background: #241C22; color: rgba(255,255,255,.9);
+}
+.auth-side.has-cover .logo-auth { height: auto; width: 150px; color: #fff; }
+.auth-side.has-cover p { font-size: 1rem; max-width: 40ch; }
+@media (min-width: 961px) {
+  .auth-wrap.with-cover { grid-template-columns: 1fr 1fr; }
+  .with-cover .auth-card { box-shadow: none; }
+}
+@media (max-width: 960px) { .auth-side.has-cover { display: none; } }
 .auth-side.has-cover::before {
   content: ''; position: absolute; inset: -60px; width: auto; height: auto; border-radius: 0;
   background: var(--cover) center / cover no-repeat; filter: blur(40px); z-index: 0;
@@ -477,6 +474,6 @@ html[style*="--primary"] .auth-side {
    page. The select is as tall as the input and no wider than its
    longest line, so the number keeps most of the row. */
 .phone-row { display: flex; gap: 8px; }
-.phone-row select { width: auto; max-width: 46%; flex: 0 0 auto; padding-right: 32px; appearance: auto; -webkit-appearance: menulist; }
+.phone-row select { width: auto; max-width: 52%; flex: 0 0 auto; padding-left: 12px; padding-right: 20px; appearance: auto; -webkit-appearance: menulist; }
 .phone-row input { flex: 1 1 auto; min-width: 0; }
 

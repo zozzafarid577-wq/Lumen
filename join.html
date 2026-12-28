@@ -64,7 +64,7 @@
 
   <main class="auth-main">
     <div class="auth-card">
-      <a href="/" aria-label="Lumen home" style="display:inline-block;margin-bottom:28px" id="card-brand"><img src="/assets/lumen-logo.png" alt="Lumen" class="logo-img logo-auth-card"></a>
+      <a href="/" class="card-logo" aria-label="Lumen home" id="card-brand"><img src="/assets/lumen-logo.png" alt="Lumen" class="logo-img logo-auth-card"></a>
 
       <!-- Four states, one at a time: loading, the form, done, and the
            dead end (link closed, or already registered). -->
@@ -155,8 +155,7 @@
            student who cannot get in is not going to go looking for the
            contact page to say so. -->
       <p class="auth-foot" style="margin-top:18px;font-size:.8rem;color:var(--muted)">
-        Still stuck? <a href="https://wa.me/201130052584" target="_blank" rel="noopener">WhatsApp technical support</a>
-        or call <a href="tel:+201130052584">+20 113 005 2584</a>
+        Need help? <a href="https://wa.me/201130052584" target="_blank" rel="noopener">WhatsApp us</a> or call <a href="tel:+201130052584" style="white-space:nowrap">+20 113 005 2584</a>
       </p>
       </div>
 
@@ -367,6 +366,7 @@ function coverSide(url) {
   const side = document.querySelector('.auth-side');
   if (!side) return;
   side.classList.add('has-cover');
+  side.parentElement.classList.add('with-cover');
   side.style.setProperty('--cover', `url("${url.replace(/["\\]/g, '')}")`);
 }
 
@@ -400,7 +400,7 @@ function showTeacher(inv) {
   } catch (_) {}
   const card = el('card-brand');
   card.removeAttribute('href'); card.removeAttribute('aria-label');
-  card.innerHTML = `<span style="display:flex;align-items:center;gap:12px">${badge(48)}<span style="text-align:left"><span style="display:block;font-family:Bricolage Grotesque,Manrope,sans-serif;font-weight:600;font-size:1.15rem;color:var(--ink);line-height:1.2">${escHtml(name)}</span>${inv.space_name ? `<span style="display:block;font-size:.85rem;color:var(--muted)">${escHtml(inv.space_name)}</span>` : ''}</span></span>`;
+  card.innerHTML = `<span style="display:flex;align-items:center;justify-content:center;gap:12px">${badge(48)}<span style="text-align:left"><span style="display:block;font-family:Bricolage Grotesque,Manrope,sans-serif;font-weight:600;font-size:1.15rem;color:var(--ink);line-height:1.2">${escHtml(name)}</span>${inv.space_name ? `<span style="display:block;font-size:.85rem;color:var(--muted)">${escHtml(inv.space_name)}</span>` : ''}</span></span>`;
   el('form-title').textContent = `Join ${name}'s class`;
   document.title = `Join ${name}'s class | Lumen`;
   document.querySelectorAll('#closed-text').forEach(x => { x.textContent = `Ask ${name} for the current registration link.`; });
