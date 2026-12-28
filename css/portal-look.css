@@ -1,0 +1,118 @@
+/* The signed-in pages in Lumen's new look, laid over portal.css. Linked last in <head>,
+   on every portal page except the live class room (meet.html), which has its own layout.
+   The Calm Mind template (html.tpl-mind) keeps its own banner. */
+/* Lumen, inside the portal: the new brand kept plain. Flat colour, sentence case,
+   no shadows, no tilted labels, one shape of button. The teacher's own colour still leads. */
+:root{--primary:#7C5CD6;--primary-hover:#6A4BC2;--accent:#7C5CD6;--brand-rgb:124,92,214;--primary-soft:#F3EFFC;--primary-line:#D9CDF5;--bg:#FBFAFD;--border:#E9E5F2;--text:#2A2344;--text-2:#514A6B;--muted:#6F6888;
+ --shadow-xs:none;--shadow-sm:none;--shadow-md:none;--shadow-lg:0 18px 50px -12px rgba(42,35,68,.25);--shadow-brand:none}
+html body{font-size:1rem}
+html body :is(h1,h2,h3,h4,.page-title,.card-title,.stat-n,.welcome-name,.modal-title,.hero-hi,.unit-title,.pick-h,.result-pct,.hello-name){font-family:'Bricolage Grotesque',system-ui,sans-serif;font-weight:600;letter-spacing:-.012em}
+/* buttons: one flat shape. Filled = the thing to do. Plain words = everything else. */
+html body :is(.btn,.tc-btn,.sc-btn,.row-btn,.fc-btn){border-radius:10px;font:500 .86rem/1 'Bricolage Grotesque',system-ui,sans-serif;padding:10px 16px;box-shadow:none;transform:none;border-width:1px;transition:background .15s,color .15s}
+html body :is(.btn-sm,.row-btn){padding:9px 14px;font-size:.82rem}
+html body .btn-xs{padding:7px 9px;font-size:.78rem}
+html body .btn-icon{padding:0;border-radius:10px}
+html body :is(.btn,.tc-btn,.sc-btn,.row-btn):hover{transform:none!important;box-shadow:none!important}
+html body .btn-outline{background:transparent;border-color:var(--border);color:var(--text)}
+html body .btn-ghost{color:var(--text-2)}
+html body .btn-ghost:hover:not(:disabled){background:var(--primary-soft);color:var(--text)}
+/* menu */
+html body .sidebar{box-shadow:none}
+html body .nav-section{text-transform:none;letter-spacing:0;font-size:.74rem;font-weight:500}
+html body .nav-item{border-radius:10px;font-size:.86rem;font-weight:400}
+html body .nav-item.active{font-weight:500;background:var(--primary-soft)}
+html body .nav-item.active::before{content:none}
+html body .user-avatar{border-radius:50%;box-shadow:none;font-weight:500}
+html body :is(.user-role,.brand-sub){text-transform:none;letter-spacing:0;font-size:.7rem;font-weight:400}
+html body .topbar{box-shadow:none}
+html body .page-title{font-size:1.1rem}
+/* the top of a page: words, not a banner */
+html:not(.tpl-mind) body .welcome-banner:not(.has-pic){background:none;border-radius:0;box-shadow:none;padding:4px 0 0;margin-bottom:22px;min-height:0;overflow:visible}
+html:not(.tpl-mind) body .welcome-banner:not(.has-pic)::before{content:none}
+html:not(.tpl-mind) body .welcome-banner:not(.has-pic) .welcome-name{color:var(--text);font-size:1.9rem;line-height:1.15}
+html:not(.tpl-mind) body .welcome-banner:not(.has-pic) .welcome-note{color:var(--muted);font-size:.95rem;margin-top:5px}
+html body .welcome-sub{display:none}
+html:not(.tpl-mind) body .welcome-banner:not(.has-pic) .hero-inner{padding:30px 28px 4px}
+html:not(.tpl-mind) body .welcome-banner:not(.has-pic) .hero-hi{color:var(--text);font-size:clamp(1.6rem,3.4vw,2.1rem);line-height:1.2;max-width:none}
+html body .hero-hi .thin{font-weight:500;opacity:1}
+html body .hero-spark{display:none}
+html body .hero-kicker{background:none;transform:none;padding:0;margin:0 0 6px;border-radius:0;text-transform:none;letter-spacing:0;font:400 .95rem/1.3 'Inter',sans-serif;color:var(--muted)}
+html:not(.tpl-mind) body .welcome-banner:not(.has-pic) .hero-chips{margin-top:8px;gap:6px 18px}
+html:not(.tpl-mind) body .welcome-banner:not(.has-pic) .hero-chip{background:none;border:0;padding:0;color:var(--text-2);font-size:.88rem;font-weight:400}
+html:not(.tpl-mind) body .welcome-banner:not(.has-pic) .hero-text{color:var(--text-2)}
+/* cards and numbers */
+html body :is(.card,.stat-card,.qa-tile,.course-card,.study-card,.test-card,.unit-card,.q-block,.fold,.help-panel){border-radius:14px;box-shadow:none}
+html body :is(.stat-card,.qa-tile,.course-card,.mat-tile .mt-cover):hover{transform:none;box-shadow:none}
+html body .stat-card::after{content:none}
+html body .stat-icon{display:none}
+html body .stat-n{font-size:2rem;margin-bottom:8px}
+html body .stat-l{text-transform:none;letter-spacing:0;font-size:.88rem;font-weight:400}
+html body .section-head h2{font-size:1.15rem}
+html body .section-head .sub{display:none}
+html body .qa-ic{width:22px;height:22px;background:none;border-radius:0}
+html body .qa-sb{display:none}
+html body .qa-tt{font:500 .92rem/1.2 'Bricolage Grotesque',sans-serif}
+html body .card-title{font-size:1rem}
+/* tables and labels */
+html body .tbl th{text-transform:none;letter-spacing:0;font-size:.78rem;font-weight:500;background:none}
+html body .badge{text-transform:none;letter-spacing:0;font-size:.74rem;font-weight:500;border-radius:7px}
+html body :is(.q-num,.unit-tests,.course-subject,.hello-sub,.paper-sub){text-transform:none;letter-spacing:0;font-size:.8rem;font-weight:500}
+/* student course page */
+html body .courses-rail{flex-direction:column;gap:12px}
+html body .rail-label{padding:0}
+html body .rail-label::after{content:none}
+html body .rail-label span{writing-mode:horizontal-tb;transform:none;font:500 1.2rem/1.2 'Bricolage Grotesque',sans-serif;color:var(--text)}
+html body .rail-label span::first-letter{text-transform:uppercase}
+html body .unit-num:not(.locked){background:var(--primary-soft);color:var(--primary);box-shadow:none;border-radius:10px;font-family:'Bricolage Grotesque',sans-serif;font-weight:500}
+html body .q-opt{border-radius:10px;border-width:1px}
+html body .fc-hint{background:var(--primary-soft);color:var(--text)}
+html body .fc-hint kbd{background:#fff}
+html body .fc-face{border-radius:16px;box-shadow:none}
+html body :is(.form-input,.form-select,.form-textarea){border-radius:10px}
+@media (min-width:769px){html.nav-collapsed body .sidebar :is(.nav-item,.nav-section,.nav-collapse){font-size:0}html.nav-collapsed body .nav-badge{font-size:0}}
+/* practice: plain cards to pick from */
+html body .tile{background:var(--card)!important;color:var(--text);border:1px solid var(--border);border-radius:14px;box-shadow:none;min-height:0;padding:18px}
+html body .tile:hover{transform:none;box-shadow:none;border-color:var(--primary);background:var(--primary-soft)!important}
+html body .tile .blob{display:none}
+html body .tile .big{font:500 1.5rem/1 'Bricolage Grotesque',sans-serif;color:var(--primary);opacity:1}
+html body .tile .name{font:500 1rem/1.3 'Bricolage Grotesque',sans-serif}
+html body .tile .meta{color:var(--muted);opacity:1;font-size:.82rem}
+html body .tile.sel{border-color:var(--primary);outline:1px solid var(--primary)}
+html body .page-hero h1 .soft{font-weight:500}
+html body .badge::first-letter{text-transform:uppercase}
+html body .badge{display:inline-block;line-height:1.45}
+html body :is(.vid-thumb){box-shadow:none}
+html body .course-tile .ct-art{background:var(--primary-soft);color:var(--primary);font-weight:500}
+html[data-theme="dark"] body .nav-item.active{background:color-mix(in srgb,var(--primary) 24%,transparent);color:var(--text)}
+html body .btn-new{border-radius:10px;box-shadow:none;background:var(--primary);font:500 .86rem/1 'Bricolage Grotesque',sans-serif;padding:10px 16px}
+html body .btn-new:hover{transform:none;box-shadow:none;background:var(--primary-hover)}
+html body .btn-new .plus{width:auto;height:auto;background:none}
+html body .empty-state .empty-ic{background:none;width:30px;height:30px;color:var(--muted)}
+html body .alert-info{color:var(--text)}
+/* The greeting is the one pencil-drawn part, like the Lumen line, in the teacher's own colour. Everything else stays plain. */
+:root{--pc:color-mix(in srgb,var(--primary) 42%,#fff);--pd:color-mix(in srgb,var(--primary) 68%,#fff)}
+@supports (color:oklch(from red l c h)){:root{--pc:oklch(from var(--primary) .82 min(.108,calc(c*.7)) calc(h + clamp(0, h - 280, 8)));--pd:oklch(from var(--primary) .7 min(.14,calc(c*.95)) calc(h + clamp(0, h - 280, 8)))}}
+html[data-theme="dark"]{--pc:color-mix(in srgb,var(--primary) 48%,#17122b);--pd:color-mix(in srgb,var(--primary) 78%,#17122b)}
+html:not(.tpl-mind) body .welcome-banner:not(.has-pic){position:relative;isolation:isolate;overflow:visible;padding:34px 36px 36px;margin:8px 6px 38px}
+html:not(.tpl-mind) body .welcome-banner:not(.has-pic) .hero-inner{padding:0}
+html:not(.tpl-mind) body .welcome-banner:not(.has-pic)::after{content:'';display:block;position:absolute;inset:4px -12px -18px 8px;z-index:-2;width:auto;height:auto;border-radius:0;opacity:1;transform:none;background:var(--pd);-webkit-mask-box-image:url(/assets/pencil/rough.webp) 60 fill / 44px / 0 round;pointer-events:none}
+html:not(.tpl-mind) body .welcome-banner:not(.has-pic)::before{content:'';display:block;position:absolute;inset:-8px;z-index:-1;width:auto;height:auto;border-radius:0;opacity:1;transform:none;background:url(/assets/pencil/shade.webp) 0 0/768px,var(--pc);-webkit-mask-box-image:url(/assets/pencil/rough.webp) 60 fill / 44px / 0 round;pointer-events:none}
+html[data-theme="dark"]:not(.tpl-mind) body .welcome-banner:not(.has-pic)::before{background:var(--pc)}
+html:not(.tpl-mind) body .welcome-banner:not(.has-pic) :is(.hero-kicker,.hero-chip,.hero-text,.welcome-note){color:var(--text)}
+@media (max-width:768px){html:not(.tpl-mind) body .welcome-banner:not(.has-pic){padding:26px 24px 28px;margin:6px 4px 32px}}
+html:not(.tpl-mind) body .welcome-banner:not(.has-pic):has(.hero-inner){margin:26px 40px 18px 34px}
+@media (max-width:768px){html:not(.tpl-mind) body .welcome-banner:not(.has-pic):has(.hero-inner){margin:20px 28px 14px 22px;padding:24px 18px 26px}}
+/* Say it once: no repeated subject, time, counts or unit numbers under a name that already says it */
+html body :is(.hero-kicker,.hero-chips,.welcome-note,.stat-hint,.brand-sub,.user-role){display:none!important}
+html body .unit-summary .unit-meta .small.muted{display:none}
+html body .unit-num:not(.locked){display:none}
+html:not(.tpl-mind) body .welcome-banner:not(.has-pic) .hero-hi{margin:0;font-size:clamp(1.65rem,3.6vw,2.3rem)}
+html:not(.tpl-mind) body .welcome-banner:not(.has-pic):has(.hero-inner){padding:44px 38px 46px}
+html:not(.tpl-mind) body .welcome-banner:not(.has-pic) .welcome-name{font-size:2.1rem}
+html:not(.tpl-mind) body .welcome-banner:not(.has-pic){padding:40px 38px 42px}
+html body .unit-summary .unit-title{font-size:1.02rem}
+@media (max-width:768px){html:not(.tpl-mind) body .welcome-banner:not(.has-pic),html:not(.tpl-mind) body .welcome-banner:not(.has-pic):has(.hero-inner){padding:30px 20px 32px}}
+html body :is(.pick-sub,.tile .meta,.vid-kind,.course-tile .ct-sub){display:none!important}
+html body .hero-hi .thin{font-weight:inherit}
+/* Browsers without mask-box-image (Firefox) get the same shaded greeting with plain round corners. */
+@supports not (-webkit-mask-box-image:none){html:not(.tpl-mind) body .welcome-banner:not(.has-pic)::before{border-radius:16px}html:not(.tpl-mind) body .welcome-banner:not(.has-pic)::after{display:none}}

@@ -458,10 +458,10 @@ function showOutageScreen(message) {
     + 'justify-content:center;padding:24px;font-family:Inter,system-ui,sans-serif';
   el.innerHTML = `
     <div style="max-width:430px;background:#fff;border:1px solid #EDDDE6;border-radius:18px;padding:34px;text-align:center;box-shadow:0 10px 34px rgba(27,21,25,.09)">
-      <div style="font-family:Manrope,sans-serif;font-size:1.6rem;font-weight:500;letter-spacing:-.045em;margin-bottom:16px">L<span style="color:#7B3FE4;font-weight:700;border-bottom:.12em solid #7B3FE4">u</span>men</div>
+      <div style="font-family:Manrope,sans-serif;font-size:1.6rem;font-weight:500;letter-spacing:-.045em;margin-bottom:16px">L<span style="color:#7C5CD6;font-weight:700;border-bottom:.12em solid #7C5CD6">u</span>men</div>
       <div style="font-family:Manrope,sans-serif;font-size:1.05rem;font-weight:800;color:#1B1519;margin-bottom:10px">Back shortly</div>
       <p style="margin:0 0 20px;font-size:.9rem;line-height:1.6;color:#554C53">${escHtml(message || SERVICE_DOWN_MESSAGE)}</p>
-      <button onclick="location.reload()" style="background:#7B3FE4;color:#fff;border:0;border-radius:9999px;padding:12px 26px;font-size:.88rem;font-weight:600;cursor:pointer;font-family:Manrope,sans-serif">Try again</button>
+      <button onclick="location.reload()" style="background:#7C5CD6;color:#fff;border:0;border-radius:9999px;padding:12px 26px;font-size:.88rem;font-weight:600;cursor:pointer;font-family:Manrope,sans-serif">Try again</button>
     </div>`;
   document.body.appendChild(el);
 }
@@ -571,12 +571,12 @@ function installStyles() {
   css.id = 'install-css';
   css.textContent = `
     .install-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px;
-      font: 700 .86rem/1 Manrope, system-ui, sans-serif; color:#fff; background:#7B3FE4;
+      font: 700 .86rem/1 Manrope, system-ui, sans-serif; color:#fff; background:#7C5CD6;
       border:0; border-radius:9999px; padding:11px 18px; cursor:pointer;
-      box-shadow:0 4px 14px rgba(123,63,228,.28); -webkit-tap-highlight-color:transparent; }
+      box-shadow:0 4px 14px rgba(124,92,214,.28); -webkit-tap-highlight-color:transparent; }
     .install-btn:active { transform:scale(.97); }
     .install-btn.block { display:flex; width:100%; padding:14px 18px; font-size:.95rem; }
-    .install-btn.soft { color:#7B3FE4; background:rgba(123,63,228,.1); box-shadow:none; padding:9px 14px; font-size:.8rem; }
+    .install-btn.soft { color:#7C5CD6; background:rgba(124,92,214,.1); box-shadow:none; padding:9px 14px; font-size:.8rem; }
     .install-veil { position:fixed; inset:0; z-index:10000; background:rgba(20,10,22,.55);
       display:flex; align-items:flex-end; justify-content:center; animation:inst-fade .2s ease; }
     .install-sheet { width:100%; max-width:440px; background:#fff; color:#1c1720; border-radius:22px 22px 0 0;
@@ -586,7 +586,7 @@ function installStyles() {
     .install-sheet .lead { margin:0 0 18px; color:#6f6672; font-size:.86rem; text-align:center; line-height:1.45; }
     .install-step { display:flex; align-items:center; gap:14px; padding:13px 14px; border-radius:14px;
       background:#f7f1f7; margin-bottom:10px; font-size:.92rem; line-height:1.35; }
-    .install-step .n { width:26px; height:26px; flex-shrink:0; border-radius:50%; background:#7B3FE4; color:#fff;
+    .install-step .n { width:26px; height:26px; flex-shrink:0; border-radius:50%; background:#7C5CD6; color:#fff;
       font-weight:800; font-size:.8rem; display:flex; align-items:center; justify-content:center; }
     .install-step .ic { margin-left:auto; color:#2f7cf6; display:flex; }
     .install-close { display:block; margin:16px auto 0; background:none; border:0; color:#8b8089;
@@ -708,7 +708,7 @@ function mountInstallButton(host, { style = '', label = 'Install the app' } = {}
 const BRAND_THEMES = [
   // The logo's own purple: the default for every space that has not
   // chosen another.
-  { key: 'lumen',    name: 'Lumen',    color: '#7B3FE4' },
+  { key: 'lumen',    name: 'Lumen',    color: '#7C5CD6' },
   { key: 'plum',     name: 'Plum',     color: '#A2509F' },
   { key: 'ocean',    name: 'Ocean',    color: '#1F6FB2' },
   { key: 'emerald',  name: 'Emerald',  color: '#138A63' },
@@ -800,7 +800,7 @@ function brandColor(branding) {
 }
 
 function brandPalette(hex) {
-  const rgb = hexToRgb(hex) || hexToRgb('#7B3FE4');
+  const rgb = hexToRgb(hex) || hexToRgb('#7C5CD6');
   return {
     '--primary': rgbToHex(rgb),
     '--primary-hover': rgbToHex(mixRgb(rgb, [0, 0, 0], 0.16)),
@@ -1074,9 +1074,9 @@ function lumenWordmark({ animate = false, cls = '', title = 'Lumen' } = {}) {
         <path class="lw-ink" style="--i:4" pathLength="1" d="${LUMEN_N}" clip-path="url(#${id}c)"/>
         <g class="lw-body"><rect x="30" y="330" width="181" height="50"/><rect x="355" y="40" width="183" height="80"/></g>
         <g class="lw-tip"><path d="M355 41H538L446.5 -150Z" fill="#F6D6A8"/><path d="M413 -80H480L446.5 -150Z" fill="#4B4560"/></g>
-        <g class="lw-ferrule"><rect x="26" y="380" width="189" height="40" fill="#E3D9FF"/><path d="M26 400H215" stroke="#7B3FE4" stroke-opacity=".35" stroke-width="9"/></g>
+        <g class="lw-ferrule"><rect x="26" y="380" width="189" height="40" fill="#E3D9FF"/><path d="M26 400H215" stroke="#7C5CD6" stroke-opacity=".35" stroke-width="9"/></g>
         <g class="lw-eraser" fill="#FFD23F"><g class="lw-glow" filter="url(#${id}g)"><path d="${LUMEN_ERASER}"/></g><path d="${LUMEN_ERASER}"/></g>
-        <path class="lw-grain" d="M120.5 110V350M446.5 70V230" stroke="#7B3FE4" stroke-opacity=".22" stroke-width="14" stroke-linecap="round"/>
+        <path class="lw-grain" d="M120.5 110V350M446.5 70V230" stroke="#7C5CD6" stroke-opacity=".22" stroke-width="14" stroke-linecap="round"/>
       </g>
     </g>
   </svg>`;
