@@ -151,7 +151,7 @@ async function mountLiveBanner() {
 // after it reads that subject's students and courses. Asked for once per
 // visit and kept for the tab, so it costs nothing on every page after.
 async function mountSpaceSwitcher(profile) {
-  const key = `lumen_spaces:${profile.id}:${profile.teacher_id}`;
+  const key = `lumen_spaces:v2:${profile.id}:${profile.teacher_id}`;
   let list = null;
   try { list = JSON.parse(sessionStorage.getItem(key) || 'null'); } catch (_) {}
   if (!list) {
@@ -171,32 +171,67 @@ async function mountSpaceSwitcher(profile) {
   const box = document.createElement('div');
   box.id = 'space-switch';
   box.style.cssText = 'padding:0 0 10px';
-  // One doodle for each subject, a tap away, rather than a drop-down.
-  box.innerHTML = `<div class="nav-section">Subject</div>
-    ${list.map(x => {
-      const here = x.id === profile.teacher_id;
-      const color = /^#[0-9a-f]{6}$/i.test(x.color || '') ? x.color : 'var(--primary)';
-      const pic = x.logo
-        ? `<img src="${escHtml(x.logo)}" alt="" style="width:34px;height:34px;object-fit:contain;border-radius:9px;flex:none">`
-        : avatarHtml(avatarKey({ avatar: x.avatar, subject: x.subject, name: x.name }), { size: 38, color });
-      return `<button type="button" class="space-pick" data-space="${escHtml(x.id)}"${here ? ' aria-current="true"' : ''}>${pic}<span>${escHtml(x.name)}</span></button>`;
-    }).join('')}`;
+  // A drop-down of our own, not the browser's: the subject being taught
+  // now with its doodle, and the others in a list that opens under it.
+  const face = (x) => {
+    const color = /^#[0-9a-f]{6}$/i.test(x.color || '') ? x.color : 'var(--primary)';
+    const pic = x.logo
+      ? `<img src="${escHtml(x.logo)}" alt="" style="width:32px;height:32px;object-fit:contain;border-radius:9px;flex:none">`
+      : avatarHtml(avatarKey({ avatar: x.avatar, subject: x.subject, name: x.name }), { size: 34, color });
+    return `${pic}<span>${escHtml(x.name)}</span>`;
+  };
+  const now = list.find(x => x.id === profile.teacher_id) || list[0];
+  box.innerHTML = `<div class="nav-section" id="space-label">Subject</div>
+    <button type="button" class="space-now" id="space-now" aria-haspopup="listbox" aria-expanded="false" aria-controls="space-list" aria-labelledby="space-label space-now">${face(now)}
+      <svg class="space-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div class="space-list" id="space-list" role="listbox" aria-labelledby="space-label" hidden>
+      ${list.map(x => `<button type="button" role="option" class="space-pick" tabindex="-1" data-space="${escHtml(x.id)}" aria-selected="${x.id === profile.teacher_id}">${face(x)}</button>`).join('')}
+    </div>`;
   scroll.insertBefore(box, scroll.firstChild);
+  const btn = box.querySelector('.space-now');
+  const was = btn.innerHTML;
+  const menu = box.querySelector('.space-list');
   const picks = [...box.querySelectorAll('.space-pick')];
+  const open = (yes) => { menu.hidden = !yes; btn.setAttribute('aria-expanded', String(yes)); };
+  const openAt = () => { open(true); (picks.find(b => b.getAttribute('aria-selected') === 'true') || picks[0]).focus(); };
+  btn.addEventListener('click', () => (menu.hidden ? openAt() : open(false)));
+  btn.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); openAt(); }
+  });
+  menu.addEventListener('keydown', (e) => {
+    const at = picks.indexOf(document.activeElement);
+    const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: picks.length - 1 }[e.key];
+    if (to !== undefined) { e.preventDefault(); picks[(to + picks.length) % picks.length].focus(); }
+    // Escape closes this list only, not the phone's side menu around it.
+    if (e.key === 'Escape') { e.stopPropagation(); open(false); btn.focus(); }
+  });
+  box.addEventListener('focusout', (e) => { if (e.relatedTarget && !box.contains(e.relatedTarget)) open(false); });
+  document.addEventListener('click', (e) => { if (!box.contains(e.target)) open(false); });
   picks.forEach(b => b.addEventListener('click', async () => {
     const target = b.dataset.space;
+    open(false);
+    btn.focus();
     if (target === profile.teacher_id) return;
-    picks.forEach(x => { x.disabled = true; });
+    btn.innerHTML = b.innerHTML;
+    btn.disabled = true;
     try {
       await apiPost('/api/support', { flow: 'switch-space', teacher_id: target });
       await sb.auth.refreshSession();
       try { Object.keys(sessionStorage).filter(k => k.startsWith('lumen_spaces:')).forEach(k => sessionStorage.removeItem(k)); } catch (_) {}
       location.href = profile.role === 'student' ? homeFor('student') : '/teacher/';
     } catch (err) {
-      picks.forEach(x => { x.disabled = false; });
+      btn.innerHTML = was;
+      btn.disabled = false;
       showToast(err.message || 'Could not switch subject.', 'error');
     }
   }));
+}
+
+// After a look is saved: the drop-down shows it too, so read it afresh.
+function refreshSpaceSwitcher(profile) {
+  try { Object.keys(sessionStorage).filter(k => k.startsWith('lumen_spaces:')).forEach(k => sessionStorage.removeItem(k)); } catch (_) {}
+  document.getElementById('space-switch')?.remove();
+  if (profile.role === 'teacher') mountSpaceSwitcher(profile);
 }
 
 // The strip across the top of every student page a teacher is
@@ -377,7 +412,13 @@ async function refreshStudyTabs(which, profile) {
   if (has.join() === studyHas().join()) return;
   try { sessionStorage.setItem('lumen_has', JSON.stringify(has)); } catch (_) {}
   const aside = document.getElementById('sidebar');
-  if (aside) { aside.innerHTML = sidebarHtml(which, profile); paintIdentity(profile); if (profile.teacher) paintBrandMark(profile.teacher); markActiveNav(); }
+  if (!aside) return;
+  aside.innerHTML = sidebarHtml(which, profile);
+  paintIdentity(profile);
+  if (profile.teacher) paintBrandMark(profile.teacher);
+  markActiveNav();
+  // The redraw takes the subject drop-down with it: put it back.
+  if (profile.role === 'student' && !profile.preview) mountSpaceSwitcher(profile);
 }
 
 function sidebarHtml(which, profile) {
