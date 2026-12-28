@@ -1,6 +1,7 @@
 import { admin } from './_lib/supabase.js';
 import { handler, HttpError, authenticate, requireRoles } from './_lib/auth.js';
 import { sendEmail } from './_lib/email.js';
+import { emailFrame, reportBits } from './_lib/email-frame.js';
 import { telegramSend, resultText, ownLink } from './_lib/telegram.js';
 
 // Telling a parent how their child did, on the day.
@@ -100,33 +101,24 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<':
 export function resultEmail({ student, test, shown, score, maxScore, passed, passMark, space, when, telegramLink = null }) {
   const colour = passed ? '#147A57' : '#C62F45';
   const date = when ? new Date(when).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-  return `<!DOCTYPE html>
-<html><body style="margin:0;padding:0;background:#FDF6F7">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FDF6F7;padding:32px 16px">
-    <tr><td align="center">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid #EDDDE6;border-radius:18px;padding:34px;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
-        <tr><td>
-          <div style="font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#A2509F">${esc(space)}</div>
-          <h1 style="margin:10px 0 6px;font-size:21px;color:#1B1519">${esc(student)}'s result</h1>
-          <p style="margin:0 0 22px;color:#8B8089;font-size:14px">${esc(test)}${date ? ` · ${esc(date)}` : ''}</p>
-
-          <div style="text-align:center;background:#FAF8FA;border:1px solid #EDDDE6;border-radius:14px;padding:22px">
-            <div style="font-size:42px;font-weight:800;line-height:1;color:${colour}">${esc(shown)}</div>
-            <div style="margin-top:8px;font-size:14px;color:#554C53">
+  const { INK_2, MUTED, SOFT, LINE, HEAD_FONT } = reportBits;
+  return emailFrame({
+    eyebrow: space,
+    heading: `${student}'s result`,
+    body: `
+          <p style="margin:0 0 20px;color:${MUTED};font-size:14px;line-height:1.5">${esc(test)}${date ? ` · ${esc(date)}` : ''}</p>
+          <div style="text-align:center;background:${SOFT};border:1px solid ${LINE};border-radius:14px;padding:22px">
+            <div style="font-family:${HEAD_FONT};font-size:42px;font-weight:600;line-height:1;color:${colour}">${esc(shown)}</div>
+            <div style="margin-top:8px;font-size:14px;line-height:1.5;color:${INK_2}">
               ${passed ? 'Passed' : 'Did not pass'}${passMark != null ? ` (pass mark ${esc(passMark)}%)` : ''}
             </div>
           </div>
-
-          <p style="margin:22px 0 0;color:#554C53;font-size:14px;line-height:1.6">
+          <p style="margin:22px 0 0;color:${INK_2};font-size:14px;line-height:1.6">
             This is an automatic message sent when a test is finished. Please reply to your
             teacher directly if you would like to talk about it.
           </p>${telegramLink ? `
           <p style="margin:14px 0 0;font-size:14px;line-height:1.6">
-            <a href="${esc(telegramLink)}" style="color:#229ED9;font-weight:700">Get ${esc(student)}'s results on Telegram</a> — free, press Start once.
-          </p>` : ''}
-        </td></tr>
-      </table>
-    </td></tr>
-  </table>
-</body></html>`;
+            <a href="${esc(telegramLink)}" style="color:#6A4BC2;font-weight:600">Get ${esc(student)}'s results on Telegram</a> — free, press Start once.
+          </p>` : ''}`,
+  });
 }

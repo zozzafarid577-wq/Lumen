@@ -136,13 +136,14 @@ describe('templates', () => {
   });
 
   it('carry the Lumen header on every message', () => {
-    // A gradient no client is obliged to honour, over a background colour
-    // every client does: the band must never render as a white gap.
+    // The header is a picture, which a client may block, over a background
+    // colour every client honours: the band must never be a white gap.
     for (const html of [
       accountReady(args).html,
       studentInvite({ ...args, setupUrl: 'https://lumen.test/setup/AbC123' }).html,
     ]) {
-      expect(html).toMatch(/bgcolor="#A2509F"/);
+      expect(html).toMatch(/bgcolor="#E4D8FF"/);
+      expect(html).toContain('assets/email/header.png');
       expect(html).toContain('Educate with Excellence');
     }
   });

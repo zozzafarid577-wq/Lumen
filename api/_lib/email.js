@@ -11,6 +11,11 @@
 //      convenience, never the only copy — which is also why a failed
 //      send is reported back to the teacher rather than swallowed.
 
+import { esc, emailFrame, buttonHtml, reportBits } from './email-frame.js';
+
+const { BRAND, INK, INK_2, MUTED, LINE, SOFT, HEAD_FONT } = reportBits;
+export { reportBits };
+
 const BREVO_URL = 'https://api.brevo.com/v3/smtp/email';
 // The transactional blocklist — not the Contacts list. Nothing in Lumen
 // ever creates a contact: every address is passed inline on the send.
@@ -308,30 +313,11 @@ export function explain(raw) {
 
 // ── Templates ─────────────────────────────────────────────────────
 
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-
-// One layout behind every message, so a Lumen email is recognisable
-// before a word of it is read.
-//
-// Written the way email has to be written rather than the way the site
-// is: tables for structure, styles inline, no web fonts. The one image is
-// the wordmark, and its alt text is styled as the word "lumen" in white,
-// so a client that blocks images still shows the name. The brand band uses background-color first and a gradient
-// second, so a client that ignores the gradient still gets purple rather
-// than a white gap where the header should be.
-//
 // `rows` are the details being handed over; `highlight` names the one of
 // them that is the point of the message — a password — and gets it out
 // of the small print and into a panel of its own. `bullets` are the
 // short, cheerful "here is what is waiting" lines; they are optional and
 // left out of anything serious.
-const BRAND = '#A2509F';
-const INK = '#1B1519';
-const INK_2 = '#554C53';
-const MUTED = '#8B8089';
-const LINE = '#EDDDE6';
-const FONT = '-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif';
-
 function layout({ heading, intro, rows = [], highlight, bullets = [], note, loginUrl, cta = 'Sign in to Lumen', arabic = null }) {
   // The same message again, in Arabic, under a rule. Two rules it has to
   // follow to arrive readable: dir="rtl" on the block, because Arabic
@@ -345,7 +331,7 @@ function layout({ heading, intro, rows = [], highlight, bullets = [], note, logi
   const rtl = arabic ? `
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" dir="rtl" style="margin:24px 0 0;padding-top:22px;border-top:1px solid ${LINE}">
             <tr><td style="text-align:right;direction:rtl">
-              <h2 style="margin:0 0 10px;font-size:19px;line-height:1.4;color:${INK}">${arabic.heading}</h2>
+              <h2 style="margin:0 0 10px;font-family:${HEAD_FONT};font-weight:600;font-size:19px;line-height:1.4;color:${INK}">${arabic.heading}</h2>
               <p style="margin:0 0 14px;font-size:15px;line-height:1.8;color:${INK_2}">${arabic.intro}</p>
               ${arabic.note ? `<p style="margin:0;font-size:13px;line-height:1.8;color:${MUTED}">${arabic.note}</p>` : ''}
             </td></tr>
@@ -362,14 +348,14 @@ function layout({ heading, intro, rows = [], highlight, bullets = [], note, logi
   };
 
   const detail = rows.length ? `
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FAF8FA;border:1px solid ${LINE};border-radius:14px;padding:4px 18px;margin:0 0 22px">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${SOFT};border:1px solid ${LINE};border-radius:14px;padding:4px 18px;margin:0 0 22px">
             ${rows.map(line).join('')}
           </table>` : '';
 
   const chip = highlight ? `
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px">
-            <tr><td align="center" style="background:#FBF0FA;border:1px dashed ${BRAND};border-radius:14px;padding:18px 20px">
-              <div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:${BRAND};margin-bottom:8px">${esc(highlight[0])}</div>
+            <tr><td align="center" style="background:#F3EFFC;border-radius:12px;padding:18px 20px">
+              <div style="font-size:13px;font-weight:600;color:${INK_2};margin-bottom:8px">${esc(highlight[0])}</div>
               <div style="font-size:23px;font-weight:700;color:${INK};font-family:ui-monospace,Menlo,monospace;letter-spacing:1px;word-break:break-all">${esc(highlight[1])}</div>
             </td></tr>
           </table>` : '';
@@ -389,7 +375,7 @@ function layout({ heading, intro, rows = [], highlight, bullets = [], note, logi
   const button = loginUrl && cta ? `
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px">
             <tr><td align="center">
-              <a href="${esc(loginUrl)}" style="display:inline-block;background-color:${BRAND};color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;padding:15px 34px;border-radius:9999px">${esc(cta)} &rarr;</a>
+              ${buttonHtml(loginUrl, cta)}
             </td></tr>
           </table>` : '';
 
@@ -400,38 +386,16 @@ function layout({ heading, intro, rows = [], highlight, bullets = [], note, logi
   // The charset is not decoration: a teacher's space is called things
   // like "Dr. Hany — Biology", and without it that dash arrives as
   // mojibake in half the mail clients there are.
-  return `<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-</head>
-<body style="margin:0;padding:0;background:#FDF6F7">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FDF6F7;padding:32px 16px">
-    <tr><td align="center">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid ${LINE};border-radius:20px;overflow:hidden;font-family:${FONT}">
-
-        <tr><td bgcolor="${BRAND}" style="background-color:${BRAND};background-image:linear-gradient(120deg,#7E3C7C 0%,${BRAND} 55%,#C070BD 100%);padding:26px 34px">
-          <img src="https://lumenlearn.site/assets/lumen-logo-light.png" width="97" height="32" alt="lumen" style="display:block;border:0;height:32px;width:97px;font-size:28px;font-weight:700;color:#ffffff">
-          <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#F0D3EF;margin-top:6px">Educate with Excellence</div>
-        </td></tr>
-
-        <tr><td style="padding:32px 34px 34px">
-          <h1 style="margin:0 0 12px;font-size:21px;line-height:1.3;color:${INK}">${esc(heading)}</h1>
+  return emailFrame({
+    heading,
+    body: `
           <p style="margin:0 0 22px;font-size:15px;line-height:1.65;color:${INK_2}">${intro}</p>
 ${detail}${chip}${list}
 ${button}
-
           <p style="margin:0;padding-top:18px;border-top:1px solid ${LINE};font-size:13px;line-height:1.6;color:${MUTED}">${note}</p>
-${rtl}
-        </td></tr>
-      </table>
-      <p style="max-width:520px;margin:18px auto 0;font-size:12px;color:${MUTED};font-family:${FONT};text-align:center">
-        ${footNote}
-      </p>
-    </td></tr>
-  </table>
-</body></html>`;
+${rtl}`,
+    footer: footNote,
+  });
 }
 
 const firstName = (name) => (name ? esc(String(name).trim().split(/\s+/)[0]) : '');
@@ -626,7 +590,7 @@ export function weeklyReport({ studentName, spaceName, teacherEmail, weekLabel, 
     getting: ['Getting there', 'في الطريق', '#B54708'],
     weak: ['Needs work', 'محتاج تركيز', '#B42318'],
   };
-  const unitLine = (u) => `<strong style="color:${LEVEL[u.level][2]}">${LEVEL[u.level][0]}</strong> — ${esc(u.title)} <span style="color:#8A8089">(${u.pct}%)</span>`;
+  const unitLine = (u) => `<strong style="color:${LEVEL[u.level][2]}">${LEVEL[u.level][0]}</strong> — ${esc(u.title)} <span style="color:#6F6888">(${u.pct}%)</span>`;
   const order = { weak: 0, getting: 1, strong: 2 };
   const sorted = units.slice().sort((a, b) => order[a.level] - order[b.level] || a.pct - b.pct);
   const focus = sorted.filter(u => u.level !== 'strong').slice(0, 2);
@@ -722,7 +686,7 @@ export function siteUrlFor(req, path = '/') {
 
 // ── Reports to the teacher ────────────────────────────────────────
 // The morning group report and the hardest-questions email. The same
-// frame as every Lumen email (brand band, white card, soft background),
+// frame as every Lumen email (emailFrame),
 // wider, because these carry lists rather than a sentence: a row of
 // number tiles first — the answer to "how did they do" before a word is
 // read — then sections, then a button into Lumen.
@@ -733,10 +697,10 @@ export function teacherReport({ eyebrow, heading, intro, tiles = [], sections = 
   const W = 620;
   const tileCells = tiles.map(([n, label, tone]) => `
           <td width="${Math.floor(100 / tiles.length)}%" valign="top" style="padding:0 5px">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FAF8FA;border:1px solid ${LINE};border-radius:14px">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${SOFT};border:1px solid ${LINE};border-radius:14px">
               <tr><td align="center" style="padding:14px 6px 12px">
-                <div style="font-size:26px;line-height:1;font-weight:700;color:${tone === 'bad' ? '#B42318' : BRAND}">${esc(n)}</div>
-                <div style="margin-top:6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:${MUTED};font-weight:600">${esc(label)}</div>
+                <div style="font-family:${HEAD_FONT};font-size:26px;line-height:1;font-weight:600;color:${tone === 'bad' ? '#B42318' : INK}">${esc(n)}</div>
+                <div style="margin-top:6px;font-size:12px;line-height:1.3;color:${MUTED}">${esc(label)}</div>
               </td></tr>
             </table>
           </td>`).join('');
@@ -744,8 +708,8 @@ export function teacherReport({ eyebrow, heading, intro, tiles = [], sections = 
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 8px"><tr>${tileCells}</tr></table>` : '';
   const sectionsHtml = sections.map(s => `
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:26px 0 0">
-            <tr><td style="padding:0 0 10px;border-bottom:2px solid ${BRAND}">
-              <span style="font-size:17px;font-weight:700;color:${INK}">${esc(s.title)}</span>
+            <tr><td style="padding:0 0 10px;border-bottom:2px solid #CBAEFF">
+              <span style="font-family:${HEAD_FONT};font-size:18px;font-weight:600;color:${INK}">${esc(s.title)}</span>
               ${s.sub ? `<span style="font-size:13px;color:${MUTED}">&nbsp;·&nbsp;${esc(s.sub)}</span>` : ''}
             </td></tr>
             <tr><td style="padding-top:4px">${s.html}</td></tr>
@@ -753,40 +717,14 @@ export function teacherReport({ eyebrow, heading, intro, tiles = [], sections = 
   const btn = button ? `
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:28px 0 4px">
             <tr><td align="center">
-              <a href="${esc(button.url)}" style="display:inline-block;background-color:${BRAND};color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;padding:14px 30px;border-radius:9999px">${esc(button.label)} &rarr;</a>
+              ${buttonHtml(button.url, button.label)}
             </td></tr>
           </table>` : '';
-  return `<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-</head>
-<body style="margin:0;padding:0;background:#FDF6F7">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FDF6F7;padding:28px 12px">
-    <tr><td align="center">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:${W}px;background:#ffffff;border:1px solid ${LINE};border-radius:20px;overflow:hidden;font-family:${FONT}">
-        <tr><td bgcolor="${BRAND}" style="background-color:${BRAND};background-image:linear-gradient(120deg,#7E3C7C 0%,${BRAND} 55%,#C070BD 100%);padding:24px 30px">
-          <img src="https://lumenlearn.site/assets/lumen-logo-light.png" width="91" height="30" alt="lumen" style="display:block;border:0;height:30px;width:91px;font-size:26px;font-weight:700;color:#ffffff">
-          <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#F0D3EF;margin-top:6px">${esc(eyebrow)}</div>
-        </td></tr>
-        <tr><td style="padding:28px 30px 30px">
-          <h1 style="margin:0 0 8px;font-size:22px;line-height:1.3;color:${INK}">${esc(heading)}</h1>
+  return emailFrame({
+    width: W, eyebrow, heading,
+    body: `
           <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:${INK_2}">${intro}</p>
-${tilesHtml}${sectionsHtml}${btn}
-        </td></tr>
-      </table>
-      <p style="max-width:${W}px;margin:16px auto 0;font-size:12px;line-height:1.6;color:${MUTED};font-family:${FONT};text-align:center">${footer || 'Sent by Lumen.'}</p>
-    </td></tr>
-  </table>
-</body></html>`;
+${tilesHtml}${sectionsHtml}${btn}`,
+    footer: footer || 'Sent by Lumen.',
+  });
 }
-
-// Small pieces the two reports share.
-export const reportBits = {
-  esc, BRAND, INK, INK_2, MUTED, LINE,
-  pill: (text, tone) => {
-    const c = tone === 'bad' ? ['#FDECEA', '#B42318'] : tone === 'good' ? ['#E7F4EF', '#1F7A4D'] : ['#F3EEF3', '#554C53'];
-    return `<span style="display:inline-block;background:${c[0]};color:${c[1]};font-size:12px;font-weight:700;padding:3px 9px;border-radius:9999px;white-space:nowrap">${esc(text)}</span>`;
-  },
-};

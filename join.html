@@ -28,7 +28,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lumen">
-<meta name="theme-color" content="#7B3FE4">
+<meta name="theme-color" content="#7C5CD6">
 <!-- The purple screen an iPhone shows while Lumen opens from the home
      screen, one per screen size; without it the launch is a white flash. -->
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/app/splash/splash-1320x2868.png">
@@ -49,10 +49,10 @@
 <body>
 
 <div class="auth-wrap">
-  <aside class="auth-side">
-    <a href="/" aria-label="Lumen home" id="side-brand"><img src="/assets/lumen-logo-light.png" alt="Lumen" class="logo-img logo-auth"></a>
+  <aside class="auth-side is-join">
+    <a href="/" aria-label="Lumen home" id="side-brand"><img src="/assets/lumen-logo-black.png" alt="Lumen" class="logo-img logo-auth"></a>
     <div>
-      <img src="/assets/lumen-tagline-light.png" alt="Educate with Excellence" class="tagline-img tagline-auth" id="side-tagline">
+      <img src="/assets/lumen-tagline.png" alt="Educate with Excellence" class="tagline-img tagline-auth" id="side-tagline">
       <p id="side-text">Register once and everything for your course is yours:</p>
       <ul class="auth-points">
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Lesson files and the recording after every session</li>
@@ -60,7 +60,6 @@
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Your results and progress, shared with your family</li>
       </ul>
     </div>
-    <p style="font-size:.8rem;opacity:.6">© <span class="year">2026</span> Lumen</p>
   </aside>
 
   <main class="auth-main">
@@ -216,7 +215,6 @@
 <script src="/js/config.js"></script>
 <script src="/js/ui.js"></script>
 <script>
-document.querySelectorAll('.year').forEach(el => { el.textContent = new Date().getFullYear(); });
 
 // The token is in the path — /join/AbC123 — so the link a teacher pastes
 // into WhatsApp has nothing after it that looks like tracking. ?t= is
@@ -370,8 +368,6 @@ function coverSide(url) {
   if (!side) return;
   side.classList.add('has-cover');
   side.style.setProperty('--cover', `url("${url.replace(/["\\]/g, '')}")`);
-  const tag = el('side-tagline');
-  if (tag) tag.remove();
 }
 
 function showTeacher(inv) {
@@ -386,8 +382,10 @@ function showTeacher(inv) {
     : `<span style="display:inline-flex;width:${size}px;height:${size}px;border-radius:12px;background:var(--primary);color:#fff;align-items:center;justify-content:center;font-weight:800;font-size:${Math.round(size / 2.2)}px;font-family:Manrope,sans-serif">${escHtml(name.replace(/^(dr|mr|mrs|ms|miss)\.?\s+/i, '').trim().charAt(0).toUpperCase())}</span>`;
   const side = el('side-brand');
   side.removeAttribute('href'); side.removeAttribute('aria-label');
-  side.innerHTML = `<span style="display:flex;align-items:center;gap:12px;color:#fff">${badge(44)}<span style="font-family:Manrope,sans-serif;font-weight:800;font-size:1.25rem;line-height:1.2">${escHtml(name)}</span></span>`;
+  side.innerHTML = `<span style="display:flex;align-items:center;gap:12px;justify-content:center;color:inherit">${badge(44)}<span style="font-family:Bricolage Grotesque,Manrope,sans-serif;font-weight:600;font-size:1.25rem;line-height:1.2">${escHtml(name)}</span></span>`;
   el('side-text').textContent = `Register once and everything for ${name}'s classes is yours:`;
+  // Lumen's own line of words does not go under a teacher's name.
+  el('side-tagline')?.remove();
   // The teacher's own picture where Lumen's tagline was, and their icon
   // in the tab. Kept on this device too, so the sign-in page a student
   // lands on next looks like the same place.
@@ -402,7 +400,7 @@ function showTeacher(inv) {
   } catch (_) {}
   const card = el('card-brand');
   card.removeAttribute('href'); card.removeAttribute('aria-label');
-  card.innerHTML = `<span style="display:flex;align-items:center;gap:12px">${badge(48)}<span style="text-align:left"><span style="display:block;font-family:Manrope,sans-serif;font-weight:800;font-size:1.15rem;color:var(--ink);line-height:1.2">${escHtml(name)}</span>${inv.space_name ? `<span style="display:block;font-size:.85rem;color:var(--muted)">${escHtml(inv.space_name)}</span>` : ''}</span></span>`;
+  card.innerHTML = `<span style="display:flex;align-items:center;gap:12px">${badge(48)}<span style="text-align:left"><span style="display:block;font-family:Bricolage Grotesque,Manrope,sans-serif;font-weight:600;font-size:1.15rem;color:var(--ink);line-height:1.2">${escHtml(name)}</span>${inv.space_name ? `<span style="display:block;font-size:.85rem;color:var(--muted)">${escHtml(inv.space_name)}</span>` : ''}</span></span>`;
   el('form-title').textContent = `Join ${name}'s class`;
   document.title = `Join ${name}'s class | Lumen`;
   document.querySelectorAll('#closed-text').forEach(x => { x.textContent = `Ask ${name} for the current registration link.`; });
