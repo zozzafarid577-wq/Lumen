@@ -889,7 +889,7 @@ function brandAuthPage() {
   const sp = window.LUMEN_SPACE || null;
   if (sp) {
     last = { slug: sp.slug, own: !!sp.own_name, color: brandColor(sp),
-      template: last?.slug === sp.slug ? last.template : undefined,
+      template: last?.slug === sp.slug ? last?.template : undefined,
       name: sp.name, logo: sp.logo_url, cover: sp.cover_url, favicon: sp.favicon_url,
       space: { name: sp.name, subject: sp.subject, logo: sp.favicon_url || sp.logo_url } };
     try { localStorage.setItem('lumen_brand', JSON.stringify(last)); } catch (_) {}

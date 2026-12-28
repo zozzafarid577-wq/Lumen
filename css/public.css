@@ -49,3 +49,5 @@ a:focus-visible,summary:focus-visible{outline:3px solid #7C5CD6;outline-offset:3
 .phones.six{grid-template-columns:repeat(6,1fr);gap:clamp(14px,1.8vw,26px)}.phones.mails{gap:clamp(18px,2.4vw,34px)}.phones.mails li{max-width:min(260px,40vh)}
 .ml{display:block;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px #E3DAF7,0 18px 34px -18px rgba(42,35,68,.4)}.ml img{display:block;width:100%;height:auto}
 @media (max-width:899px){.phones.six,.phones.mails{grid-template-columns:1fr 1fr;gap:26px 18px}}
+.win.card{width:min(100%,430px,62vh);margin:0 auto;border-radius:18px}
+.fan .in{width:min(270px,36vh,30vw);border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px rgba(42,35,68,.06),0 22px 40px -22px rgba(42,35,68,.5)}.fan .in img{display:block;width:100%;height:auto}
