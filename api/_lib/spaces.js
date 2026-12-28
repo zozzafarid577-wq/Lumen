@@ -17,7 +17,7 @@ import { HttpError } from './auth.js';
 export const mainOf = (space) => space?.group_id || space?.id || null;
 
 export async function getSpace(id) {
-  const { data } = await admin.from('teachers').select('id, group_id, slug, display_name, subject, is_active').eq('id', id).maybeSingle();
+  const { data } = await admin.from('teachers').select('id, group_id, slug, display_name, subject, is_active, logo_url, branding').eq('id', id).maybeSingle();
   return data || null;
 }
 
@@ -30,7 +30,7 @@ export async function groupSpaces(teacherId) {
   // Two plain reads rather than one .or(): a filter string built from ids
   // is one more thing to get wrong.
   const { data, error } = await admin.from('teachers')
-    .select('id, group_id, slug, display_name, subject, is_active').eq('group_id', mainId);
+    .select('id, group_id, slug, display_name, subject, is_active, logo_url, branding').eq('group_id', mainId);
   if (error) throw new HttpError(500, 'Could not load the subjects in this space.');
   const subjects = (Array.isArray(data) ? data : []).filter(x => x.id !== mainId)
     .sort((a, b) => String(a.display_name).localeCompare(String(b.display_name)));

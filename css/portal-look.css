@@ -1,6 +1,6 @@
 /* The signed-in pages in Lumen's new look, laid over portal.css. Linked last in <head>,
    on every portal page except the live class room (meet.html), which has its own layout.
-   The Calm Mind template (html.tpl-mind) keeps its own banner. */
+   No page sets .tpl-mind or .has-pic any more; the :not()s stay for their weight. */
 /* Lumen, inside the portal: the new brand kept plain. Flat colour, sentence case,
    no shadows, no tilted labels, one shape of button. The teacher's own colour still leads. */
 :root{--primary:#7C5CD6;--primary-hover:#6A4BC2;--accent:#7C5CD6;--brand-rgb:124,92,214;--primary-soft:#F3EFFC;--primary-line:#D9CDF5;--bg:#FBFAFD;--border:#E9E5F2;--text:#2A2344;--text-2:#514A6B;--muted:#6F6888;

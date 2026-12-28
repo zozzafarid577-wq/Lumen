@@ -17,9 +17,13 @@ describe('a teacher\'s picture', () => {
     expect([...page.keys].sort()).toEqual([...AVATARS].sort());
     expect(Object.fromEntries(page.themes.map(t => [...t]))).toEqual(THEME_COLOR);
     for (const x of [{ name: 'Selim Physics' }, { name: 'Dr. Hala', subject: 'Mathematics' }, { name: 'أ. منى', subject: 'كيمياء' },
-      { name: 'Miss Noura' }, { name: 'Mr. Omar Hany' }, { name: '' }, { avatar: 'kite', name: 'Biology' }, { avatar: 'toString', name: 'Biology' }]) {
+      { name: 'Miss Noura' }, { name: 'ACT/EST Biology', subject: 'Physics, Biology' }, { name: 'Mr. Omar Hany' }, { name: '' }, { avatar: 'kite', name: 'Biology' }, { avatar: 'toString', name: 'Biology' }]) {
       expect(page.avatarKey(x), JSON.stringify(x)).toBe(avatarKey(x));
     }
+  });
+
+  it('goes by the name before the subject line', () => {
+    expect(avatarKey({ name: 'ACT/EST Biology', subject: 'Biology, Chemistry, Physics' })).toBe('leaf');
   });
 
   it('is drawn for every name, on the pages and as a PNG in any colour', () => {

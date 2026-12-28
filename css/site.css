@@ -327,14 +327,13 @@ svg { stroke-linecap: round; stroke-linejoin: round; }
 /* One white card in the middle of the page, with the home page's pencil
    line running across the whole page behind it. The line is Lumen's
    lilac, or the teacher's own colour once the page has been painted in
-   it (paintBrandColors puts --primary on <html>). A teacher's own cover
-   picture (.with-cover, further down) takes the left half instead. */
+   it (paintBrandColors puts --primary on <html>). */
 .auth-wrap { min-height: 100vh; display: grid; background: #fff; }
 .auth-side { --line: #D9C6FF; --line-d: #BFA3F3; position: fixed; inset: 0; z-index: 0; overflow: hidden; }
 html[style*="--primary"] .auth-side {
   --line: color-mix(in srgb, var(--primary) 34%, #fff); --line-d: color-mix(in srgb, var(--primary) 52%, #fff);
 }
-.auth-side:not(.has-cover) > * { display: none; }
+.auth-side > * { display: none; }
 .auth-side::before, .auth-side::after { content: ''; position: absolute; inset: 0; }
 .auth-side::before { background: var(--line-d); -webkit-mask: url(/assets/pencil/edge.svg) 0 0/100% 100% no-repeat; mask: url(/assets/pencil/edge.svg) 0 0/100% 100% no-repeat; }
 .auth-side::after { background: url(/assets/pencil/shade.webp) 0 0/768px, var(--line); -webkit-mask: url(/assets/pencil/line.svg) 0 0/100% 100% no-repeat; mask: url(/assets/pencil/line.svg) 0 0/100% 100% no-repeat; }
@@ -435,40 +434,6 @@ html[style*="--primary"] .auth-side {
   .footer-top { grid-template-columns: 1fr; gap: 26px; }
 }
 
-/* The teacher's picture on the left of the registration and sign-in
-   pages. The picture fills the whole panel, like a real poster (a tall
-   picture loses a little at the top and bottom on a wide screen); the
-   name stays at the top and the three points drop to the bottom on a
-   dark fade. No card, no margin:
-   a picture made for this page is the page. */
-.auth-side.has-cover {
-  position: sticky; top: 0; height: 100vh; padding: 48px; isolation: isolate;
-  display: flex; flex-direction: column; justify-content: space-between;
-  background: #241C22; color: rgba(255,255,255,.9);
-}
-.auth-side.has-cover .logo-auth { height: auto; width: 150px; color: #fff; }
-.auth-side.has-cover p { font-size: 1rem; max-width: 40ch; }
-@media (min-width: 961px) {
-  .auth-wrap.with-cover { grid-template-columns: 1fr 1fr; }
-  .with-cover .auth-card { box-shadow: none; }
-}
-@media (max-width: 960px) { .auth-side.has-cover { display: none; } }
-.auth-side.has-cover::before {
-  content: ''; position: absolute; inset: -60px; width: auto; height: auto; border-radius: 0;
-  background: var(--cover) center / cover no-repeat; filter: blur(40px); z-index: 0;
-  -webkit-mask: none; mask: none;
-}
-.auth-side.has-cover::after {
-  content: ''; position: absolute; inset: 0; z-index: 1;
-  -webkit-mask: none; mask: none;
-  background:
-    linear-gradient(180deg, rgba(18,12,26,.35) 0%, rgba(18,12,26,0) 18%, rgba(18,12,26,0) 52%, rgba(18,12,26,.88) 100%),
-    var(--cover) center / cover no-repeat;
-}
-.auth-side.has-cover > * { position: relative; z-index: 2; }
-.auth-side.has-cover > div { margin-top: auto; padding-top: 24px; }
-.auth-side.has-cover .auth-points svg { color: #fff; }
-.auth-side.has-cover #side-brand, .auth-side.has-cover .auth-points, .auth-side.has-cover p { text-shadow: 0 1px 10px rgba(0,0,0,.45); }
 
 /* A country code beside each mobile-number box on the registration
    page. The select is as tall as the input and no wider than its

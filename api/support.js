@@ -51,7 +51,8 @@ export default handler(async (req, res) => {
     const { groupSpaces } = await import('./_lib/spaces.js');
     const spaces = profile.role === 'teacher' ? await groupSpaces(profile.teacher_id) : [];
     return res.status(200).json({ current: profile.teacher_id,
-      spaces: spaces.filter(x => x.is_active).map(x => ({ id: x.id, name: x.display_name, subject: x.subject || null, main: !x.group_id })) });
+      spaces: spaces.filter(x => x.is_active).map(x => ({ id: x.id, name: x.display_name, subject: x.subject || null, main: !x.group_id,
+        logo: x.logo_url || x.branding?.logo_url || null, color: spaceLook(x).color, avatar: x.branding?.avatar || null })) });
   }
   if (body.flow === 'switch-space') {
     const { switchSpace } = await import('./_lib/spaces.js');
