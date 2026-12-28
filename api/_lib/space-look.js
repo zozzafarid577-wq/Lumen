@@ -18,7 +18,7 @@ export const AVATAR_WORDS = [
   ['book', /english|literat|reading|french|german|spanish|انجليز|إنجليز/i], ['pen', /arabic|writing|عربي/i],
 ];
 export const AVATAR_ANY = ['star', 'planet', 'sun', 'mountain', 'kite', 'compass'];
-export const AVATARS = [...AVATAR_WORDS.map(w => w[0]), ...AVATAR_ANY];
+export const AVATARS = [...AVATAR_WORDS.map(w => w[0]), ...AVATAR_ANY, 'dna'];
 
 export function avatarKey({ avatar, subject, name } = {}) {
   if (AVATARS.includes(avatar)) return avatar;

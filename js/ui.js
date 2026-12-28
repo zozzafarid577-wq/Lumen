@@ -835,7 +835,7 @@ function paintBrandColors(hex) {
 // name, so it is always the same. Settings can choose another. The rule is
 // also in api/_lib/space-look.js, for the emails.
 const AVATARS = ['atom', 'flask', 'leaf', 'bulb', 'shapes', 'code', 'globe', 'column', 'book', 'pen',
-  'star', 'planet', 'sun', 'mountain', 'kite', 'compass'];
+  'star', 'planet', 'sun', 'mountain', 'kite', 'compass', 'dna'];
 const AVATAR_WORDS = [
   ['atom', /physic|فيزي/i], ['flask', /chem|كيمي/i], ['leaf', /biolog|أحياء|احياء/i],
   ['bulb', /psych|نفس/i], ['shapes', /math|calculus|algebra|geometr|statist|رياض/i],

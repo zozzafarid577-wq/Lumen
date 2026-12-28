@@ -170,26 +170,33 @@ async function mountSpaceSwitcher(profile) {
   if (!scroll || document.getElementById('space-switch')) return;
   const box = document.createElement('div');
   box.id = 'space-switch';
-  box.style.cssText = 'padding:4px 14px 12px';
-  box.innerHTML = `<label class="nav-section" for="space-select" style="display:block;padding:6px 2px">Subject</label>
-    <select id="space-select" class="form-select" style="width:100%;font-weight:700">
-      ${list.map(x => `<option value="${escHtml(x.id)}"${x.id === profile.teacher_id ? ' selected' : ''}>${escHtml(x.name)}${x.subject && x.subject !== x.name ? ` · ${escHtml(x.subject)}` : ''}</option>`).join('')}
-    </select>`;
+  box.style.cssText = 'padding:0 0 10px';
+  // One doodle for each subject, a tap away, rather than a drop-down.
+  box.innerHTML = `<div class="nav-section">Subject</div>
+    ${list.map(x => {
+      const here = x.id === profile.teacher_id;
+      const color = /^#[0-9a-f]{6}$/i.test(x.color || '') ? x.color : 'var(--primary)';
+      const pic = x.logo
+        ? `<img src="${escHtml(x.logo)}" alt="" style="width:34px;height:34px;object-fit:contain;border-radius:9px;flex:none">`
+        : avatarHtml(avatarKey({ avatar: x.avatar, subject: x.subject, name: x.name }), { size: 38, color });
+      return `<button type="button" class="space-pick" data-space="${escHtml(x.id)}"${here ? ' aria-current="true"' : ''}>${pic}<span>${escHtml(x.name)}</span></button>`;
+    }).join('')}`;
   scroll.insertBefore(box, scroll.firstChild);
-  box.querySelector('select').addEventListener('change', async (e) => {
-    const target = e.target.value;
-    e.target.disabled = true;
+  const picks = [...box.querySelectorAll('.space-pick')];
+  picks.forEach(b => b.addEventListener('click', async () => {
+    const target = b.dataset.space;
+    if (target === profile.teacher_id) return;
+    picks.forEach(x => { x.disabled = true; });
     try {
       await apiPost('/api/support', { flow: 'switch-space', teacher_id: target });
       await sb.auth.refreshSession();
       try { Object.keys(sessionStorage).filter(k => k.startsWith('lumen_spaces:')).forEach(k => sessionStorage.removeItem(k)); } catch (_) {}
       location.href = profile.role === 'student' ? homeFor('student') : '/teacher/';
     } catch (err) {
-      e.target.disabled = false;
-      e.target.value = profile.teacher_id;
+      picks.forEach(x => { x.disabled = false; });
       showToast(err.message || 'Could not switch subject.', 'error');
     }
-  });
+  }));
 }
 
 // The strip across the top of every student page a teacher is
