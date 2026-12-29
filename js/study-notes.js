@@ -10,18 +10,41 @@ const noteSize = (n) => n >= 1e6 ? `${Math.round(n / 1e6)} MB` : `${Math.max(1, 
   const s = document.createElement('style');
   s.textContent = `
 .content [hidden], .nt-sheet[hidden] { display: none !important; }
-  .nt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 18px; }
+  .nt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 215px), 1fr)); gap: 14px; align-items: start; }
   .nt-grid > :not(.nt-card) { grid-column: 1 / -1; }
-  .nt-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
-  .nt-cover { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 160px; padding: 0; border: 0; border-bottom: 1px solid var(--border); font: inherit; color: var(--text); text-align: start; text-decoration: none; cursor: pointer; overflow: hidden;
+  .nt-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+  .nt-cover { position: relative; display: flex; align-items: center; justify-content: center; flex: 1; min-width: 0; height: 116px; padding: 0; border: 1px solid var(--border); border-radius: 10px; font: inherit; color: var(--text); text-align: start; text-decoration: none; cursor: pointer; overflow: hidden;
     background: repeating-linear-gradient(transparent 0 22px, color-mix(in srgb, var(--primary) 16%, transparent) 22px 23px) 0 14px, color-mix(in srgb, var(--primary) 5%, var(--surface)); }
   .nt-cover > span:first-child { transition: transform .2s; }
   .nt-cover:hover > span:first-child { transform: rotate(-3deg) scale(1.05); }
   .nt-cover:focus-visible { outline: 2px solid var(--primary); outline-offset: -3px; }
-  .nt-words { align-self: flex-start; width: 100%; max-height: 152px; padding: 14px 18px 0; font-size: .86rem; line-height: 23px; white-space: pre-wrap; overflow: hidden; overflow-wrap: anywhere; }
-  .nt-kind { position: absolute; right: 10px; bottom: 10px; padding: 2px 9px; border-radius: 99px; background: var(--surface); border: 1px solid var(--border); color: var(--text-2); font-size: .74rem; font-weight: 500; }
-  .nt-info { display: flex; flex-direction: column; flex: 1; gap: 4px; padding: 14px 16px 12px; }
-  .nt-title { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-weight: 600; font-size: 1.05rem; line-height: 1.3; overflow-wrap: anywhere; }
+  .nt-words { align-self: flex-start; width: 100%; max-height: 108px; padding: 14px 12px 0; font-size: .78rem; line-height: 23px; white-space: pre-wrap; overflow: hidden; overflow-wrap: anywhere; }
+  .nt-kind { position: absolute; left: 7px; bottom: 7px; padding: 1px 8px; border-radius: 99px; background: var(--surface); border: 1px solid var(--border); color: var(--text-2); font-size: .74rem; font-weight: 500; }
+  .nt-top { display: flex; align-items: flex-start; gap: 4px; padding: 11px 6px 9px 13px; }
+  .nt-top > div:first-child { flex: 1; min-width: 0; }
+  .nt-title { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-weight: 600; font-size: .98rem; line-height: 1.3; }
+  .nt-title, .nt-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nt-meta { font-size: .76rem; margin-top: 1px; }
+  .nt-row { position: relative; display: flex; gap: 6px; padding: 0 8px 10px 13px; }
+  .nt-row:last-child { padding-bottom: 12px; }
+  .nt-main { padding: 0 13px 13px; } .nt-main .btn { width: 100%; justify-content: center; }
+  .nt-more { position: relative; flex: none; }
+  .nt-more summary { display: grid; place-items: center; width: 36px; height: 36px; margin: -4px 0 -6px; border-radius: 50%; color: var(--text-2); cursor: pointer; list-style: none; }
+  .nt-more summary::-webkit-details-marker { display: none; }
+  .nt-more summary:hover, .nt-more[open] summary { background: color-mix(in srgb, var(--primary) 10%, var(--surface)); }
+  .nt-more summary:focus-visible { outline: 2px solid var(--primary); }
+  .nt-more svg { width: 18px; height: 18px; }
+  .nt-more > div { position: absolute; right: 0; top: 34px; z-index: 5; min-width: 150px; padding: 5px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: 0 10px 28px rgba(27, 18, 64, .16); }
+  .nt-more > div button { display: block; width: 100%; padding: 10px 12px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: .88rem; text-align: start; white-space: nowrap; cursor: pointer; }
+  .nt-more > div button:hover, .nt-more > div button:focus-visible { background: color-mix(in srgb, var(--primary) 9%, var(--surface)); }
+  .nt-more > div .bad { color: var(--danger); }
+  /* On a card the reactions stand at the side; the five faces open over the cover. */
+  .nt-social.nt-side { flex: none; width: 44px; flex-direction: column; justify-content: center; gap: 4px; margin: 0; padding: 0; min-height: 0; }
+  .nt-social.nt-side > button, .nt-social.nt-side > .chip { flex-direction: column; justify-content: center; gap: 1px; width: 44px; height: 52px; padding: 0; border-color: transparent; background: none; font-size: .76rem; line-height: 1.2; }
+  .nt-social.nt-side > .on { background: color-mix(in srgb, var(--primary) 14%, var(--surface)); border-color: transparent; border-radius: 14px; }
+  .nt-side big { font-size: 1.2rem; line-height: 1.2; } .nt-side svg { width: 20px; height: 20px; }
+  .nt-side .faces { position: absolute; z-index: 4; left: 13px; right: 8px; top: 34px; display: flex; justify-content: space-between; padding: 4px 5px; border: 1px solid var(--border); border-radius: 99px; background: var(--surface); box-shadow: 0 8px 24px rgba(27, 18, 64, .18); }
+  .nt-social.nt-side .faces .face { flex: 1; min-width: 0; width: auto; height: 38px; font-size: 1.25rem; background: none; }
   .nt-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
   .nt-files { display: flex; flex-wrap: wrap; gap: 8px; }
   .nt-file { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--primary-soft); color: inherit; font-size: .86rem; font-weight: 500; text-decoration: none; }
@@ -29,8 +52,6 @@ const noteSize = (n) => n >= 1e6 ? `${Math.round(n / 1e6)} MB` : `${Math.max(1, 
   .nt-file > span:first-of-type { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .nt-file img { width: 34px; height: 34px; object-fit: cover; border-radius: 6px; flex: none; }
   .nt-file button { border: 0; background: none; color: inherit; cursor: pointer; font-size: 1.1rem; line-height: 1; padding: 6px 8px; margin: -4px -6px -4px 0; }
-  .nt-foot { display: flex; gap: 6px; flex-wrap: wrap; padding-top: 8px; }
-  .nt-foot > .btn-ghost:first-child { margin-left: -12px; }
   .nt-cover img { width: 100%; height: 100%; object-fit: cover; object-position: top; transition: transform .25s; }
   .nt-cover:hover img { transform: scale(1.03); }
   .nt-social { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: auto; padding-top: 12px; min-height: 48px; }
@@ -43,7 +64,6 @@ const noteSize = (n) => n >= 1e6 ? `${Math.round(n / 1e6)} MB` : `${Math.max(1, 
   .nt-social .on.just { animation: nt-pop .4s cubic-bezier(.3, 1.8, .5, 1); }
   .nt-social .face { width: 40px; padding: 0; justify-content: center; border-color: transparent; font-size: 1.35rem; animation: nt-pop .3s cubic-bezier(.3, 1.6, .5, 1) backwards; }
   .nt-social .face:hover { transform: scale(1.22) rotate(-6deg); background: none; }
-  .nt-social .say { margin-left: auto; }
   .nt-social svg { width: 17px; height: 17px; }
   @keyframes nt-pop { from { transform: scale(.4); opacity: 0; } }
   .nt-talk { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
@@ -57,10 +77,10 @@ const noteSize = (n) => n >= 1e6 ? `${Math.round(n / 1e6)} MB` : `${Math.max(1, 
   .nt-talk .del { border: 0; padding: 4px 0; background: none; color: var(--muted); font: inherit; font-size: .78rem; cursor: pointer; }
   .nt-talk form { display: flex; gap: 8px; align-items: flex-end; }
   .nt-talk textarea { flex: 1; min-height: 44px; height: 44px; padding: 11px 16px; border-radius: 22px; resize: none; }
-  .nt-hero { display: block; margin: -26px -28px 20px; height: 210px; overflow: hidden; border-radius: 20px 20px 0 0; border-bottom: 1px solid var(--border); }
+  .nt-hero { display: block; margin: -26px -28px 20px; height: 170px; overflow: hidden; border-radius: 20px 20px 0 0; border-bottom: 1px solid var(--border); }
   .nt-hero img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
   .nt-hero ~ .nt-x, .nt-hero + .nt-x, .nt-compose .nt-x { background: var(--surface); border: 1px solid var(--border); z-index: 1; }
-  .nf-cover { position: relative; display: grid; place-items: center; margin: -26px -28px 18px; height: 190px; overflow: hidden; border-radius: 20px 20px 0 0; border-bottom: 1px solid var(--border);
+  .nf-cover { position: relative; display: grid; place-items: center; margin: -26px -28px 18px; height: 150px; overflow: hidden; border-radius: 20px 20px 0 0; border-bottom: 1px solid var(--border);
     background: repeating-linear-gradient(transparent 0 25px, color-mix(in srgb, var(--primary) 18%, transparent) 25px 26px) 0 14px, color-mix(in srgb, var(--primary) 7%, var(--surface)); }
   .nf-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
   .nf-cover .doodle { animation: nt-wave 3.2s ease-in-out infinite; }
@@ -91,11 +111,11 @@ const noteSize = (n) => n >= 1e6 ? `${Math.round(n / 1e6)} MB` : `${Math.max(1, 
   .nt-groups label:has(:checked) { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--surface)); }
   .nt-groups input { accent-color: var(--primary); width: 16px; height: 16px; }
   .nt-sheet { position: fixed; inset: 0; z-index: 1000; display: flex; padding: 20px; overflow-y: auto; background: rgba(27, 18, 64, .38); }
-  .nt-panel { position: relative; width: 100%; max-width: 560px; margin: auto; padding: 26px 28px; border-radius: 20px; background: var(--surface); color: var(--text); }
+  .nt-panel { position: relative; width: 100%; max-width: 480px; margin: auto; padding: 26px 28px; border-radius: 20px; background: var(--surface); color: var(--text); }
   .nt-panel h2 { margin: 0 40px 16px 0; font-size: 1.35rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
   .nt-x { position: absolute; top: 18px; right: 18px; width: 38px; height: 38px; border: 0; border-radius: 50%; background: none; color: var(--text-2); font-size: 1.5rem; line-height: 1; cursor: pointer; }
   .nt-x:hover { background: var(--bg); }
-  @media (max-width: 600px) { .nf-tools .btn { flex: 1 1 100%; min-height: 44px; } .nt-sheet { padding: 10px; } .nt-panel { padding: 22px 18px; } .nt-hero, .nf-cover { margin: -22px -18px 16px; height: 160px; } }
+  @media (max-width: 600px) { .nf-tools .btn { flex: 1 1 100%; min-height: 44px; } .nt-sheet { padding: 10px; } .nt-panel { padding: 22px 18px; } .nt-hero, .nf-cover { margin: -22px -18px 16px; height: 140px; } }
   @media (prefers-reduced-motion: reduce) { .nt-sheet *, .nt-social *, .nt-cover * { animation: none !important; transition: none !important; } .nt-done .fly { display: none; } }`;
   document.head.appendChild(s);
 })();
@@ -124,41 +144,49 @@ const PREVIEW_SAYS = 'You are looking at the student page, so nothing is sent.';
 const REACTIONS = { love: ['❤️', 'Love it'], fire: ['🔥', 'Brilliant'], clap: ['👏', 'Well done'], idea: ['💡', 'This helped me'], wow: ['😮', 'Wow'] };
 const noteIcon = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICON_SMILE = noteIcon('<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/>');
+const ICON_DOTS = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
 const ICON_TALK = noteIcon('<path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4 20l1.7-4.6A7.5 7.5 0 1 1 20 11.5z"/>');
 
 // A page out of a notebook: its cover picture, else its own words, else a
 // doodle. It opens in a panel, with the comments. meta is HTML the page has
-// already escaped; actions too. own: whoever is looking wrote it.
+// already escaped; actions, the buttons behind the dots, and main, the one
+// left in sight, too. own: whoever is looking wrote it.
 const NOTES_DRAWN = new Map();
-function noteCardHtml(n, { meta = '', actions = '', own = false } = {}) {
+function noteCardHtml(n, { meta = '', actions = '', main = '', own = false } = {}) {
   NOTES_DRAWN.set(n.id, { n, meta, own });
   const words = (n.body || '').trim(), kind = noteKind(n);
   const cover = (n.cover ? `<img src="${escHtml(n.cover)}" alt="" loading="lazy">`
-    : words ? `<span class="nt-words" dir="auto">${escHtml(words.slice(0, 320))}</span>` : avatarHtml(noteDoodle(n.title), { size: 92 }))
+    : words ? `<span class="nt-words" dir="auto">${escHtml(words.slice(0, 320))}</span>` : avatarHtml(noteDoodle(n.title), { size: 70 }))
     + (kind ? `<span class="nt-kind">${kind}</span>` : '');
   return `<article class="nt-card">
-    <button type="button" class="nt-cover" aria-label="Open ${escHtml(n.title)}" onclick="openStudyNote('${escHtml(n.id)}')">${cover}</button>
-    <div class="nt-info">
-      <div class="nt-title" dir="auto">${escHtml(n.title)}</div>
-      ${meta ? `<div class="small muted">${meta}</div>` : ''}
-      ${noteSocial(n.id, true)}
-      ${actions ? `<div class="nt-foot">${actions}</div>` : ''}
-    </div>
+    <div class="nt-top"><div><div class="nt-title" dir="auto" title="${escHtml(n.title)}">${escHtml(n.title)}</div>
+      ${meta ? `<div class="nt-meta muted">${meta}</div>` : ''}</div>
+      ${actions ? `<details class="nt-more"><summary aria-label="More for ${escHtml(n.title)}">${ICON_DOTS}</summary><div>${actions}</div></details>` : ''}</div>
+    <div class="nt-row"><button type="button" class="nt-cover" aria-label="Open ${escHtml(n.title)}" onclick="openStudyNote('${escHtml(n.id)}')">${cover}</button>
+      ${noteSocial(n.id, true)}</div>
+    ${main ? `<div class="nt-main">${main}</div>` : ''}
   </article>`;
 }
 
 // Reactions, and the way to the comments. Only a shared note has them.
 const noteSocial = (id, card) => NOTES_DRAWN.get(id).n.status === 'shared'
-  ? `<div class="nt-social" data-social="${escHtml(id)}" data-card="${card ? 1 : ''}">${socialHtml(id, card)}</div>` : '';
+  ? `<div class="nt-social${card ? ' nt-side' : ''}" data-social="${escHtml(id)}" data-card="${card ? 1 : ''}">${socialHtml(id, card)}</div>` : '';
 function socialHtml(id, card, just = '') {
   const { n, own } = NOTES_DRAWN.get(id), got = n.reactions || {};
+  if (card) {
+    // One button for all of them: your own face, else the most used one.
+    const all = Object.values(got).reduce((a, b) => a + b, 0), face = n.reacted || Object.keys(REACTIONS).sort((a, b) => (got[b] || 0) - (got[a] || 0))[0];
+    const inside = all ? `<big>${REACTIONS[face][0]}</big>${all}` : ICON_SMILE;
+    return (!own ? `<button type="button" data-faces class="${n.reacted ? 'on' : ''} ${just ? 'just' : ''}" aria-label="${all ? `React, ${all} so far` : 'React'}">${inside}</button>`
+      : all ? `<span class="chip" title="Reactions">${inside}</span>` : '')
+      + `<button type="button" data-talk aria-label="Comments, ${n.comments || 0}">${ICON_TALK}${n.comments || ''}</button>`;
+  }
   const chips = Object.keys(REACTIONS).filter(k => got[k]).map(k => {
     const [face, name] = REACTIONS[k], on = n.reacted === k, cls = `${on ? 'on' : ''} ${k === just ? 'just' : ''}`;
     return own ? `<span class="chip" title="${name}">${face} ${got[k]}</span>`
       : `<button type="button" class="${cls}" data-react="${k}" aria-pressed="${on}" aria-label="${name}, ${got[k]}">${face} ${got[k]}</button>`;
   }).join('');
-  return chips + (own ? '' : `<button type="button" data-faces aria-label="Add a reaction">${ICON_SMILE}${chips ? '' : 'React'}</button>`)
-    + (card ? `<button type="button" class="say" data-talk aria-label="Comments, ${n.comments || 0}">${ICON_TALK}${n.comments || 'Comment'}</button>` : '');
+  return chips + (own ? '' : `<button type="button" data-faces aria-label="Add a reaction">${ICON_SMILE}${chips ? '' : 'React'}</button>`);
 }
 const drawSocial = (id, just) => document.querySelectorAll('[data-social]').forEach(el => {
   if (el.dataset.social === id) el.innerHTML = socialHtml(id, el.dataset.card, el.contains(document.activeElement) || just ? just : '');
@@ -178,14 +206,24 @@ async function reactToNote(id, emoji) {
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-social] button'); if (!b) return;
   const el = b.closest('[data-social]'), id = el.dataset.social;
+  if ('faces' in b.dataset && el.querySelector('.faces')) return drawSocial(id);
   if (b.dataset.react) return reactToNote(id, b.dataset.react);
   if ('talk' in b.dataset) return openStudyNote(id, true);
   if ('close' in b.dataset) return drawSocial(id);
-  el.innerHTML = Object.entries(REACTIONS).map(([k, [face, name]], i) =>
+  const faces = Object.entries(REACTIONS).map(([k, [face, name]], i) =>
     `<button type="button" class="face" style="animation-delay:${i * 35}ms" data-react="${k}" aria-label="${name}" title="${name}">${face}</button>`).join('')
     + '<button type="button" class="face" data-close aria-label="Close" style="font-size:1.1rem">×</button>';
-  el.querySelector('button').focus();
+  if (el.dataset.card) el.insertAdjacentHTML('beforeend', `<span class="faces">${faces}</span>`); else el.innerHTML = faces;
+  el.querySelector('.face').focus();
 });
+
+// A press anywhere else, or Escape, closes an open menu or row of faces.
+const shutMenus = (except) => {
+  document.querySelectorAll('.nt-more[open]').forEach(d => { if (!d.contains(except)) d.open = false; });
+  document.querySelectorAll('.nt-side .faces').forEach(f => { const el = f.closest('[data-social]'); if (!el.contains(except)) f.remove(); });
+};
+document.addEventListener('click', (e) => shutMenus(e.target.closest('.nt-more summary') || e.target.closest('[data-social]')));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') shutMenus(null); });
 
 // The whole note: its words, its files, its link, and what people say.
 function openStudyNote(id, talk = false) {
@@ -371,7 +409,7 @@ function noteForm(host, { groups = null, hint = '', after = '', tryOut = false, 
   }
   function drawCover() {
     const own = !cover && !making && !added.length && kept.find(f => f.id);
-    q('.nf-cover').innerHTML = (cover ? `<img src="${escHtml(cover.url)}" alt="">` : `<span class="doodle">${avatarHtml(making ? 'pen' : q('#nf-title').value.trim() ? noteDoodle(q('#nf-title').value.trim()) : 'pen', { size: 104 })}</span>`)
+    q('.nf-cover').innerHTML = (cover ? `<img src="${escHtml(cover.url)}" alt="">` : `<span class="doodle">${avatarHtml(making ? 'pen' : q('#nf-title').value.trim() ? noteDoodle(q('#nf-title').value.trim()) : 'pen', { size: 88 })}</span>`)
       + `<div class="acts">${making ? '<button type="button" disabled>Making a cover…</button>' : `<button type="button" data-do="cover">${cover ? 'Change cover' : 'Add a cover'}</button>
         ${own ? '<button type="button" data-do="first">Use the first page</button>' : ''}${cover ? '<button type="button" data-do="nocover">Remove</button>' : ''}`}</div>`;
   }

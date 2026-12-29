@@ -888,7 +888,9 @@ html[data-theme="dark"] .space-pick[aria-selected="true"] { background: color-mi
 /* Student notes: the invitation at the top, and the heading with its search. */
 .nt-invite { display: flex; align-items: center; justify-content: space-between; gap: 18px 28px; flex-wrap: wrap; }
 .nt-invite[hidden] { display: none; }
+html:not(.tpl-mind) body .welcome-banner.nt-invite:not(.has-pic) { padding: 22px 30px 26px; margin-bottom: 28px; }
+html:not(.tpl-mind) body .welcome-banner.nt-invite:not(.has-pic) .welcome-name { font-size: 1.5rem; }
 .nt-invite > div { flex: 1; min-width: min(100%, 260px); }
-.nt-invite p { margin: 8px 0 0; color: var(--text); line-height: 1.5; max-width: 52ch; }
+.nt-invite p { margin: 4px 0 0; font-size: .92rem; color: var(--text); line-height: 1.5; max-width: 52ch; }
 .nt-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .nt-bar .form-input { max-width: 280px; }

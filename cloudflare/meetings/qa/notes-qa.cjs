@@ -167,7 +167,7 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, `notes-${n}.png`) });
     check(await T.evaluate(() => !document.getElementById('more').offsetParent), 'no Show more when that is all');
     await shot(T, 'teacher-waiting');
     await press(T, 'Share with the class', '#list');
-    check(await has(T, '#list', 'Stop sharing'), 'teacher: shares it');
+    check(await has(T, '#list', 'Shared with the class') && await T.evaluate(() => !!document.querySelector('#list .nt-more') && ![...document.querySelectorAll('#list button')].some(b => b.textContent === 'Share with the class')), 'teacher: shares it');
     check((await api(2, '/studynotes')).shared.some(n => n.by === 'Adam Sample') && (await api(3, '/studynotes')).shared.length === 1, 'everyone on the course sees it, with the name');
     check((await api(4, '/studynotes')).shared.length === 0, 'another course does not');
     const mine = (await api(1, '/studynotes')).mine[0];
@@ -205,6 +205,8 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, `notes-${n}.png`) });
     await shot(A, 'student-phone');
 
     // Changing it after the yes asks again, and an old look does not count.
+    await A.click('#mine .nt-more summary');
+    check((await text(A, '#mine')).includes('Edit') && (await text(A, '#mine')).includes('Delete'), 'edit and delete are behind the dots');
     await press(A, 'Edit', '#mine');
     await A.evaluate(() => { document.getElementById('nf-title').value = 'Changed title'; });
     await press(A, 'Save', '#form');

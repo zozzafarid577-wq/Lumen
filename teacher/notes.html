@@ -114,8 +114,8 @@ async function loadPosted() {
   catch (e) { $('posted').innerHTML = failed(e); return; }
   $('posted').innerHTML = posted.map(n => noteCardHtml(n, {
     meta: [n.by && `By ${escHtml(n.by)}`, escHtml(places(n)), escHtml(timeAgo(n.created_at))].filter(Boolean).join(' · '), own: n.own,
-    actions: `<button class="btn btn-ghost btn-sm" onclick="editor.open(posted.find(x => x.id === '${n.id}'))">Edit</button>
-      <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="deleteStudyNote('${n.id}', loadPosted)">Delete</button>`,
+    actions: `<button type="button" onclick="editor.open(posted.find(x => x.id === '${n.id}'))">Edit</button>
+      <button type="button" class="bad" onclick="deleteStudyNote('${n.id}', loadPosted)">Delete</button>`,
   })).join('') || emptyState('No notes yet', 'Notes you add here are shared with the groups you choose.');
 }
 
@@ -131,9 +131,10 @@ async function loadStudents(more) {
   $('more').hidden = !r.more;
   const STATUS = { pending: '<b>Waiting for you</b>', shared: 'Shared with the class', hidden: 'Not shared' };
   $('list').innerHTML = added.map(n => noteCardHtml(n, {
-    meta: `${escHtml(n.by)} · ${escHtml(places(n))} · ${escHtml(timeAgo(n.updated_at))} · ${STATUS[n.status] || ''}`,
-    actions: (n.status !== 'shared' ? `<button class="btn btn-primary btn-sm" onclick="decide('${n.id}', 'shared')">Share with the class</button>` : '')
-      + (n.status !== 'hidden' ? `<button class="btn btn-ghost btn-sm" onclick="decide('${n.id}', 'hidden')">${n.status === 'shared' ? 'Stop sharing' : 'Do not share'}</button>` : ''),
+    meta: `${escHtml(n.by)} · ${STATUS[n.status] || ''} · ${escHtml(places(n))} · ${escHtml(timeAgo(n.updated_at))}`,
+    main: n.status === 'pending' ? `<button class="btn btn-primary btn-sm" onclick="decide('${n.id}', 'shared')">Share with the class</button>` : '',
+    actions: n.status === 'hidden' ? `<button type="button" onclick="decide('${n.id}', 'shared')">Share with the class</button>`
+      : `<button type="button" onclick="decide('${n.id}', 'hidden')">${n.status === 'shared' ? 'Stop sharing' : 'Do not share'}</button>`,
   })).join('') || (q ? emptyState('Nothing found', 'Try another name or title.') : emptyState('Nothing from students yet', 'Students add theirs from Student notes in their own menu. You see each one here before the class does.'));
 }
 async function decide(id, status) {

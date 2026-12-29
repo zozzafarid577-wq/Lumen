@@ -123,8 +123,8 @@ function draw() {
   $('mine-wrap').hidden = !mine.length;
   $('mine').innerHTML = mine.filter(hit).map(n => noteCardHtml(n, {
     meta: `${STATUS[n.status] || ''} · ${escHtml(timeAgo(n.updated_at))}`, own: true,
-    actions: `<button class="btn btn-ghost btn-sm" onclick="editor.open(mine.find(x => x.id === '${n.id}'))">Edit</button>
-      <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="deleteStudyNote('${n.id}', load)">Delete</button>`,
+    actions: `<button type="button" onclick="editor.open(mine.find(x => x.id === '${n.id}'))">Edit</button>
+      <button type="button" class="bad" onclick="deleteStudyNote('${n.id}', load)">Delete</button>`,
   })).join('');
   const list = shared.filter(hit);
   $('shared').innerHTML = list.map(n => noteCardHtml(n, {
