@@ -55,22 +55,20 @@
     </div>
   </header>
 
-  <main class="content" style="max-width:820px">
-    <div class="card" id="invite" style="margin-bottom:16px" hidden><div class="card-body" style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">
-      <div style="flex:1;min-width:220px"><b id="inv-title"></b><div class="small muted" id="inv-text" style="margin-top:3px"></div></div>
+  <main class="content" style="max-width:1080px">
+    <div class="welcome-banner nt-invite" id="invite" hidden>
+      <div><div class="welcome-name" id="inv-title"></div><p id="inv-text"></p></div>
       <button class="btn btn-primary" id="add" onclick="editor && editor.open()">Add my notes</button>
-    </div></div>
-    <div style="margin-bottom:16px">
-      <input class="form-input" id="find" type="search" placeholder="Find a note or a name" aria-label="Find a note" oninput="draw()">
     </div>
     <div id="form" hidden></div>
     <section class="study-group" id="mine-wrap" hidden>
-      <div class="group-head"><h2>Added by me</h2></div>
-      <div id="mine"></div>
+      <div class="group-head"><h2>My notes</h2></div>
+      <div id="mine" class="nt-grid"></div>
     </section>
     <section class="study-group">
-      <div class="group-head"><h2>Shared with the class</h2></div>
-      <div id="shared"><div class="skel" style="height:140px"></div></div>
+      <div class="group-head nt-bar"><h2>Class notes</h2>
+        <input class="form-input" id="find" type="search" placeholder="Find a note or a name" aria-label="Find a note" oninput="draw()"></div>
+      <div id="shared" class="nt-grid"><div class="skel" style="height:220px"></div></div>
     </section>
   </main>
 </div>
@@ -90,6 +88,7 @@ const $ = (id) => document.getElementById(id);
 (async () => {
   me = await requireAuth('student');
   if (!me) return;
+  notesAs.preview = !!me.preview;
   renderShell('student', me, { title: 'Student notes' });
   await load();
 })();
@@ -98,28 +97,24 @@ async function load() {
   try {
     const r = await meetingsApi('/studynotes');
     rule = r.rule; shared = r.shared || r.notes || []; mine = r.mine || [];
+    // A teacher viewing as a student: the students' own approved notes too.
+    if (me.preview) shared = [...shared, ...((await meetingsApi('/studynotes?from=students').catch(() => ({}))).notes || []).filter(n => n.status === 'shared')];
   } catch (e) { $('shared').innerHTML = `<div class="alert alert-error">${escHtml(e.message)}</div>`; return; }
-  editor ||= noteForm($('form'), { onDone: load, hint: rule === 'now'
+  editor ||= noteForm($('form'), { onDone: load, tryOut: !!me.preview, after: rule === 'now'
+    ? 'Everyone on your course can see it now.' : 'Your teacher has a quick look, then the class sees it.', hint: rule === 'now'
     ? 'Everyone on your course will see this, with your name.'
     : 'Your teacher looks at it first. Then everyone on your course sees it, with your name.' });
   draw();
 }
 const STATUS = { pending: 'Waiting for your teacher', shared: 'Shared with the class', hidden: 'Not shared with the class' };
-// Why add one: classmates read it under your name, and can say thanks.
+// Why add one: classmates read it under your name, and can answer.
 function invite() {
-  const live = mine.filter(n => n.status === 'shared'), thanks = live.reduce((t, n) => t + n.thanks, 0);
-  const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
-  $('invite').hidden = !!me.preview;           // the teacher looking: nothing to add as a student
-  $('inv-title').textContent = live.length ? `${many(live.length, 'note', 'notes')} of yours ${live.length === 1 ? 'is' : 'are'} helping the class` : 'Your notes can help the whole class';
-  $('inv-text').textContent = thanks ? `Classmates have said thanks ${many(thanks, 'time', 'times')}. Got more to share?`
+  const live = mine.filter(n => n.status === 'shared'), cheers = live.reduce((t, n) => t + Object.values(n.reactions || {}).reduce((a, b) => a + b, 0), 0);
+  $('invite').hidden = false;
+  $('inv-title').textContent = live.length ? 'Your notes are helping the class' : 'Share your notes with the class';
+  $('inv-text').textContent = cheers ? `${cheers} ${cheers === 1 ? 'reaction' : 'reactions'} so far. Got more to share?`
     : live.length ? 'Got more to share? Add another.'
-    : 'Add a photo or PDF of your notes. They appear with your name, and classmates can say thanks.';
-}
-async function thank(id) {
-  const n = shared.find(x => x.id === id);
-  try { Object.assign(n, await meetingsApi(`/studynotes/${id}/thanks`, { method: n.thanked ? 'DELETE' : 'POST' })); }
-  catch (e) { return showToast(e.message, 'error'); }
-  draw();
+    : 'Add photos, a PDF or your own words. Your name goes on them, and classmates can react and comment.';
 }
 function draw() {
   invite();
@@ -127,17 +122,16 @@ function draw() {
   const hit = (n) => !q || `${n.title} ${n.by || ''} ${n.body}`.toLowerCase().includes(q);
   $('mine-wrap').hidden = !mine.length;
   $('mine').innerHTML = mine.filter(hit).map(n => noteCardHtml(n, {
-    meta: `${STATUS[n.status] || ''} · ${escHtml(timeAgo(n.updated_at))}${n.thanks ? ` · ${n.thanks} said thanks` : ''}`,
-    actions: `<button class="btn btn-ghost btn-sm" onclick="editor.open(mine.find(x => x.id === '${n.id}'))">Edit</button>
-      <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="deleteStudyNote('${n.id}', load)">Delete</button>`,
+    meta: `${STATUS[n.status] || ''} · ${escHtml(timeAgo(n.updated_at))}`, own: true,
+    actions: `<button type="button" onclick="editor.open(mine.find(x => x.id === '${n.id}'))">Edit</button>
+      <button type="button" class="bad" onclick="deleteStudyNote('${n.id}', load)">Delete</button>`,
   })).join('');
   const list = shared.filter(hit);
   $('shared').innerHTML = list.map(n => noteCardHtml(n, {
     meta: n.by ? `By ${escHtml(n.by)}` : 'From your teacher',
-    actions: me.preview || n.by_staff ? '' : `<button class="btn btn-sm ${n.thanked ? 'btn-primary' : 'btn-ghost'}" aria-pressed="${!!n.thanked}" onclick="thank('${n.id}')">${n.thanked ? 'Thanked' : 'Say thanks'}${n.thanks ? ` (${n.thanks})` : ''}</button>`,
   })).join('')
     || (q && shared.length ? emptyState('Nothing found', 'Try another word or name.')
-      : emptyState('No notes yet', 'Notes your teacher or classmates share appear here.'));
+      : emptyState('No notes yet', 'Be the first to share yours.'));
 }
 </script>
 </body>

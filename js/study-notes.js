@@ -9,35 +9,285 @@ const noteSize = (n) => n >= 1e6 ? `${Math.round(n / 1e6)} MB` : `${Math.max(1, 
 (() => {
   const s = document.createElement('style');
   s.textContent = `
-  .content [hidden] { display: none !important; }
-  .nt-card { margin-bottom: 14px; }
-  .nt-head { display: flex; gap: 10px; align-items: flex-start; }
-  .nt-title { font-weight: 800; font-size: 1.02rem; overflow-wrap: anywhere; flex: 1; min-width: 0; }
-  .nt-body { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 10px; line-height: 1.55; }
-  .nt-files { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-  .nt-file { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--primary-soft); color: inherit; font-size: .86rem; font-weight: 600; text-decoration: none; }
-  .nt-file span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .nt-file button { border: 0; background: none; color: inherit; cursor: pointer; font-size: 1.1rem; line-height: 1; padding: 2px 4px; }
-  .nt-foot { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
-  .nt-groups { display: flex; flex-direction: column; gap: 4px; }
-  .nt-groups .crs { font-size: .74rem; font-weight: 800; color: var(--muted); margin: 8px 0 2px; }
-  .nt-groups label { display: flex; align-items: center; gap: 8px; font-size: .9rem; cursor: pointer; }
-  .nt-groups input { accent-color: var(--primary); width: 16px; height: 16px; }`;
+.content [hidden], .nt-sheet[hidden] { display: none !important; }
+  .nt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 215px), 1fr)); gap: 14px; align-items: start; }
+  .nt-grid > :not(.nt-card) { grid-column: 1 / -1; }
+  .nt-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+  .nt-cover { position: relative; display: flex; align-items: center; justify-content: center; flex: 1; min-width: 0; height: 116px; padding: 0; border: 1px solid var(--border); border-radius: 10px; font: inherit; color: var(--text); text-align: start; text-decoration: none; cursor: pointer; overflow: hidden;
+    background: repeating-linear-gradient(transparent 0 22px, color-mix(in srgb, var(--primary) 16%, transparent) 22px 23px) 0 14px, color-mix(in srgb, var(--primary) 5%, var(--surface)); }
+  .nt-cover > span:first-child { transition: transform .2s; }
+  .nt-cover:hover > span:first-child { transform: rotate(-3deg) scale(1.05); }
+  .nt-cover:focus-visible { outline: 2px solid var(--primary); outline-offset: -3px; }
+  .nt-words { align-self: flex-start; width: 100%; max-height: 108px; padding: 14px 12px 0; font-size: .78rem; line-height: 23px; white-space: pre-wrap; overflow: hidden; overflow-wrap: anywhere; }
+  .nt-kind { position: absolute; left: 7px; bottom: 7px; padding: 1px 8px; border-radius: 99px; background: var(--surface); border: 1px solid var(--border); color: var(--text-2); font-size: .74rem; font-weight: 500; }
+  .nt-top { display: flex; align-items: flex-start; gap: 4px; padding: 11px 6px 9px 13px; }
+  .nt-top > div:first-child { flex: 1; min-width: 0; }
+  .nt-title { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-weight: 600; font-size: .98rem; line-height: 1.3; }
+  .nt-title, .nt-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nt-meta { font-size: .76rem; margin-top: 1px; }
+  .nt-row { position: relative; display: flex; gap: 6px; padding: 0 8px 10px 13px; }
+  .nt-row:last-child { padding-bottom: 12px; }
+  .nt-main { padding: 0 13px 13px; } .nt-main .btn { width: 100%; justify-content: center; }
+  .nt-more { position: relative; flex: none; }
+  .nt-more summary { display: grid; place-items: center; width: 36px; height: 36px; margin: -4px 0 -6px; border-radius: 50%; color: var(--text-2); cursor: pointer; list-style: none; }
+  .nt-more summary::-webkit-details-marker { display: none; }
+  .nt-more summary:hover, .nt-more[open] summary { background: color-mix(in srgb, var(--primary) 10%, var(--surface)); }
+  .nt-more summary:focus-visible { outline: 2px solid var(--primary); }
+  .nt-more svg { width: 18px; height: 18px; }
+  .nt-more > div { position: absolute; right: 0; top: 34px; z-index: 5; min-width: 150px; padding: 5px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: 0 10px 28px rgba(27, 18, 64, .16); }
+  .nt-more > div button { display: block; width: 100%; padding: 10px 12px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: .88rem; text-align: start; white-space: nowrap; cursor: pointer; }
+  .nt-more > div button:hover, .nt-more > div button:focus-visible { background: color-mix(in srgb, var(--primary) 9%, var(--surface)); }
+  .nt-more > div .bad { color: var(--danger); }
+  /* On a card the reactions stand at the side; the five faces open over the cover. */
+  .nt-social.nt-side { flex: none; width: 44px; flex-direction: column; justify-content: center; gap: 4px; margin: 0; padding: 0; min-height: 0; }
+  .nt-social.nt-side > button, .nt-social.nt-side > .chip { flex-direction: column; justify-content: center; gap: 1px; width: 44px; height: 52px; padding: 0; border-color: transparent; background: none; font-size: .76rem; line-height: 1.2; }
+  .nt-social.nt-side > .on { background: color-mix(in srgb, var(--primary) 14%, var(--surface)); border-color: transparent; border-radius: 14px; }
+  .nt-side big { font-size: 1.2rem; line-height: 1.2; } .nt-side svg { width: 20px; height: 20px; }
+  .nt-side .faces { position: absolute; z-index: 4; left: 13px; right: 8px; top: 34px; display: flex; justify-content: space-between; padding: 4px 5px; border: 1px solid var(--border); border-radius: 99px; background: var(--surface); box-shadow: 0 8px 24px rgba(27, 18, 64, .18); }
+  .nt-social.nt-side .faces .face { flex: 1; min-width: 0; width: auto; height: 38px; font-size: 1.25rem; background: none; }
+  .nt-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+  .nt-files { display: flex; flex-wrap: wrap; gap: 8px; }
+  .nt-file { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--primary-soft); color: inherit; font-size: .86rem; font-weight: 500; text-decoration: none; }
+  html[data-theme="dark"] .nt-file { background: color-mix(in srgb, var(--primary) 20%, transparent); }
+  .nt-file > span:first-of-type { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nt-file img { width: 34px; height: 34px; object-fit: cover; border-radius: 6px; flex: none; }
+  .nt-file button { border: 0; background: none; color: inherit; cursor: pointer; font-size: 1.1rem; line-height: 1; padding: 6px 8px; margin: -4px -6px -4px 0; }
+  .nt-cover img { width: 100%; height: 100%; object-fit: cover; object-position: top; transition: transform .25s; }
+  .nt-cover:hover img { transform: scale(1.03); }
+  .nt-social { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: auto; padding-top: 12px; min-height: 48px; }
+  .nt-social button, .nt-social .chip { display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 11px; border: 1px solid var(--border); border-radius: 99px; background: var(--surface); color: var(--text-2); font: inherit; font-size: .84rem; font-weight: 500; }
+  .nt-social button { cursor: pointer; transition: transform .12s, background .12s; }
+  .nt-social button:hover { background: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
+  .nt-social button:active { transform: scale(.92); }
+  .nt-social button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .nt-social .on { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 14%, var(--surface)); color: var(--text); }
+  .nt-social .on.just { animation: nt-pop .4s cubic-bezier(.3, 1.8, .5, 1); }
+  .nt-social .face { width: 40px; padding: 0; justify-content: center; border-color: transparent; font-size: 1.35rem; animation: nt-pop .3s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+  .nt-social .face:hover { transform: scale(1.22) rotate(-6deg); background: none; }
+  .nt-social svg { width: 17px; height: 17px; }
+  @keyframes nt-pop { from { transform: scale(.4); opacity: 0; } }
+  .nt-talk { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .nt-talk ul { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+  .nt-talk li { display: flex; gap: 10px; }
+  .nt-talk .face { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: color-mix(in srgb, var(--primary) 16%, var(--surface)); color: var(--text); font-size: .74rem; font-weight: 600; }
+  .nt-talk .who { font-size: .84rem; font-weight: 600; }
+  .nt-talk .who span { font-weight: 400; color: var(--muted); }
+  .nt-talk .who .tag { padding: 1px 8px; border-radius: 99px; background: color-mix(in srgb, var(--primary) 14%, var(--surface)); color: var(--text); font-size: .74rem; font-weight: 500; }
+  .nt-talk .what { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .92rem; line-height: 1.5; }
+  .nt-talk .del { border: 0; padding: 4px 0; background: none; color: var(--muted); font: inherit; font-size: .78rem; cursor: pointer; }
+  .nt-talk form { display: flex; gap: 8px; align-items: flex-end; }
+  .nt-talk textarea { flex: 1; min-height: 44px; height: 44px; padding: 11px 16px; border-radius: 22px; resize: none; }
+  .nt-hero { display: block; margin: -26px -28px 20px; height: 170px; overflow: hidden; border-radius: 20px 20px 0 0; border-bottom: 1px solid var(--border); }
+  .nt-hero img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .nt-hero ~ .nt-x, .nt-hero + .nt-x, .nt-compose .nt-x { background: var(--surface); border: 1px solid var(--border); z-index: 1; }
+  .nf-cover { position: relative; display: grid; place-items: center; margin: -26px -28px 18px; height: 150px; overflow: hidden; border-radius: 20px 20px 0 0; border-bottom: 1px solid var(--border);
+    background: repeating-linear-gradient(transparent 0 25px, color-mix(in srgb, var(--primary) 18%, transparent) 25px 26px) 0 14px, color-mix(in srgb, var(--primary) 7%, var(--surface)); }
+  .nf-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .nf-cover .doodle { animation: nt-wave 3.2s ease-in-out infinite; }
+  @keyframes nt-wave { 50% { transform: rotate(-7deg) translateY(-5px); } }
+  .nf-cover .acts { position: absolute; left: 14px; bottom: 12px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .nf-cover .acts button, .nf-tools > button:not(.btn) { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 14px; border: 1px solid var(--border); border-radius: 99px; background: var(--surface); color: var(--text); font: inherit; font-size: .84rem; font-weight: 500; cursor: pointer; }
+  .nf-cover .acts button:hover, .nf-tools > button:not(.btn):hover { border-color: var(--primary); }
+  .nf-tools svg { width: 18px; height: 18px; }
+  .nt-compose #nf-title, .nt-compose #nf-body { display: block; width: 100%; padding: 4px 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--text); }
+  .nt-compose #nf-title { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 1.5rem; font-weight: 600; }
+  .nt-compose #nf-body { min-height: 92px; margin-bottom: 10px; font: inherit; line-height: 1.6; resize: vertical; }
+  .nt-compose #nf-title:focus, .nt-compose #nf-body:focus { outline: 0; box-shadow: none; }
+  .nt-compose :is(#nf-title, #nf-body)::placeholder { color: var(--muted); opacity: .75; }
+  .nf-files { margin-bottom: 14px; } .nf-files:empty { display: none; }
+  .nf-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding-top: 14px; border-top: 1px solid var(--border); }
+  .nf-tools .btn { margin-left: auto; min-width: 110px; justify-content: center; border-radius: 99px; }
+  .nt-compose.over { outline: 3px dashed var(--primary); outline-offset: -8px; }
+  .nt-sheet > .nt-panel { animation: nt-in .32s cubic-bezier(.25, 1.35, .5, 1); }
+  @keyframes nt-in { from { transform: translateY(26px) scale(.96); opacity: 0; } }
+  .nt-done { text-align: center; overflow: hidden; padding: 56px 28px 40px; }
+  .nt-done h2 { margin: 18px 0 6px; font-size: 1.8rem; }
+  .nt-done p { margin: 0 0 24px; color: var(--text-2); }
+  .nt-done > .star { display: grid; place-items: center; animation: nt-pop .6s cubic-bezier(.3, 1.8, .5, 1); }
+  .nt-done .fly { position: absolute; left: 50%; top: 120px; opacity: 0; animation: nt-fly 1.5s cubic-bezier(.15, .7, .4, 1) var(--d) forwards; pointer-events: none; }
+  @keyframes nt-fly { 0% { opacity: 1; transform: translate(-50%, 0) scale(.3); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(-50% + var(--x)), var(--y)) rotate(var(--r)) scale(1); } }
+  .nt-groups .crs { font-size: .78rem; font-weight: 600; color: var(--muted); margin: 10px 0 6px; }
+  .nt-groups label { display: inline-flex; align-items: center; gap: 8px; margin: 0 6px 6px 0; padding: 8px 13px; border: 1px solid var(--border); border-radius: 99px; font-size: .88rem; cursor: pointer; }
+  .nt-groups label:has(:checked) { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--surface)); }
+  .nt-groups input { accent-color: var(--primary); width: 16px; height: 16px; }
+  .nt-sheet { position: fixed; inset: 0; z-index: 1000; display: flex; padding: 20px; overflow-y: auto; background: rgba(27, 18, 64, .38); }
+  .nt-panel { position: relative; width: 100%; max-width: 480px; margin: auto; padding: 26px 28px; border-radius: 20px; background: var(--surface); color: var(--text); }
+  .nt-panel h2 { margin: 0 40px 16px 0; font-size: 1.35rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+  .nt-x { position: absolute; top: 18px; right: 18px; width: 38px; height: 38px; border: 0; border-radius: 50%; background: none; color: var(--text-2); font-size: 1.5rem; line-height: 1; cursor: pointer; }
+  .nt-x:hover { background: var(--bg); }
+  @media (max-width: 600px) { .nf-tools .btn { flex: 1 1 100%; min-height: 44px; } .nt-sheet { padding: 10px; } .nt-panel { padding: 22px 18px; } .nt-hero, .nf-cover { margin: -22px -18px 16px; height: 140px; } }
+  @media (prefers-reduced-motion: reduce) { .nt-sheet *, .nt-social *, .nt-cover * { animation: none !important; transition: none !important; } .nt-done .fly { display: none; } }`;
   document.head.appendChild(s);
 })();
 
-// meta is HTML the page has already escaped; actions too.
-function noteCardHtml(n, { meta = '', actions = '' } = {}) {
-  return `<article class="card nt-card"><div class="card-body">
-    <div class="nt-head"><div class="nt-title" dir="auto">${escHtml(n.title)}</div></div>
-    ${meta ? `<div class="small muted" style="margin-top:3px">${meta}</div>` : ''}
-    ${n.body ? `<div class="nt-body" dir="auto">${escHtml(n.body)}</div>` : ''}
-    <div class="nt-files">
-      ${n.files.map(f => `<a class="nt-file" href="/portal/file.html?n=${encodeURIComponent(f.id)}"><span dir="auto">${escHtml(f.name)}</span><span class="muted">${noteSize(f.size)}</span></a>`).join('')}
+// What a note holds, in a word or two for the corner of its cover.
+function noteKind(n) {
+  const pdf = n.files.filter(f => f.mime === 'application/pdf').length, pics = n.files.length - pdf;
+  if (n.files.length > 1) return pics && pdf ? `${n.files.length} files` : pdf ? `${pdf} PDFs` : `${pics} photos`;
+  return pdf ? 'PDF' : pics ? 'Photo' : n.link ? 'Link' : '';
+}
+// The doodle on a cover: the title's own subject, or something from a desk,
+// so a shelf of notes on one subject is not one picture over and over.
+function noteDoodle(title) {
+  const own = avatarKey({ name: title });
+  const set = [own, ...(own === 'leaf' ? ['dna', 'leaf'] : []), 'bulb', 'pen', 'book', 'star', 'flask'];
+  let h = 7;
+  for (const c of title) h = (h * 31 + c.codePointAt(0)) % 100003;
+  return set[h % set.length];
+}
+const noteFileHref = (f) => '/portal/file.html?n=' + encodeURIComponent(f.id);
+
+// Who is looking: a page sets staff or preview (a teacher on the student's
+// page, where nothing they press is saved).
+const notesAs = { staff: false, preview: false };
+const PREVIEW_SAYS = 'You are looking at the student page, so nothing is sent.';
+const REACTIONS = { love: ['❤️', 'Love it'], fire: ['🔥', 'Brilliant'], clap: ['👏', 'Well done'], idea: ['💡', 'This helped me'], wow: ['😮', 'Wow'] };
+const noteIcon = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICON_SMILE = noteIcon('<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/>');
+const ICON_DOTS = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+const ICON_TALK = noteIcon('<path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4 20l1.7-4.6A7.5 7.5 0 1 1 20 11.5z"/>');
+
+// A page out of a notebook: its cover picture, else its own words, else a
+// doodle. It opens in a panel, with the comments. meta is HTML the page has
+// already escaped; actions, the buttons behind the dots, and main, the one
+// left in sight, too. own: whoever is looking wrote it.
+const NOTES_DRAWN = new Map();
+function noteCardHtml(n, { meta = '', actions = '', main = '', own = false } = {}) {
+  NOTES_DRAWN.set(n.id, { n, meta, own });
+  const words = (n.body || '').trim(), kind = noteKind(n);
+  const cover = (n.cover ? `<img src="${escHtml(n.cover)}" alt="" loading="lazy">`
+    : words ? `<span class="nt-words" dir="auto">${escHtml(words.slice(0, 320))}</span>` : avatarHtml(noteDoodle(n.title), { size: 70 }))
+    + (kind ? `<span class="nt-kind">${kind}</span>` : '');
+  return `<article class="nt-card">
+    <div class="nt-top"><div><div class="nt-title" dir="auto" title="${escHtml(n.title)}">${escHtml(n.title)}</div>
+      ${meta ? `<div class="nt-meta muted">${meta}</div>` : ''}</div>
+      ${actions ? `<details class="nt-more"><summary aria-label="More for ${escHtml(n.title)}">${ICON_DOTS}</summary><div>${actions}</div></details>` : ''}</div>
+    <div class="nt-row"><button type="button" class="nt-cover" aria-label="Open ${escHtml(n.title)}" onclick="openStudyNote('${escHtml(n.id)}')">${cover}</button>
+      ${noteSocial(n.id, true)}</div>
+    ${main ? `<div class="nt-main">${main}</div>` : ''}
+  </article>`;
+}
+
+// Reactions, and the way to the comments. Only a shared note has them.
+const noteSocial = (id, card) => NOTES_DRAWN.get(id).n.status === 'shared'
+  ? `<div class="nt-social${card ? ' nt-side' : ''}" data-social="${escHtml(id)}" data-card="${card ? 1 : ''}">${socialHtml(id, card)}</div>` : '';
+function socialHtml(id, card, just = '') {
+  const { n, own } = NOTES_DRAWN.get(id), got = n.reactions || {};
+  if (card) {
+    // One button for all of them: your own face, else the most used one.
+    const all = Object.values(got).reduce((a, b) => a + b, 0), face = n.reacted || Object.keys(REACTIONS).sort((a, b) => (got[b] || 0) - (got[a] || 0))[0];
+    const inside = all ? `<big>${REACTIONS[face][0]}</big>${all}` : ICON_SMILE;
+    return (!own ? `<button type="button" data-faces class="${n.reacted ? 'on' : ''} ${just ? 'just' : ''}" aria-label="${all ? `React, ${all} so far` : 'React'}">${inside}</button>`
+      : all ? `<span class="chip" title="Reactions">${inside}</span>` : '')
+      + `<button type="button" data-talk aria-label="Comments, ${n.comments || 0}">${ICON_TALK}${n.comments || ''}</button>`;
+  }
+  const chips = Object.keys(REACTIONS).filter(k => got[k]).map(k => {
+    const [face, name] = REACTIONS[k], on = n.reacted === k, cls = `${on ? 'on' : ''} ${k === just ? 'just' : ''}`;
+    return own ? `<span class="chip" title="${name}">${face} ${got[k]}</span>`
+      : `<button type="button" class="${cls}" data-react="${k}" aria-pressed="${on}" aria-label="${name}, ${got[k]}">${face} ${got[k]}</button>`;
+  }).join('');
+  return chips + (own ? '' : `<button type="button" data-faces aria-label="Add a reaction">${ICON_SMILE}${chips ? '' : 'React'}</button>`);
+}
+const drawSocial = (id, just) => document.querySelectorAll('[data-social]').forEach(el => {
+  if (el.dataset.social === id) el.innerHTML = socialHtml(id, el.dataset.card, el.contains(document.activeElement) || just ? just : '');
+});
+async function reactToNote(id, emoji) {
+  const { n } = NOTES_DRAWN.get(id), was = { reactions: n.reactions, reacted: n.reacted };
+  if (notesAs.preview) { drawSocial(id); return showToast(PREVIEW_SAYS); }
+  // Shown at once; put back if it did not go through.
+  const next = n.reacted === emoji ? null : emoji, counts = { ...n.reactions };
+  if (n.reacted) counts[n.reacted]--;
+  if (next) counts[next] = (counts[next] || 0) + 1;
+  Object.assign(n, { reactions: counts, reacted: next });
+  drawSocial(id, next);
+  try { Object.assign(n, await meetingsApi(`/studynotes/${id}/reaction`, { method: 'PUT', body: { emoji: next } })); drawSocial(id); }
+  catch (e) { Object.assign(n, was); drawSocial(id); showToast(e.message, 'error'); }
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-social] button'); if (!b) return;
+  const el = b.closest('[data-social]'), id = el.dataset.social;
+  if ('faces' in b.dataset && el.querySelector('.faces')) return drawSocial(id);
+  if (b.dataset.react) return reactToNote(id, b.dataset.react);
+  if ('talk' in b.dataset) return openStudyNote(id, true);
+  if ('close' in b.dataset) return drawSocial(id);
+  const faces = Object.entries(REACTIONS).map(([k, [face, name]], i) =>
+    `<button type="button" class="face" style="animation-delay:${i * 35}ms" data-react="${k}" aria-label="${name}" title="${name}">${face}</button>`).join('')
+    + '<button type="button" class="face" data-close aria-label="Close" style="font-size:1.1rem">×</button>';
+  if (el.dataset.card) el.insertAdjacentHTML('beforeend', `<span class="faces">${faces}</span>`); else el.innerHTML = faces;
+  el.querySelector('.face').focus();
+});
+
+// A press anywhere else, or Escape, closes an open menu or row of faces.
+const shutMenus = (except) => {
+  document.querySelectorAll('.nt-more[open]').forEach(d => { if (!d.contains(except)) d.open = false; });
+  document.querySelectorAll('.nt-side .faces').forEach(f => { const el = f.closest('[data-social]'); if (!el.contains(except)) f.remove(); });
+};
+document.addEventListener('click', (e) => shutMenus(e.target.closest('.nt-more summary') || e.target.closest('[data-social]')));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') shutMenus(null); });
+
+// The whole note: its words, its files, its link, and what people say.
+function openStudyNote(id, talk = false) {
+  if (!NOTES_DRAWN.has(id)) return;
+  const { n, meta } = NOTES_DRAWN.get(id), from = document.activeElement, box = document.createElement('div');
+  box.className = 'nt-sheet';
+  box.innerHTML = `<div class="nt-panel" role="dialog" aria-modal="true" aria-label="${escHtml(n.title)}">
+    ${n.cover ? `<${n.files[0] ? `a href="${noteFileHref(n.files[0])}" aria-label="Open ${escHtml(n.files[0].name)}"` : 'div'} class="nt-hero"><img src="${escHtml(n.cover)}" alt=""></${n.files[0] ? 'a' : 'div'}>` : ''}
+    <button type="button" class="nt-x" aria-label="Close">×</button>
+    <h2 dir="auto" style="margin-bottom:4px">${escHtml(n.title)}</h2>
+    ${meta ? `<div class="small muted">${meta}</div>` : ''}
+    ${n.body ? `<div class="nt-body" dir="auto" style="margin-top:14px">${escHtml(n.body)}</div>` : ''}
+    <div class="nt-files" style="margin-top:16px">
+      ${n.files.map(f => `<a class="nt-file" href="${noteFileHref(f)}"><span dir="auto">${escHtml(f.name)}</span><span class="muted">${noteSize(f.size)}</span></a>`).join('')}
       ${n.link ? `<a class="nt-file" href="${escHtml(n.link)}" target="_blank" rel="noopener noreferrer"><span>${escHtml(n.link.replace(/^https?:\/\/(www\.)?/, '').slice(0, 60))}</span><span class="muted">Link</span></a>` : ''}
     </div>
-    ${actions ? `<div class="nt-foot">${actions}</div>` : ''}
-  </div></article>`;
+    ${noteSocial(id, false)}
+    ${n.status === 'shared' ? `<div class="nt-talk"><ul></ul>
+      <form><textarea class="form-textarea" rows="1" dir="auto" maxlength="1000" placeholder="Write a comment" aria-label="Write a comment"></textarea>
+      <button class="btn btn-primary" style="border-radius:99px;min-height:44px">Send</button></form></div>` : ''}
+    </div>`;
+  const key = (e) => { if (e.key === 'Escape') shut(); };
+  const shut = () => { box.remove(); document.removeEventListener('keydown', key); from?.focus?.(); };
+  box.addEventListener('click', (e) => { if ((e.target === box && !box.querySelector('textarea')?.value.trim()) || e.target.closest('.nt-x')) shut(); });
+  document.addEventListener('keydown', key);
+  document.body.appendChild(box);
+  if (n.status === 'shared') noteTalk(id, box.querySelector('.nt-talk'));
+  const write = box.querySelector('textarea');
+  if (talk && write) { write.focus({ preventScroll: true }); write.scrollIntoView({ block: 'center' }); }
+  else box.querySelector('.nt-x').focus();
+}
+
+function noteTalk(id, host) {
+  const { n } = NOTES_DRAWN.get(id), ul = host.querySelector('ul'), form = host.querySelector('form'), write = form.querySelector('textarea');
+  let list = [];
+  const base = `/studynotes/${id}/comments`;
+  const draw = () => {
+    n.comments = list.length; drawSocial(id);
+    ul.innerHTML = list.map(c => `<li><span class="face" aria-hidden="true">${escHtml(initials(c.name))}</span><div style="min-width:0;flex:1">
+      <div class="who">${escHtml(c.name)} ${c.role === 'student' ? '' : `<span class="tag">${c.role === 'assistant' ? 'Assistant' : 'Teacher'}</span>`} <span>${escHtml(timeAgo(c.created_at))}</span></div>
+      <div class="what" dir="auto">${escHtml(c.body)}</div>
+      ${!notesAs.preview && (c.mine || notesAs.staff) ? `<button type="button" class="del" data-del="${escHtml(c.id)}">Delete</button>` : ''}</div></li>`).join('');
+    ul.style.display = list.length ? '' : 'none';
+  };
+  ul.style.display = 'none';
+  meetingsApi(base).then(r => { list = r.comments; draw(); }).catch(e => { ul.style.display = ''; ul.innerHTML = `<li class="small muted">${escHtml(e.message)}</li>`; });
+  ul.onclick = async (e) => {
+    const b = e.target.closest('[data-del]'); if (!b || !confirm('Delete this comment?')) return;
+    try { await meetingsApi(`${base}/${b.dataset.del}`, { method: 'DELETE' }); list = list.filter(c => c.id !== b.dataset.del); draw(); }
+    catch (err) { showToast(err.message, 'error'); }
+  };
+  write.oninput = () => { write.style.height = '44px'; write.style.height = Math.min(write.scrollHeight + 2, 160) + 'px'; };
+  // Enter sends from a keyboard; on a phone it makes a new line.
+  write.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer: fine)').matches) { e.preventDefault(); form.requestSubmit(); } };
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const body = write.value.trim(), btn = form.querySelector('button');
+    if (!body || btn.disabled) return;
+    if (notesAs.preview) return showToast(PREVIEW_SAYS);
+    btn.disabled = true;
+    try { list.push(await meetingsApi(base, { method: 'POST', body: { body } })); write.value = ''; write.oninput(); draw(); }
+    catch (err) { showToast(err.message, 'error'); }
+    btn.disabled = false; write.focus();
+  };
 }
 
 // ── Sending a file, in parts so a slow line only repeats one part ──
@@ -54,7 +304,7 @@ async function notePart(path, blob) {
       throw Object.assign(new Error(data.error || 'The file could not be sent.'), { stop: r.status < 500 });
     } catch (e) { last = e; if (e.stop) break; }
   }
-  throw last instanceof TypeError ? new Error('The connection dropped while sending the file. Press Save to try again.') : last;
+  throw last instanceof TypeError ? new Error('The connection dropped while sending the file. Press the button to try again.') : last;
 }
 async function sendNoteFile(noteId, file, onProgress) {
   const base = `/studynotes/${noteId}/files`;
@@ -87,43 +337,105 @@ async function noteShrink(file) {
   return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
 }
 
+// A small cover out of a picture, or the first page of a PDF: the top of
+// it, as wide as a card. src is a File, or { url, mime } already on a note.
+async function makeNoteCover(src) {
+  const pdf = src instanceof File ? src.type === 'application/pdf' || /\.pdf$/i.test(src.name) : src.mime === 'application/pdf';
+  const W = 720, c = document.createElement('canvas'), x = c.getContext('2d');
+  const size = (w, h) => { c.width = W; c.height = Math.round(Math.min(W * h / w, W)); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); };
+  if (pdf) {
+    const dir = '/assets/vendor/pdfjs-4.10.38/', lib = await import(dir + 'pdf.min.mjs');
+    lib.GlobalWorkerOptions.workerSrc = dir + 'pdf.worker.min.mjs';
+    const url = src.url || URL.createObjectURL(src);
+    const task = lib.getDocument({ url, isEvalSupported: false, disableAutoFetch: true, disableStream: true, rangeChunkSize: 524288 });
+    try {
+      const page = await (await task.promise).getPage(1), one = page.getViewport({ scale: 1 });
+      size(one.width, one.height);
+      await page.render({ canvasContext: x, viewport: page.getViewport({ scale: W / one.width }) }).promise;
+    } finally { task.destroy(); if (!src.url) URL.revokeObjectURL(url); }
+  } else {
+    const bmp = await createImageBitmap(src.url ? await (await fetch(src.url)).blob() : src);
+    size(bmp.width, bmp.height);
+    x.drawImage(bmp, 0, 0, W, W * bmp.height / bmp.width);
+  }
+  const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.8));
+  if (!blob) throw new Error('no picture');
+  return blob;
+}
+
 // ── The form ──────────────────────────────────────────────────────
 // groups: null for a student, or [{ course_id, title, groups: [{ id, name }] }].
-// onDone runs after a save.
-function noteForm(host, { groups = null, hint = '', onDone }) {
-  let note = null, kept = [], added = [], gone = [], busy = false;
+// onDone runs after a save; after says who sees a new one. tryOut: a teacher looking at the student's page
+// may open the form, and is told nothing is sent.
+function noteForm(host, { groups = null, hint = '', after = '', tryOut = false, onDone }) {
+  host.className = 'nt-sheet';
+  document.body.appendChild(host);              // over the whole page, menu included
+  const goLabel = () => isNew ? 'Post' : 'Save';
+  let note = null, isNew = true, kept = [], added = [], gone = [], busy = false, back = null;
+  // cover: { url, blob, auto } or null for the doodle. A picture made from
+  // the first file is only a suggestion, until someone chooses or removes one.
+  let cover = null, auto = true, touched = false, making = null, turn = 0;
   const q = (s) => host.querySelector(s);
 
   function draw() {
     const ticked = new Set((note?.targets || []).map(t => `${t.course_id}|${t.group_id || ''}`));
     const box = (c, g, label) => `<label><input type="checkbox" data-c="${c}" data-g="${g}"${ticked.has(`${c}|${g}`) ? ' checked' : ''}>${escHtml(label)}</label>`;
-    host.innerHTML = `<div class="card" style="margin-bottom:18px"><div class="card-body">
+    host.innerHTML = `<div class="nt-panel nt-compose" role="dialog" aria-modal="true" aria-label="${isNew ? 'New note' : 'Edit note'}">
+      <button type="button" class="nt-x" data-do="cancel" aria-label="Close">×</button>
+      <div class="nf-cover"></div>
       <div class="alert alert-error nf-alert" style="display:none;margin-bottom:12px"></div>
-      <div class="form-group"><label class="form-label" for="nf-title">Title</label>
-        <input class="form-input" id="nf-title" dir="auto" maxlength="160" placeholder="Cell division revision" value="${escHtml(note?.title || '')}"></div>
-      ${groups ? `<div class="form-group"><label class="form-label" for="nf-author">Whose notes are they? <span class="muted">(optional)</span></label>
-        <input class="form-input" id="nf-author" dir="auto" maxlength="80" value="${escHtml(note?.by || '')}"></div>` : ''}
-      <div class="form-group"><label class="form-label">Files <span class="muted">(pictures or PDFs, up to ${NOTE_MAX_MB} MB each)</span></label>
-        <div><button class="btn btn-ghost btn-sm" type="button" data-do="pick">Add files</button></div>
-        <input type="file" accept="image/*,application/pdf" multiple hidden>
-        <div class="nt-files nf-files"></div></div>
-      <div class="form-group"><label class="form-label" for="nf-body">Text <span class="muted">(optional)</span></label>
-        <textarea class="form-textarea" id="nf-body" dir="auto" maxlength="20000" style="min-height:90px">${escHtml(note?.body || '')}</textarea></div>
-      <div class="form-group"><label class="form-label" for="nf-link">Link <span class="muted">(optional)</span></label>
-        <input class="form-input" id="nf-link" inputmode="url" maxlength="1000" placeholder="https://" value="${escHtml(note?.link || '')}"></div>
-      ${groups ? `<div class="form-group"><label class="form-label">Who sees it?</label><div class="nt-groups">${groups.map(c =>
+      <input id="nf-title" dir="auto" maxlength="160" placeholder="Give it a title" aria-label="Title" value="${escHtml(note?.title || '')}">
+      <textarea id="nf-body" dir="auto" maxlength="20000" placeholder="Write your notes here, or add a photo or PDF" aria-label="Your notes">${escHtml(note?.body || '')}</textarea>
+      <div class="nt-files nf-files"></div>
+      <div class="form-group" id="nf-link-row"${note?.link ? '' : ' hidden'}>
+        <input class="form-input" id="nf-link" inputmode="url" maxlength="1000" placeholder="https://" aria-label="Link" value="${escHtml(note?.link || '')}"></div>
+      ${groups ? `<div class="form-group"><input class="form-input" id="nf-author" dir="auto" maxlength="80" placeholder="Whose notes are they? (optional)" aria-label="Whose notes are they? (optional)" value="${escHtml(note?.by || '')}"></div>
+      <div class="form-group"><label class="form-label">Who sees it?</label><div class="nt-groups">${groups.map(c =>
         `<div class="crs">${escHtml(c.title)}</div>${c.groups.map(g => box(c.course_id, g.id, g.name)).join('')}${box(c.course_id, '', c.groups.length ? 'Everyone in this course' : 'Everyone in ' + c.title)}`).join('')
         || '<div class="small muted">Make a course first.</div>'}</div></div>` : ''}
-      ${hint ? `<p class="small muted" style="margin:0 0 12px">${escHtml(hint)}</p>` : ''}
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" type="button" data-do="save">Save</button>
-        <button class="btn btn-ghost" type="button" data-do="cancel">Cancel</button></div>
-    </div></div>`;
-    drawFiles();
-    q('input[type=file]').onchange = (e) => { const list = [...e.target.files]; e.target.value = ''; add(list); };
+      <div class="nf-tools">
+        <button type="button" data-do="pick">${noteIcon('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 18 5.5-5 3.5 3 3-2.5 4 3.5"/>')}Photo or PDF</button>
+        <button type="button" data-do="link">${noteIcon('<path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>')}Link</button>
+        <button class="btn btn-primary" type="button" data-do="save">${goLabel()}</button>
+      </div>
+      ${hint ? `<p class="small muted" style="margin:12px 0 0">${escHtml(hint)}</p>` : ''}
+      <input type="file" id="nf-pick" accept="image/*,application/pdf" multiple hidden>
+      <input type="file" id="nf-pic" accept="image/*" hidden>
+    </div>`;
+    drawFiles(); drawCover();
+    q('#nf-pick').onchange = (e) => { const list = [...e.target.files]; e.target.value = ''; add(list); };
+    q('#nf-pic').onchange = (e) => { const [f] = e.target.files; e.target.value = ''; if (f) coverFrom(f, false); };
+    q('#nf-title').oninput = () => { if (!cover) drawCover(); };
+  }
+  function drawCover() {
+    const own = !cover && !making && !added.length && kept.find(f => f.id);
+    q('.nf-cover').innerHTML = (cover ? `<img src="${escHtml(cover.url)}" alt="">` : `<span class="doodle">${avatarHtml(making ? 'pen' : q('#nf-title').value.trim() ? noteDoodle(q('#nf-title').value.trim()) : 'pen', { size: 88 })}</span>`)
+      + `<div class="acts">${making ? '<button type="button" disabled>Making a cover…</button>' : `<button type="button" data-do="cover">${cover ? 'Change cover' : 'Add a cover'}</button>
+        ${own ? '<button type="button" data-do="first">Use the first page</button>' : ''}${cover ? '<button type="button" data-do="nocover">Remove</button>' : ''}`}</div>`;
+  }
+  function setCover(c) { if (cover?.blob) URL.revokeObjectURL(cover.url); cover = c; }
+  // Makes the cover while they go on typing. The last one asked for wins.
+  function coverFrom(src, isAuto) {
+    const mine = ++turn;
+    if (!isAuto) { auto = false; touched = true; }
+    const job = making = (async () => {
+      try {
+        const blob = await makeNoteCover(src.id ? { mime: src.mime, url: (await meetingsApi('/studynotes/file/' + src.id)).url } : src);
+        if (mine === turn) setCover({ blob, url: URL.createObjectURL(blob), auto: isAuto });
+      } catch (_) { if (mine === turn && !isAuto) say('That picture could not be opened. Try a JPG or PNG.'); }
+      if (mine === turn) { making = null; if (q('.nf-cover')) drawCover(); }
+    })();
+    drawCover();
+    return job;
+  }
+  function suggestCover() {
+    if (!auto || (cover && !cover.auto)) return;
+    if (added.length) return coverFrom(added[0], true);
+    turn++; making = null; setCover(null); drawCover();
   }
   function drawFiles() {
-    const chip = (name, size, k) => `<span class="nt-file"><span dir="auto">${escHtml(name)}</span><span class="muted">${noteSize(size)}</span><button type="button" data-drop="${k}" aria-label="Remove ${escHtml(name)}">×</button></span>`;
-    q('.nf-files').innerHTML = kept.map((f, i) => chip(f.name, f.size, 'k' + i)).join('') + added.map((f, i) => chip(f.name, f.size, 'a' + i)).join('');
+    const chip = (name, size, k, pic) => `<span class="nt-file">${pic ? `<img src="${pic}" alt="">` : ''}<span dir="auto">${escHtml(name)}</span><span class="muted">${noteSize(size)}</span><button type="button" data-drop="${k}" aria-label="Remove ${escHtml(name)}">×</button></span>`;
+    q('.nf-files').innerHTML = kept.map((f, i) => chip(f.name, f.size, 'k' + i)).join('') + added.map((f, i) => chip(f.name, f.size, 'a' + i, f.type.startsWith('image/') ? (f.pic ||= URL.createObjectURL(f)) : '')).join('');
   }
   const say = (m) => { const a = q('.nf-alert'); a.textContent = m; a.style.display = m ? 'block' : 'none'; if (m) a.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
 
@@ -140,12 +452,15 @@ function noteForm(host, { groups = null, hint = '', onDone }) {
       } catch (e) { say(e.message); }
     }
     drawFiles();
+    if (added.length && !cover && !making) suggestCover();
     const t = q('#nf-title');
     if (!t.value.trim() && added.length) t.value = added[0].name.replace(/\.\w+$/, '').replace(/_/g, ' ').trim();
+    if (!cover) drawCover();
   }
 
   async function save() {
     if (busy) return;
+    if (tryOut) return say(PREVIEW_SAYS + ' Your students press this to post theirs.');
     say('');
     const body = { title: q('#nf-title').value.trim(), body: q('#nf-body').value.trim(), link: q('#nf-link').value.trim() };
     if (!body.title) return say('Give the note a title.');
@@ -157,7 +472,7 @@ function noteForm(host, { groups = null, hint = '', onDone }) {
     }
     const btn = q('[data-do=save]');
     busy = true; host.querySelectorAll('button, input, textarea').forEach(b => { b.disabled = true; });
-    btn.textContent = 'Saving…';
+    btn.textContent = isNew ? 'Posting…' : 'Saving…';
     const leave = (e) => { e.preventDefault(); e.returnValue = ''; };
     window.addEventListener('beforeunload', leave);
     try {
@@ -171,8 +486,12 @@ function noteForm(host, { groups = null, hint = '', onDone }) {
         const f = added.shift();
         kept.push({ id: null, name: f.name, size: f.size });
       }
-      showToast('Note saved', 'success');
-      close(); onDone();
+      // A cover still being drawn is worth a short wait, not a long one.
+      if (making) await Promise.race([making, new Promise(ok => setTimeout(ok, 15000))]);
+      if (cover?.blob) { await notePart(`/studynotes/${note.id}/cover`, cover.blob); note.cover = cover.url; cover = { ...cover, blob: null }; }
+      else if (note.cover && !cover) { await meetingsApi(`/studynotes/${note.id}/cover`, { method: 'DELETE' }); note.cover = ''; }
+      onDone();
+      if (isNew) posted(); else { showToast('Note saved', 'success'); close(); }
     } catch (e) {
       // What was saved stays saved: pressing Save again carries on from here.
       say(e.message);
@@ -181,21 +500,47 @@ function noteForm(host, { groups = null, hint = '', onDone }) {
       window.removeEventListener('beforeunload', leave);
       busy = false;
       host.querySelectorAll('button, input, textarea').forEach(b => { b.disabled = false; });
-      const b = q('[data-do=save]'); if (b) b.textContent = 'Save';
+      const b = q('[data-do=save]'); if (b) b.textContent = goLabel();
     }
+  }
+
+  // Posted: doodles fly, and it says who sees it now.
+  function posted() {
+    const bits = ['star', 'pen', 'bulb', 'book', 'kite', 'sun', 'shapes', 'flask', 'planet', 'leaf', 'star', 'pen'];
+    host.innerHTML = `<div class="nt-panel nt-done" role="dialog" aria-modal="true" aria-label="Posted">
+      ${bits.map((k, i) => { const a = Math.PI * 2 * i / bits.length; return `<span class="fly" style="--x:${Math.round(Math.cos(a) * 230)}px;--y:${Math.round(Math.sin(a) * 150)}px;--r:${i % 2 ? 40 : -40}deg;--d:${i % 3 * 70}ms">${avatarHtml(k, { size: 44 })}</span>`; }).join('')}
+      <span class="star">${avatarHtml('star', { size: 120 })}</span>
+      <h2>Posted!</h2><p>${escHtml(after)}</p>
+      <button class="btn btn-primary" type="button" data-do="cancel" style="border-radius:99px;min-width:130px;justify-content:center">Done</button></div>`;
+    q('[data-do=cancel]').focus();
   }
 
   function open(n = null) {
     if (busy) return;
-    note = n; kept = [...(n?.files || [])]; added = []; gone = [];
-    draw(); host.hidden = false;
-    host.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    note = n; isNew = !n; cover = n?.cover ? { url: n.cover } : null; auto = isNew; touched = false; making = null; turn++;
+    kept = [...(n?.files || [])]; added = []; gone = [];
+    back = document.activeElement;
+    draw(); host.hidden = false; host.scrollTop = 0;
+    q('[data-do=pick]').focus({ preventScroll: true });
   }
-  function close() { host.hidden = true; host.innerHTML = ''; note = null; }
+  function close() { turn++; setCover(null); host.hidden = true; host.innerHTML = ''; note = null; back?.focus?.(); }
+  // Escape, or a tap beside the form, leaves only when nothing would be lost.
+  const untouched = () => !!q('.nt-done') || !touched && !added.length && !gone.length && [...host.querySelectorAll('input:not([type=file]), textarea')].every(i => i.type === 'checkbox' ? i.checked === i.defaultChecked : i.value === i.defaultValue);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !host.hidden && !busy && untouched()) close(); });
+  for (const t of ['dragenter', 'dragover', 'dragleave', 'drop']) host.addEventListener(t, (e) => {
+    e.preventDefault();
+    q('.nt-compose')?.classList.toggle('over', t === 'dragenter' || t === 'dragover');
+    if (t === 'drop' && !busy && e.dataTransfer?.files.length) add([...e.dataTransfer.files]);
+  });
 
   host.addEventListener('click', (e) => {
+    if (e.target === host && !busy && untouched()) return close();
     const b = e.target.closest('button'); if (!b || busy) return;
-    if (b.dataset.do === 'pick') q('input[type=file]').click();
+    if (b.dataset.do === 'pick') q('#nf-pick').click();
+    else if (b.dataset.do === 'cover') q('#nf-pic').click();
+    else if (b.dataset.do === 'first') coverFrom(kept.find(f => f.id), false);
+    else if (b.dataset.do === 'nocover') { auto = false; touched = true; setCover(null); drawCover(); }
+    else if (b.dataset.do === 'link') { q('#nf-link-row').hidden = false; q('#nf-link').focus(); }
     else if (b.dataset.do === 'save') save();
     else if (b.dataset.do === 'cancel') close();
     else if (b.dataset.drop) {
@@ -203,6 +548,7 @@ function noteForm(host, { groups = null, hint = '', onDone }) {
       if (b.dataset.drop[0] === 'a') added.splice(i, 1);
       else { const [f] = kept.splice(i, 1); if (f.id) gone.push(f.id); }
       drawFiles();
+      if (b.dataset.drop === 'a0') suggestCover(); else drawCover();
     }
   });
   return { open, close };

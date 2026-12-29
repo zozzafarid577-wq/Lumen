@@ -220,9 +220,29 @@ CREATE TABLE IF NOT EXISTS study_note_files (
 );
 CREATE INDEX IF NOT EXISTS idx_study_note_files_note ON study_note_files (note_id);
 
--- "Say thanks" on a student's note: one per classmate.
-CREATE TABLE IF NOT EXISTS study_note_thanks (
+-- A reaction on a shared note: one each, changed or taken back at will.
+CREATE TABLE IF NOT EXISTS study_note_reactions (
   note_id TEXT NOT NULL,
   user_id TEXT NOT NULL,
+  emoji   TEXT NOT NULL,
   PRIMARY KEY (note_id, user_id)
+);
+
+-- What people say under a shared note. The name and role are kept as they were.
+CREATE TABLE IF NOT EXISTS study_note_comments (
+  id         TEXT PRIMARY KEY,
+  note_id    TEXT NOT NULL,
+  user_id    TEXT NOT NULL,
+  name       TEXT NOT NULL,
+  role       TEXT NOT NULL,
+  body       TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_study_note_comments_note ON study_note_comments (note_id, created_at);
+
+-- The picture on the front of a note: small, made in the browser, in R2.
+CREATE TABLE IF NOT EXISTS study_note_covers (
+  note_id TEXT PRIMARY KEY,
+  r2_key  TEXT NOT NULL,
+  mime    TEXT NOT NULL
 );
