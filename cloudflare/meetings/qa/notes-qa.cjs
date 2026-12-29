@@ -26,6 +26,7 @@ const WHO = [
   { full_name: 'Carim Sample', role: 'student', g: 'gB' }, { full_name: 'Dina Sample', role: 'student', c: 'c2', g: null },
   { full_name: 'Mr. Other', role: 'teacher', teacher_id: 't2' }, { full_name: 'Helper Sample', role: 'assistant', staff_perms: ['tests'] }];
 const COURSES = [{ id: 'c1', title: 'ACT Biology' }, { id: 'c2', title: 'Psychology' }];
+const UNITS = [{ id: 'm1', title: 'Cells', course_id: 'c1', order_index: 0, lessons: [{ id: 'L1', title: 'Cell division', order_index: 0 }, { id: 'L2', title: 'Transport', order_index: 1 }] }];
 const GROUPS = [{ id: 'gA', name: 'Group A', course_id: 'c1' }, { id: 'gB', name: 'Group B', course_id: 'c1' }];
 
 const top = fs.mkdtempSync(path.join(os.tmpdir(), 'lumen-notes-qa-')), dir = path.join(top, 'cloudflare/meetings');
@@ -46,7 +47,8 @@ const supa = http.createServer((q, r) => {
   const out = q.url.startsWith('/auth/') ? { id }
     : q.url.includes('/profiles') ? [{ id, is_active: true, teacher_id: t, ...w }]
     : q.url.includes('/enrollments') ? [{ course_id: w.c || 'c1', group_id: w.g, teacher_id: 't1' }]
-    : t !== 't1' ? [] : q.url.includes('/courses') ? COURSES : q.url.includes('/groups') ? GROUPS : [];
+    : t !== 't1' ? [] : q.url.includes('/courses') ? COURSES : q.url.includes('/groups') ? GROUPS
+    : q.url.includes('/lessons') ? [['L1', 'c1'], ['L2', 'c1'], ['L9', 'c2']].filter(l => q.url.includes('id=eq.' + l[0] + '&')).map(l => ({ id: l[0], modules: { course_id: l[1] } })) : [];
   r.setHeader('content-type', 'application/json'); r.end(JSON.stringify(out));
 });
 const TYPES = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', png: 'image/png' };
@@ -58,7 +60,7 @@ const site = http.createServer((q, r) => {
     const QA = ${JSON.stringify(WHO)}, QA_WHO = +sessionStorage.getItem('who');
     requireAuth = async () => ({ id: 'u' + QA_WHO, teacher_id: 't1', email: 'x@example.test', teacher: { display_name: 'Sample space' }, ...QA[QA_WHO] });
     ensureFreshSession = async () => ({ access_token: 'local-' + QA_WHO });
-    sb = { from: (t) => { const x = new Proxy(() => x, { get: (_, k) => k === 'then' ? (ok, no) => Promise.resolve({ count: 0, error: null, data: { courses: ${JSON.stringify(COURSES)}, groups: ${JSON.stringify(GROUPS)} }[t] || [] }).then(ok, no) : () => x }); return x; } };`;
+    sb = { from: (t) => { const x = new Proxy(() => x, { get: (_, k) => k === 'then' ? (ok, no) => Promise.resolve({ count: 0, error: null, data: { courses: ${JSON.stringify(COURSES)}, groups: ${JSON.stringify(GROUPS)}, modules: ${JSON.stringify(UNITS)} }[t] || [] }).then(ok, no) : () => x }); return x; } };`;
   if (p === '/js/config.js' || p === '/js/auth.js') body = String(body).replace(/^const sb\b/m, 'let sb');
   r.setHeader('content-type', TYPES[f.split('.').pop()] || 'application/octet-stream'); r.end(body);
 });
@@ -156,6 +158,9 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, `notes-${n}.png`) });
     await A.type('#nf-link', 'example.com/video');
     await press(A, 'Common mistakes', '#form');
     check(await A.evaluate(() => document.getElementById('nf-title').value === 'page one'), 'an idea does not write over a title');
+    await A.click('#nf-lesson > button'); await shot(A, 'lesson-list');
+    await press(A, 'Cell division', '#nf-lesson');
+    check((await text(A, '#nf-lesson > button span')) === 'Cell division' && await A.evaluate(() => document.querySelector('#nf-lesson > div').hidden), 'a lesson is chosen');
     await shot(A, 'student-form');
     await press(A, 'Post', '#form');
     check(await has(A, '#mine', 'Waiting for your teacher'), 'student: their note is saved and waiting', await text(A, '#form'));
@@ -173,9 +178,26 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, `notes-${n}.png`) });
     check((await api(2, '/studynotes')).shared.some(n => n.by === 'Adam Sample') && (await api(3, '/studynotes')).shared.length === 1, 'everyone on the course sees it, with the name');
     check((await api(4, '/studynotes')).shared.length === 0, 'another course does not');
     const mine = (await api(1, '/studynotes')).mine[0];
+    check(mine.lesson === 'L1' && (await text(A, '#mine')).includes('Cell division'), 'the note carries its lesson', mine);
+    const from = async (v) => (await api(0, '/studynotes?from=students&about=' + v)).notes.length;
+    check(await from('l:L1') === 1 && await from('l:L2') === 0 && await from('c:c1') === 0, 'the teacher finds it by lesson');
+    check((await api(1, '/studynotes', 'POST', { title: 'x', body: 'x', lesson: 'L9' })).status === 400 && (await api(1, '/studynotes', 'POST', { title: 'x', body: 'x', lesson: 'nope' })).status === 400
+      && (await api(1, '/studynotes', 'POST', { title: 'x', body: 'x', course: 'c2' })).status === 400, 'not a lesson or a course they are not on');
+    const say = (o) => ({ title: 'Plan', targets: [{ course_id: 'c1', group_id: 'gB' }], ...o }), plan = (await api(0, '/studynotes', 'POST', say({ lesson: 'L2' }))).id;
+    const planOn = async () => (await api(0, '/studynotes')).notes.find(n => n.id === plan).lesson;
+    await api(0, '/studynotes/' + plan, 'PUT', say()); const kept = await planOn();
+    await api(0, '/studynotes/' + plan, 'PUT', say({ lesson: null }));
+    check(kept === 'L2' && await planOn() === null, 'an edit keeps the lesson unless it is changed');
+    await api(0, '/studynotes/' + plan, 'DELETE');
     const B = await open(2, '/portal/notes.html');
     await has(B, '#shared', 'By Adam Sample');
     const card = `.nt-social[data-social="${mine.id}"]`, get = async (i) => { const r = await api(i, '/studynotes'); return [...r.shared, ...r.mine].find(n => n.id === mine.id); };
+    const pickB = async (t) => { await B.click('#lesson > button'); await press(B, t, '#lesson'); return text(B, '#shared'); };
+    const l2 = await pickB('Transport'), l1 = await pickB('Cell division'), whole = await pickB('Whole course'), every = await pickB('All lessons');
+    check(!l2.includes('Adam') && l2.includes('Add yours') && l1.includes('Adam') && !l1.includes('Sample notebook') && !whole.includes('Adam') && whole.includes('Sample notebook') && every.includes('Adam') && every.includes('Sample notebook'), 'a classmate filters by lesson');
+    await pickB('Transport'); await press(B, 'Add yours', '#shared');
+    check((await text(B, '#nf-lesson > button span')) === 'Transport', 'adding from a lesson starts on it');
+    await B.keyboard.press('Escape'); await pickB('All lessons');
     await B.click(card + ' [data-faces]'); await B.click(card + ' [data-react=fire]');
     check(await until(async () => (await get(1)).reactions.fire === 1) && (await get(2)).reacted === 'fire', 'a classmate reacts');
     await B.click(card + ' [data-faces]'); await B.click(card + ' [data-react=love]');

@@ -893,4 +893,7 @@ html:not(.tpl-mind) body .welcome-banner.nt-invite:not(.has-pic) .welcome-name {
 .nt-invite > div { flex: 1; min-width: min(100%, 260px); }
 .nt-invite p { margin: 4px 0 0; font-size: .92rem; color: var(--text); line-height: 1.5; max-width: 52ch; }
 .nt-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.nt-bar .form-input { max-width: 280px; }
+.nt-bar h2 { margin-right: auto; }
+.nt-bar .form-input { max-width: 240px; }
+#lesson { flex: 0 1 230px; }
+@media (max-width: 600px) { .nt-bar h2, .nt-bar .form-input, .nt-bar #lesson { flex: 1 1 100%; max-width: none; } }

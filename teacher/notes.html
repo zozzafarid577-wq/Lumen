@@ -59,7 +59,8 @@
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px">
       <button class="btn btn-sm btn-primary" id="t-posted" onclick="show('posted')">Posted by you</button>
       <button class="btn btn-sm btn-ghost" id="t-students" onclick="show('students')">Added by students</button>
-      <button class="btn btn-primary" id="add" style="margin-left:auto" onclick="editor && editor.open()">Add notes</button>
+      <div id="lesson" style="margin-left:auto" hidden></div>
+      <button class="btn btn-primary" id="add" onclick="editor && editor.open(null, about)">Add notes</button>
     </div>
     <div id="form" hidden></div>
     <div id="posted" class="nt-grid"><div class="skel" style="height:220px"></div></div>
@@ -81,7 +82,7 @@
 <script src="/js/study-notes.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
-let me = null, editor = null, courses = [], posted = [], added = [], asked = 0;
+let me = null, editor = null, about = '', courses = [], posted = [], added = [], asked = 0;
 
 (async () => {
   me = await requireAuth(['teacher', 'assistant'], { perm: 'announcements' });
@@ -91,9 +92,12 @@ let me = null, editor = null, courses = [], posted = [], added = [], asked = 0;
   const [c, g] = await Promise.all([
     sb.from('courses').select('id, title').eq('teacher_id', me.teacher_id).order('title'),
     sb.from('groups').select('id, name, course_id').eq('teacher_id', me.teacher_id).order('name'),
+    loadNoteLessons(me.teacher_id),
   ]);
   courses = (c.data || []).map(x => ({ course_id: x.id, title: x.title, groups: (g.data || []).filter(y => y.course_id === x.id) }));
   editor = noteForm($('form'), { groups: courses, after: 'The groups you chose can see it now.', onDone: loadPosted });
+  $('lesson').hidden = !NOTE_LESSONS.size;
+  notePicker($('lesson'), { label: 'Show', items: lessonItems('All lessons'), value: '', onPick: (v) => { about = v; drawPosted(); loadStudents(); } });
   let t; $('find').oninput = () => { clearTimeout(t); t = setTimeout(loadStudents, 300); };
   await Promise.all([loadPosted(), loadStudents()]);
   if (added.some(n => n.status === 'pending') && $('form').hidden) show('students');   // someone is waiting
@@ -113,18 +117,21 @@ const places = (n) => n.targets.map(t => {
 async function loadPosted() {
   try { posted = (await meetingsApi('/studynotes')).notes || []; }
   catch (e) { $('posted').innerHTML = failed(e); return; }
-  $('posted').innerHTML = posted.map(n => noteCardHtml(n, {
+  drawPosted();
+}
+function drawPosted() {
+  $('posted').innerHTML = posted.filter(n => isAbout(n, about)).map(n => noteCardHtml(n, {
     meta: [n.by && `By ${escHtml(n.by)}`, escHtml(places(n)), escHtml(timeAgo(n.created_at))].filter(Boolean).join(' · '), own: n.own,
     actions: `<button type="button" onclick="editor.open(posted.find(x => x.id === '${n.id}'))">Edit</button>
       <button type="button" class="bad" onclick="deleteStudyNote('${n.id}', loadPosted)">Delete</button>`,
-  })).join('') || emptyState('No notes yet', 'Notes you add here are shared with the groups you choose.');
+  })).join('') || (about ? emptyState('Nothing here yet', 'You have not posted notes on this one.') : emptyState('No notes yet', 'Notes you add here are shared with the groups you choose.'));
 }
 
 async function loadStudents(more) {
   const turn = ++asked, q = $('find').value.trim();
   const before = more === true && added.length ? added[added.length - 1].updated_at : '';
   let r;
-  try { r = await meetingsApi(`/studynotes?from=students&q=${encodeURIComponent(q)}&before=${encodeURIComponent(before)}`); }
+  try { r = await meetingsApi(`/studynotes?from=students&q=${encodeURIComponent(q)}&before=${encodeURIComponent(before)}&about=${encodeURIComponent(about)}`); }
   catch (e) { if (turn === asked) $('list').innerHTML = failed(e); return; }
   if (turn !== asked) return;                 // a later search has overtaken this one
   added = before ? [...added, ...r.notes] : r.notes;
@@ -136,7 +143,7 @@ async function loadStudents(more) {
     main: n.status === 'pending' ? `<button class="btn btn-primary btn-sm" onclick="decide('${n.id}', 'shared')">Share with the class</button>` : '',
     actions: n.status === 'hidden' ? `<button type="button" onclick="decide('${n.id}', 'shared')">Share with the class</button>`
       : `<button type="button" onclick="decide('${n.id}', 'hidden')">${n.status === 'shared' ? 'Stop sharing' : 'Do not share'}</button>`,
-  })).join('') || (q ? emptyState('Nothing found', 'Try another name or title.') : emptyState('Nothing from students yet', 'Students add theirs from Student notes in their own menu. You see each one here before the class does.'));
+  })).join('') || (q || about ? emptyState('Nothing found', 'Try another lesson, name or title.') : emptyState('Nothing from students yet', 'Students add theirs from Student notes in their own menu. You see each one here before the class does.'));
 }
 async function decide(id, status) {
   const n = added.find(x => x.id === id);
