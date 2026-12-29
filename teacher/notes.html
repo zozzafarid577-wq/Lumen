@@ -96,6 +96,7 @@ let me = null, editor = null, courses = [], posted = [], added = [], asked = 0;
   editor = noteForm($('form'), { groups: courses, after: 'The groups you chose can see it now.', onDone: loadPosted });
   let t; $('find').oninput = () => { clearTimeout(t); t = setTimeout(loadStudents, 300); };
   await Promise.all([loadPosted(), loadStudents()]);
+  if (added.some(n => n.status === 'pending') && $('form').hidden) show('students');   // someone is waiting
 })();
 
 function show(which) {

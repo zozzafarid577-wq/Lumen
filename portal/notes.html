@@ -68,7 +68,7 @@
     <section class="study-group">
       <div class="group-head nt-bar"><h2>Class notes</h2>
         <input class="form-input" id="find" type="search" placeholder="Find a note or a name" aria-label="Find a note" oninput="draw()"></div>
-      <div id="shared" class="nt-grid"><div class="skel" style="height:220px"></div></div>
+      <div id="shared"><div class="skel" style="height:180px"></div></div>
     </section>
   </main>
 </div>
@@ -126,12 +126,12 @@ function draw() {
     actions: `<button type="button" onclick="editor.open(mine.find(x => x.id === '${n.id}'))">Edit</button>
       <button type="button" class="bad" onclick="deleteStudyNote('${n.id}', load)">Delete</button>`,
   })).join('');
-  const list = shared.filter(hit);
-  $('shared').innerHTML = list.map(n => noteCardHtml(n, {
-    meta: n.by ? `By ${escHtml(n.by)}` : 'From your teacher',
-  })).join('')
-    || (q && shared.length ? emptyState('Nothing found', 'Try another word or name.')
-      : emptyState('No notes yet', 'Be the first to share yours.'));
+  // Classmates first, with an empty place for theirs; then the teacher's.
+  const card = (n) => noteCardHtml(n, { meta: n.by ? `By ${escHtml(n.by)}` : 'From your teacher' });
+  const theirs = shared.filter(n => !n.by_staff && hit(n)), staff = shared.filter(n => n.by_staff && hit(n));
+  $('shared').innerHTML = q && !theirs.length && !staff.length ? emptyState('Nothing found', 'Try another word or name.')
+    : (q && !theirs.length ? '' : `<h3 class="nt-shelf">From students</h3><div class="nt-grid">${q ? '' : noteAddHtml()}${theirs.map(card).join('')}</div>`)
+      + (staff.length ? `<h3 class="nt-shelf">From your teacher</h3><div class="nt-grid">${staff.map(card).join('')}</div>` : '');
 }
 </script>
 </body>
