@@ -14,7 +14,11 @@
 //   PUT    /studynotes/:id                the same, by whoever may change it
 //   PATCH  /studynotes/:id                staff, a student's note: { status: 'shared' | 'hidden', seen: updated_at }
 //   DELETE /studynotes/:id                with its files
-//   POST, DELETE /studynotes/:id/thanks   a classmate says thanks for a student's note, or takes it back
+//   PUT    /studynotes/:id/reaction       { emoji } or { emoji: null } to take it back → { reactions, reacted }
+//   GET, POST /studynotes/:id/comments    { comments } or { body } → the comment; not on a note that is not shared
+//   DELETE /studynotes/:id/comments/:cid  your own; staff, any in their space
+//   PUT, DELETE /studynotes/:id/cover     the picture on the front, the bytes themselves
+//   GET    /studynotes/cover/:id?exp&sig  that picture
 //   POST   /studynotes/:id/files          { name, size } → { id, partSize }; then
 //   PUT    /studynotes/:id/files/:fid/:n    each part → { n, etag }; then
 //   POST   /studynotes/:id/files/:fid       { parts } to finish
@@ -28,6 +32,9 @@ export const MAX_FILES = 10;
 export const PART = 8 * 1024 * 1024;
 const STUDENT_NOTES = 300;                    // per student
 const STUDENT_BYTES = 300 * 1024 * 1024;      // per student, all their files
+export const EMOJI = ['love', 'fire', 'clap', 'idea', 'wow'];
+const COVER_BYTES = 1024 * 1024;              // the page sends about 80 KB
+const COMMENTS_EACH = 50;                     // per person, per note
 const LINK_MS = 6 * 3600_000;
 const PAGE = 50;
 
@@ -91,24 +98,41 @@ export function studyNotes({ HttpError, json, whoIs, supa, isStaff, bearer, hmac
   const maySee = (me, n) => n.teacher_id === me.teacherId
     && (isStaff(me) || n.owner_id === me.id || (n.status === 'shared' && reaches(me, n)));
 
-  // Notes as the page wants them, each with its files.
-  async function shape(env, rows, staff, me) {
-    const files = new Map(), thanks = new Map();
+  // Notes as the page wants them, each with its files, cover, reactions and
+  // how many comments it has.
+  async function shape(env, rows, staff, me, origin) {
+    const by = [new Map(), new Map(), new Map(), new Map()];
+    const [files, reacts, talk, covers] = by;
     for (let i = 0; i < rows.length; i += 90) {            // D1 takes 100 values at most
-      const ids = rows.slice(i, i + 90).map(r => r.id);
-      const { results } = await env.DB.prepare(
-        `SELECT id, note_id, name, mime, size FROM study_note_files WHERE upload_id IS NULL AND note_id IN (${ids.map(() => '?').join(',')}) ORDER BY created_at, id`).bind(...ids).all();
-      for (const { note_id, ...f } of results) files.set(note_id, [...(files.get(note_id) || []), f]);
-      const t = await env.DB.prepare(`SELECT note_id, COUNT(*) AS n, SUM(user_id = ?) AS me FROM study_note_thanks
-        WHERE note_id IN (${ids.map(() => '?').join(',')}) GROUP BY note_id`).bind(me.id, ...ids).all();
-      for (const x of t.results) thanks.set(x.note_id, x);
+      const ids = rows.slice(i, i + 90).map(r => r.id), list = `(${ids.map(() => '?').join(',')})`;
+      const got = await env.DB.batch([
+        env.DB.prepare(`SELECT id, note_id, name, mime, size FROM study_note_files WHERE upload_id IS NULL AND note_id IN ${list} ORDER BY created_at, id`).bind(...ids),
+        env.DB.prepare(`SELECT note_id, emoji, COUNT(*) AS n, SUM(user_id = ?) AS me FROM study_note_reactions WHERE note_id IN ${list} GROUP BY note_id, emoji`).bind(me.id, ...ids),
+        env.DB.prepare(`SELECT note_id, COUNT(*) AS n FROM study_note_comments WHERE note_id IN ${list} GROUP BY note_id`).bind(...ids),
+        env.DB.prepare(`SELECT note_id, r2_key FROM study_note_covers WHERE note_id IN ${list}`).bind(...ids),
+      ]);
+      got.forEach((g, k) => { for (const { note_id, ...x } of g.results) by[k].set(note_id, [...(by[k].get(note_id) || []), x]); });
     }
-    return rows.map(r => ({
-      id: r.id, title: r.title, body: r.body, link: r.link || '', by: r.by_staff ? r.author : r.owner_name, by_staff: !!r.by_staff,
+    // The same address for hours, so a phone keeps the picture it has.
+    const exp = (Math.floor(Date.now() / LINK_MS) + 2) * LINK_MS;
+    return Promise.all(rows.map(async r => ({
+      id: r.id, title: r.title, body: r.body, link: r.link || '', by: r.by_staff ? r.author : r.owner_name, by_staff: !!r.by_staff, own: r.owner_id === me.id,
       status: r.status, created_at: r.created_at, updated_at: r.updated_at, files: files.get(r.id) || [],
-      thanks: thanks.get(r.id)?.n || 0, thanked: !!thanks.get(r.id)?.me,
+      cover: covers.has(r.id) ? `${origin}/studynotes/cover/${r.id}?exp=${exp}&sig=${await sign(env, 'cover.' + r.id, exp)}&v=${covers.get(r.id)[0].r2_key.slice(-8)}` : '',
+      ...tally(reacts.get(r.id)), comments: talk.get(r.id)?.[0].n || 0,
       ...(staff ? { targets: parse(r.targets) } : {}),
-    }));
+    })));
+  }
+  const tally = (rows = []) => ({ reactions: Object.fromEntries(rows.map(x => [x.emoji, x.n])), reacted: rows.find(x => x.me)?.emoji || null });
+
+  async function serveCover(req, env, id, url) {
+    const exp = Number(url.searchParams.get('exp'));
+    if (!(exp > Date.now()) || url.searchParams.get('sig') !== await sign(env, 'cover.' + id, exp)) throw new HttpError(403, 'This link has expired.');
+    const c = await env.DB.prepare('SELECT * FROM study_note_covers WHERE note_id = ?').bind(id).first();
+    const obj = c && await env.REC.get(c.r2_key);
+    if (!obj) throw new HttpError(404, 'That picture was not found.');
+    return new Response(req.method === 'HEAD' ? null : obj.body, { headers: {
+      'Content-Type': c.mime, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=21600' } });
   }
 
   async function serve(req, env, fid, url) {
@@ -142,6 +166,7 @@ export function studyNotes({ HttpError, json, whoIs, supa, isStaff, bearer, hmac
 
   async function studyNotesRoute(req, env, url, parts) {
     if (parts[1] === 'raw' && parts[2] && ['GET', 'HEAD'].includes(req.method)) return serve(req, env, parts[2], url);
+    if (parts[1] === 'cover' && parts[2] && ['GET', 'HEAD'].includes(req.method)) return serveCover(req, env, parts[2], url);
 
     const token = bearer(req);
     const me = await whoIs(env, token);
@@ -172,19 +197,19 @@ export function studyNotes({ HttpError, json, whoIs, supa, isStaff, bearer, hmac
           AND (owner_name LIKE ? ESCAPE '\\' OR title LIKE ? ESCAPE '\\') ORDER BY updated_at DESC LIMIT ${PAGE + 1}`)
           .bind(me.teacherId, before, `%${q}%`, `%${q}%`).all();
         const w = await env.DB.prepare("SELECT COUNT(*) AS n FROM study_notes WHERE teacher_id = ? AND by_staff = 0 AND status = 'pending'").bind(me.teacherId).first();
-        return json({ rule, notes: await shape(env, results.slice(0, PAGE), true, me), more: results.length > PAGE, waiting: w.n });
+        return json({ rule, notes: await shape(env, results.slice(0, PAGE), true, me, url.origin), more: results.length > PAGE, waiting: w.n });
       }
       if (staff) {
         const { results } = await env.DB.prepare('SELECT * FROM study_notes WHERE teacher_id = ? AND by_staff = 1 ORDER BY created_at DESC LIMIT 300').bind(me.teacherId).all();
-        return json({ rule, notes: await shape(env, results, true, me) });
+        return json({ rule, notes: await shape(env, results, true, me, url.origin) });
       }
       const [all, mine] = await Promise.all([
         env.DB.prepare("SELECT * FROM study_notes WHERE teacher_id = ? AND owner_id <> ? AND status = 'shared' ORDER BY by_staff DESC, created_at DESC LIMIT 1000").bind(me.teacherId, me.id).all(),
         env.DB.prepare('SELECT * FROM study_notes WHERE teacher_id = ? AND owner_id = ? AND by_staff = 0 ORDER BY updated_at DESC LIMIT ?').bind(me.teacherId, me.id, STUDENT_NOTES).all(),
       ]);
       return json({ rule,
-        shared: await shape(env, all.results.filter(n => reaches(me, n)).slice(0, 300), false, me),
-        mine: await shape(env, mine.results, false, me) });
+        shared: await shape(env, all.results.filter(n => reaches(me, n)).slice(0, 300), false, me, url.origin),
+        mine: await shape(env, mine.results, false, me, url.origin) });
     }
 
     if (!id && req.method === 'POST') {
@@ -217,14 +242,44 @@ export function studyNotes({ HttpError, json, whoIs, supa, isStaff, bearer, hmac
       return json({ ok: true });
     }
 
-    // Thanks: once each, from a classmate who can see it, not from its author.
-    if (id && parts[2] === 'thanks' && ['POST', 'DELETE'].includes(req.method)) {
-      const n = await env.DB.prepare("SELECT * FROM study_notes WHERE id = ? AND by_staff = 0 AND status = 'shared'").bind(id).first();
-      if (staff || !n || n.owner_id === me.id || !maySee(me, n)) throw new HttpError(404, 'That note was not found.');
-      await env.DB.prepare(req.method === 'POST' ? 'INSERT OR IGNORE INTO study_note_thanks (note_id, user_id) VALUES (?, ?)'
-        : 'DELETE FROM study_note_thanks WHERE note_id = ? AND user_id = ?').bind(id, me.id).run();
-      const c = await env.DB.prepare('SELECT COUNT(*) AS n FROM study_note_thanks WHERE note_id = ?').bind(id).first();
-      return json({ thanks: c.n, thanked: req.method === 'POST' });
+    // Reactions and comments: anyone who can see a note that is shared.
+    if (id && (parts[2] === 'reaction' || parts[2] === 'comments')) {
+      const n = await env.DB.prepare('SELECT * FROM study_notes WHERE id = ?').bind(id).first();
+      if (!n || !maySee(me, n)) throw new HttpError(404, 'That note was not found.');
+      const open = () => { if (n.status !== 'shared') throw new HttpError(409, 'This note is not shared with the class.'); };
+
+      if (parts[2] === 'reaction' && !parts[3] && req.method === 'PUT') {
+        open();
+        if (n.owner_id === me.id) throw new HttpError(400, 'This one is yours. Reactions come from everyone else.');
+        const { emoji = null } = await req.json().catch(() => ({}));
+        if (emoji !== null && !EMOJI.includes(emoji)) throw new HttpError(400, 'Choose one of the reactions.');
+        await (emoji ? env.DB.prepare('INSERT OR REPLACE INTO study_note_reactions (note_id, user_id, emoji) VALUES (?, ?, ?)').bind(id, me.id, emoji)
+          : env.DB.prepare('DELETE FROM study_note_reactions WHERE note_id = ? AND user_id = ?').bind(id, me.id)).run();
+        const { results } = await env.DB.prepare('SELECT emoji, COUNT(*) AS n, SUM(user_id = ?) AS me FROM study_note_reactions WHERE note_id = ? GROUP BY emoji').bind(me.id, id).all();
+        return json(tally(results));
+      }
+      const say = (c) => ({ id: c.id, name: c.name, role: c.role, body: c.body, created_at: c.created_at, mine: c.user_id === me.id });
+      if (parts[2] === 'comments' && !parts[3] && req.method === 'GET') {
+        const { results } = await env.DB.prepare('SELECT * FROM (SELECT * FROM study_note_comments WHERE note_id = ? ORDER BY created_at DESC LIMIT 500) ORDER BY created_at').bind(id).all();
+        return json({ comments: results.map(say) });
+      }
+      if (parts[2] === 'comments' && !parts[3] && req.method === 'POST') {
+        open();
+        const body = str((await req.json().catch(() => ({}))).body, 1000);
+        if (!body) throw new HttpError(400, 'Write something first.');
+        const had = await env.DB.prepare('SELECT COUNT(*) AS n FROM study_note_comments WHERE note_id = ? AND user_id = ?').bind(id, me.id).first();
+        if (had.n >= COMMENTS_EACH) throw new HttpError(400, 'You have said a lot on this note already.');
+        const c = { id: crypto.randomUUID(), user_id: me.id, name: me.name || '', role: me.role, body, created_at: now() };
+        await env.DB.prepare('INSERT INTO study_note_comments (id, note_id, user_id, name, role, body, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+          .bind(c.id, id, c.user_id, c.name, c.role, c.body, c.created_at).run();
+        return json(say(c), 201);
+      }
+      if (parts[2] === 'comments' && parts[3] && req.method === 'DELETE') {
+        const done = await env.DB.prepare('DELETE FROM study_note_comments WHERE id = ? AND note_id = ? AND (user_id = ? OR ?)').bind(parts[3], id, me.id, staff ? 1 : 0).run();
+        if (!done.meta.changes) throw new HttpError(404, 'That comment was not found.');
+        return json({ ok: true });
+      }
+      throw new HttpError(404, 'Not found.');
     }
 
     // Changing one: a student only their own; staff only what staff posted.
@@ -245,12 +300,32 @@ export function studyNotes({ HttpError, json, whoIs, supa, isStaff, bearer, hmac
     }
     if (!parts[2] && req.method === 'DELETE') {
       const { results } = await env.DB.prepare('SELECT r2_key FROM study_note_files WHERE note_id = ?').bind(id).all();
-      if (results.length) await env.REC.delete(results.map(f => f.r2_key));
+      const cover = await env.DB.prepare('SELECT r2_key FROM study_note_covers WHERE note_id = ?').bind(id).first();
+      const keys = [...results, cover].filter(Boolean).map(f => f.r2_key);
+      if (keys.length) await env.REC.delete(keys);
       await env.DB.batch([
         env.DB.prepare('DELETE FROM study_note_files WHERE note_id = ?').bind(id),
-        env.DB.prepare('DELETE FROM study_note_thanks WHERE note_id = ?').bind(id),
+        ...['reactions', 'comments', 'covers'].map(t => env.DB.prepare(`DELETE FROM study_note_${t} WHERE note_id = ?`).bind(id)),
         env.DB.prepare('DELETE FROM study_notes WHERE id = ?').bind(id),
       ]);
+      return json({ ok: true });
+    }
+
+    // A new key each time, so an old picture is never shown from a cache.
+    if (parts[2] === 'cover' && ['PUT', 'DELETE'].includes(req.method)) {
+      const old = await env.DB.prepare('SELECT r2_key FROM study_note_covers WHERE note_id = ?').bind(id).first();
+      if (req.method === 'PUT') {
+        if (Number(req.headers.get('Content-Length')) > COVER_BYTES) throw new HttpError(413, 'That picture is too big.');
+        const data = await req.arrayBuffer();
+        if (data.byteLength > COVER_BYTES) throw new HttpError(413, 'That picture is too big.');
+        const mime = kindOf(new Uint8Array(data, 0, Math.min(16, data.byteLength)));
+        if (!mime || mime === 'application/pdf') throw new HttpError(400, 'The cover has to be a picture.');
+        const key = `study-notes/${note.teacher_id}/${id}/cover-${crypto.randomUUID()}`;
+        await env.REC.put(key, data);
+        await env.DB.prepare('INSERT OR REPLACE INTO study_note_covers (note_id, r2_key, mime) VALUES (?, ?, ?)').bind(id, key, mime).run();
+      } else await env.DB.prepare('DELETE FROM study_note_covers WHERE note_id = ?').bind(id).run();
+      if (old) await env.REC.delete(old.r2_key);
+      await touch(env, note);
       return json({ ok: true });
     }
 

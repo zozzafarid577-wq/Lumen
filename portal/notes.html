@@ -88,6 +88,7 @@ const $ = (id) => document.getElementById(id);
 (async () => {
   me = await requireAuth('student');
   if (!me) return;
+  notesAs.preview = !!me.preview;
   renderShell('student', me, { title: 'Student notes' });
   await load();
 })();
@@ -99,27 +100,21 @@ async function load() {
     // A teacher viewing as a student: the students' own approved notes too.
     if (me.preview) shared = [...shared, ...((await meetingsApi('/studynotes?from=students').catch(() => ({}))).notes || []).filter(n => n.status === 'shared')];
   } catch (e) { $('shared').innerHTML = `<div class="alert alert-error">${escHtml(e.message)}</div>`; return; }
-  editor ||= noteForm($('form'), { onDone: load, tryOut: !!me.preview, hint: rule === 'now'
+  editor ||= noteForm($('form'), { onDone: load, tryOut: !!me.preview, after: rule === 'now'
+    ? 'Everyone on your course can see it now.' : 'Your teacher has a quick look, then the class sees it.', hint: rule === 'now'
     ? 'Everyone on your course will see this, with your name.'
     : 'Your teacher looks at it first. Then everyone on your course sees it, with your name.' });
   draw();
 }
 const STATUS = { pending: 'Waiting for your teacher', shared: 'Shared with the class', hidden: 'Not shared with the class' };
-// Why add one: classmates read it under your name, and can say thanks.
+// Why add one: classmates read it under your name, and can answer.
 function invite() {
-  const live = mine.filter(n => n.status === 'shared'), thanks = live.reduce((t, n) => t + n.thanks, 0);
-  const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
+  const live = mine.filter(n => n.status === 'shared'), cheers = live.reduce((t, n) => t + Object.values(n.reactions || {}).reduce((a, b) => a + b, 0), 0);
   $('invite').hidden = false;
   $('inv-title').textContent = live.length ? 'Your notes are helping the class' : 'Share your notes with the class';
-  $('inv-text').textContent = thanks ? `Classmates have said thanks ${many(thanks, 'time', 'times')}. Got more to share?`
+  $('inv-text').textContent = cheers ? `${cheers} ${cheers === 1 ? 'reaction' : 'reactions'} so far. Got more to share?`
     : live.length ? 'Got more to share? Add another.'
-    : 'Add photos, a PDF or your own words. Your name goes on them, and classmates can say thanks.';
-}
-async function thank(id) {
-  const n = shared.find(x => x.id === id);
-  try { Object.assign(n, await meetingsApi(`/studynotes/${id}/thanks`, { method: n.thanked ? 'DELETE' : 'POST' })); }
-  catch (e) { return showToast(e.message, 'error'); }
-  draw();
+    : 'Add photos, a PDF or your own words. Your name goes on them, and classmates can react and comment.';
 }
 function draw() {
   invite();
@@ -127,14 +122,13 @@ function draw() {
   const hit = (n) => !q || `${n.title} ${n.by || ''} ${n.body}`.toLowerCase().includes(q);
   $('mine-wrap').hidden = !mine.length;
   $('mine').innerHTML = mine.filter(hit).map(n => noteCardHtml(n, {
-    meta: `${STATUS[n.status] || ''} · ${escHtml(timeAgo(n.updated_at))}${n.thanks ? ` · ${n.thanks} said thanks` : ''}`,
+    meta: `${STATUS[n.status] || ''} · ${escHtml(timeAgo(n.updated_at))}`, own: true,
     actions: `<button class="btn btn-ghost btn-sm" onclick="editor.open(mine.find(x => x.id === '${n.id}'))">Edit</button>
       <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="deleteStudyNote('${n.id}', load)">Delete</button>`,
   })).join('');
   const list = shared.filter(hit);
   $('shared').innerHTML = list.map(n => noteCardHtml(n, {
     meta: n.by ? `By ${escHtml(n.by)}` : 'From your teacher',
-    actions: me.preview || n.by_staff ? '' : `<button class="btn btn-sm ${n.thanked ? 'btn-primary' : 'btn-ghost'}" aria-pressed="${!!n.thanked}" onclick="thank('${n.id}')">${n.thanked ? 'Thanked' : 'Say thanks'}${n.thanks ? ` (${n.thanks})` : ''}</button>`,
   })).join('')
     || (q && shared.length ? emptyState('Nothing found', 'Try another word or name.')
       : emptyState('No notes yet', 'Be the first to share yours.'));
