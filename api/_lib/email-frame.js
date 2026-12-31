@@ -21,7 +21,7 @@ const HEAD_FONT = "'Bricolage Grotesque',-apple-system,Segoe UI,Roboto,Helvetica
 const HEADER_IMG = 'https://lumenlearn.site/assets/email/header.png';
 
 // The one button an email has: the website's yellow, with dark words.
-export const buttonHtml = (url, label) => `<a href="${esc(url)}" style="display:inline-block;background-color:#FFD23F;color:${INK};font-family:${HEAD_FONT};font-size:16px;font-weight:600;text-decoration:none;padding:14px 28px;border-radius:10px">${esc(label)}</a>`;
+export const buttonHtml = (url, label) => `<a href="${esc(url)}" style="display:inline-block;background-color:#FFD23F;color:${INK};font-family:${HEAD_FONT};font-size:16px;font-weight:600;text-decoration:none;padding:14px 28px;border-radius:8px">${esc(label)}</a>`;
 
 // The frame round every Lumen email: the pencil line with the logo on it,
 // then a white card. The header is a picture; a mail program that blocks
@@ -35,7 +35,7 @@ const AVATAR_IMG = (space) => `https://lumenlearn.site/avatar/${space.avatar}-${
 const tint = (hex, k) => '#' + [1, 3, 5].map(i => Math.round(255 - (255 - parseInt(hex.slice(i, i + 2), 16)) * k).toString(16).padStart(2, '0')).join('');
 function spaceHeader(space) {
   const pic = space.logo
-    ? `<img src="${esc(space.logo)}" height="48" alt="" style="display:block;border:0;height:48px;width:auto;max-width:150px;border-radius:12px">`
+    ? `<img src="${esc(space.logo)}" height="48" alt="" style="display:block;border:0;height:48px;width:auto;max-width:150px;border-radius:8px">`
     : `<img src="${AVATAR_IMG(space)}" width="60" height="60" alt="" style="display:block;border:0;width:60px;height:60px">`;
   return `<tr><td bgcolor="${tint(space.color, 0.1)}" style="background-color:${tint(space.color, 0.1)};padding:16px 26px">
           <table role="presentation" cellpadding="0" cellspacing="0"><tr>
@@ -57,9 +57,9 @@ export function emailFrame({ width = 520, eyebrow = '', heading, body, footer = 
 <body style="margin:0;padding:0;background:${SOFT}">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${SOFT};padding:28px 12px">
     <tr><td align="center">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:${width}px;background:#ffffff;border:1px solid ${LINE};border-radius:16px;overflow:hidden;font-family:${FONT}">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:${width}px;background:#ffffff;border:1px solid ${LINE};border-radius:8px;overflow:hidden;font-family:${FONT}">
         ${space ? spaceHeader(space) : `<tr><td bgcolor="#E4D8FF" style="background-color:#E4D8FF;padding:0;line-height:0">
-          <img src="${HEADER_IMG}" width="${width}" alt="lumen" style="display:block;border:0;width:100%;height:auto;font-family:${HEAD_FONT};font-size:28px;line-height:80px;font-weight:700;color:${INK};text-align:center">
+          <img src="${HEADER_IMG}" width="${width}" alt="lumen" style="display:block;border:0;width:100%;height:auto;font-family:${HEAD_FONT};font-size:28px;line-height:80px;font-weight:600;color:${INK};text-align:center">
         </td></tr>`}
         <tr><td style="padding:28px 30px 32px">
           ${eyebrow ? `<div style="margin:0 0 6px;font-size:13px;line-height:1.4;font-weight:600;color:${BRAND}">${esc(eyebrow)}</div>` : ''}
@@ -78,6 +78,6 @@ export const reportBits = {
   esc, BRAND, INK, INK_2, MUTED, LINE, SOFT, HEAD_FONT,
   pill: (text, tone) => {
     const c = tone === 'bad' ? ['#FDECEA', '#B42318'] : tone === 'good' ? ['#E7F4EF', '#1F7A4D'] : ['#F1ECFD', '#4A4466'];
-    return `<span style="display:inline-block;background:${c[0]};color:${c[1]};font-size:12px;font-weight:700;padding:3px 9px;border-radius:9999px;white-space:nowrap">${esc(text)}</span>`;
+    return `<span style="display:inline-block;background:${c[0]};color:${c[1]};font-size:12px;font-weight:600;padding:3px 9px;border-radius:200px;white-space:nowrap">${esc(text)}</span>`;
   },
 };

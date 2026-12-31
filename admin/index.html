@@ -175,7 +175,7 @@
 
   document.getElementById('attention').innerHTML = items.length
     ? items.slice(0, 12).map(i => `
-        <div class="spread" style="padding:9px 0;border-bottom:1px solid var(--border)">
+        <div class="spread" style="padding:8px 0;border-bottom:1px solid var(--border)">
           <span class="small">${escHtml(i.text)}</span>
           <span class="badge ${i.kind}">·</span>
         </div>`).join('')

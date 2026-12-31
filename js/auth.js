@@ -535,7 +535,7 @@ function installContentGuard(profile) {
       b = document.createElement('div');
       b.id = 'guard-banner';
       b.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:99999;'
-        + 'background:#8E1D2F;color:#fff;padding:11px 18px;border-radius:10px;'
+        + 'background:#8E1D2F;color:#fff;padding:12px 16px;border-radius:8px;'
         + 'font:600 13px/1.45 Inter,system-ui,sans-serif;box-shadow:0 10px 34px rgba(0,0,0,.3);'
         + 'max-width:92vw;text-align:center;pointer-events:none';
       document.body.appendChild(b);
@@ -600,7 +600,7 @@ function renderSubscriptionNotice(allowance) {
   el.className = 'alert alert-' + kind;
   el.style.marginBottom = '20px';
   el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-    <div>${escHtml(msg)}${contact ? ' <a href="/contact.html" style="font-weight:700;text-decoration:underline">Contact Lumen</a>' : ''}</div>`;
+    <div>${escHtml(msg)}${contact ? ' <a href="/contact.html" style="font-weight:600;text-decoration:underline">Contact Lumen</a>' : ''}</div>`;
   host.insertBefore(el, host.firstChild);
 }
 

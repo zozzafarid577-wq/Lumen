@@ -137,11 +137,11 @@ async function mountLiveBanner() {
   const bar = document.createElement('a');
   bar.id = 'live-banner';
   bar.href = '/meet.html?id=' + encodeURIComponent(on.id);
-  bar.style.cssText = 'display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--primary);color:#fff;font-weight:600;text-decoration:none;font-size:.88rem';
+  bar.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 16px;background:var(--primary);color:#fff;font-weight:600;text-decoration:none;font-size:.88rem';
   const when = new Date(on.starts_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   bar.innerHTML = `<span style="width:9px;height:9px;border-radius:50%;background:${on.live ? '#FF5A6E' : 'var(--sun)'};flex:none"></span>
     <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${on.live ? 'Live now' : 'Starting at ' + escHtml(when)}: ${escHtml(on.title)}</span>
-    <span style="background:#fff;color:var(--primary);border-radius:999px;padding:5px 14px;font-size:.8rem">Join</span>`;
+    <span style="background:#fff;color:var(--primary);border-radius:200px;padding:4px 16px;font-size:.8rem">Join</span>`;
   host.insertBefore(bar, host.firstChild);
 }
 
@@ -170,13 +170,13 @@ async function mountSpaceSwitcher(profile) {
   if (!scroll || document.getElementById('space-switch')) return;
   const box = document.createElement('div');
   box.id = 'space-switch';
-  box.style.cssText = 'padding:0 0 10px';
+  box.style.cssText = 'padding:0 0 8px';
   // A drop-down of our own, not the browser's: the subject being taught
   // now with its doodle, and the others in a list that opens under it.
   const face = (x) => {
     const color = /^#[0-9a-f]{6}$/i.test(x.color || '') ? x.color : 'var(--primary)';
     const pic = x.logo
-      ? `<img src="${escHtml(x.logo)}" alt="" style="width:32px;height:32px;object-fit:contain;border-radius:9px;flex:none">`
+      ? `<img src="${escHtml(x.logo)}" alt="" style="width:32px;height:32px;object-fit:contain;border-radius:8px;flex:none">`
       : avatarHtml(avatarKey({ avatar: x.avatar, subject: x.subject, name: x.name }), { size: 34, color });
     return `${pic}<span>${escHtml(x.name)}</span>`;
   };
@@ -242,10 +242,10 @@ function mountPreviewBanner() {
   const bar = document.createElement('div');
   bar.id = 'preview-banner';
   bar.className = 'no-print';
-  bar.style.cssText = 'position:sticky;top:0;z-index:300;display:flex;align-items:center;justify-content:center;gap:12px;'
-    + 'flex-wrap:wrap;padding:9px 16px;background:#1B1519;color:#fff;font-size:.82rem;font-weight:600;text-align:center';
+  bar.style.cssText = 'position:sticky;top:0;z-index:300;display:flex;align-items:center;justify-content:center;gap:8px;'
+    + 'flex-wrap:wrap;padding:8px 16px;background:#1B1519;color:#fff;font-size:.82rem;font-weight:600;text-align:center';
   bar.innerHTML = '<span>Student view — this is what your students see. Nothing you do here is saved.</span>'
-    + '<button type="button" style="border:0;border-radius:9999px;padding:6px 14px;background:#fff;color:#1B1519;font:inherit;font-weight:800;cursor:pointer">Exit student view</button>';
+    + '<button type="button" style="border:0;border-radius:200px;padding:8px 16px;background:#fff;color:#1B1519;font:inherit;font-weight:600;cursor:pointer">Exit student view</button>';
   bar.querySelector('button').onclick = () => {
     try { sessionStorage.removeItem('lumen_preview'); } catch (_) {}
     location.href = '/teacher/';
@@ -317,7 +317,7 @@ function mountHelper(profile) {
         </button>
       </div>
       <div class="lumi-body">
-        <div class="alert alert-error" id="lumi-alert" style="display:none;margin-bottom:12px"></div>
+        <div class="alert alert-error" id="lumi-alert" style="display:none;margin-bottom:8px"></div>
         <div class="form-group">
           <label class="form-label" for="lumi-name">Your name</label>
           <input type="text" class="form-input" id="lumi-name" value="${escHtml(profile.full_name || '')}">
@@ -387,8 +387,8 @@ async function sendHelp() {
   // that empties itself and vanishes leaves a child wondering whether
   // anything happened at all.
   document.querySelector('.lumi-body').innerHTML = `
-    <div style="text-align:center;padding:14px 6px">
-      <div style="font-weight:700;font-size:.92rem;margin-bottom:6px">Sent</div>
+    <div style="text-align:center;padding:16px 8px">
+      <div style="font-weight:600;font-size:.92rem;margin-bottom:8px">Sent</div>
       <p class="small muted">Your message is on its way. You can close this now.</p>
     </div>`;
   document.querySelector('.lumi-foot').innerHTML =
@@ -482,7 +482,7 @@ function sidebarHtml(which, profile) {
 // A table body that says something useful when there is nothing in it,
 // instead of collapsing to a 1px line.
 function emptyRow(colspan, text) {
-  return `<tr><td colspan="${colspan}" style="text-align:center;color:var(--muted);font-size:.82rem;padding:30px 18px">${escHtml(text)}</td></tr>`;
+  return `<tr><td colspan="${colspan}" style="text-align:center;color:var(--muted);font-size:.82rem;padding:32px 16px">${escHtml(text)}</td></tr>`;
 }
 
 // Grey bars where the rows will be, breathing until they arrive. One bar
@@ -615,11 +615,11 @@ function mountPageTabs() {
   if (!strips.length) return;
   if (!document.getElementById('page-tabs-css')) {
     const st = document.createElement('style'); st.id = 'page-tabs-css';
-    st.textContent = `.page-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 0 16px; padding-bottom: 2px; }
+    st.textContent = `.page-tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 0 16px; padding-bottom: 2px; }
     .page-tabs::-webkit-scrollbar { display: none; }
-    .page-tabs a { flex: none; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--text-2); font-weight: 600; font-size: .88rem; text-decoration: none; white-space: nowrap; }
+    .page-tabs a { flex: none; padding: 8px 16px; border-radius: 200px; border: 1px solid var(--border); background: var(--card); color: var(--text-2); font-weight: 600; font-size: .88rem; text-decoration: none; white-space: nowrap; }
     .page-tabs a.on { background: var(--primary); border-color: var(--primary); color: #fff; }
-    .page-tabs.sub a { padding: 6px 13px; font-size: .82rem; background: transparent; }
+    .page-tabs.sub a { padding: 8px 12px; font-size: .82rem; background: transparent; }
     .page-tabs.sub a.on { background: var(--primary-soft); border-color: var(--primary-line); color: var(--primary); }`;
     document.head.appendChild(st);
   }
@@ -662,19 +662,19 @@ function topbarStyles() {
   .topbar-right { margin-left: auto; }
   .topbar-icons { display: flex; align-items: center; gap: 8px; flex: none; }
   .topbar-left + .topbar-icons { margin-left: auto; }
-  .icon-btn { position: relative; width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--border);
+  .icon-btn { position: relative; width: 38px; height: 38px; border-radius: 4px; border: 1px solid var(--border);
     background: var(--card); color: var(--text-2); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; text-decoration: none; }
   .icon-btn:hover { color: var(--primary); border-color: var(--primary-line); }
   .icon-btn svg { width: 18px; height: 18px; }
   .act-wrap { position: relative; }
-  .act-btn { display: inline-flex; align-items: center; gap: 7px; }
+  .act-btn { display: inline-flex; align-items: center; gap: 8px; }
   .act-btn .chev { width: 14px; height: 14px; transition: transform .15s; }
   .act-wrap.open .act-btn .chev { transform: rotate(180deg); }
-  .act-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 300; min-width: 220px; padding: 6px; background: var(--card);
-    border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-lg, 0 16px 40px rgba(30,20,60,.16)); display: none; }
+  .act-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 300; min-width: 220px; padding: 8px; background: var(--card);
+    border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow-lg, 0 16px 40px rgba(30,20,60,.16)); display: none; }
   .act-wrap.open .act-menu { display: block; }
-  .act-menu > .btn { display: flex !important; width: 100%; justify-content: flex-start; gap: 10px; border: 0 !important; background: none !important;
-    color: var(--text) !important; box-shadow: none !important; padding: 9px 10px; border-radius: 10px; font-weight: 600; font-size: .88rem; }
+  .act-menu > .btn { display: flex !important; width: 100%; justify-content: flex-start; gap: 8px; border: 0 !important; background: none !important;
+    color: var(--text) !important; box-shadow: none !important; padding: 8px 8px; border-radius: 4px; font-weight: 600; font-size: .88rem; }
   .act-menu > .btn[style*="display: none"], .act-menu > .btn[style*="display:none"], .act-menu > .btn[hidden] { display: none !important; }
   .act-menu > .btn:hover, .act-menu > .btn:focus-visible { background: var(--bg) !important; outline: none; }
   .act-menu > .btn svg { width: 16px; height: 16px; color: var(--primary); }
@@ -758,26 +758,26 @@ function bellStyles() {
   const st = document.createElement('style');
   st.id = 'bell-css';
   st.textContent = `
-  .bell-btn { position: relative; width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--border);
+  .bell-btn { position: relative; width: 38px; height: 38px; border-radius: 4px; border: 1px solid var(--border);
     background: var(--card); color: var(--text-2); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
   .bell-btn:hover { color: var(--primary); border-color: var(--primary-line); }
   .bell-btn svg { width: 18px; height: 18px; }
-  .bell-dot { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
-    background: var(--danger); color: #fff; font-size: .68rem; font-weight: 800; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--card); }
+  .bell-dot { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 8px;
+    background: var(--danger); color: #fff; font-size: .68rem; font-weight: 600; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--card); }
   .bell-panel { position: fixed; top: calc(var(--top) + 6px); right: 16px; width: min(380px, calc(100vw - 32px)); max-height: min(560px, calc(100vh - 100px));
-    overflow: auto; background: var(--card); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-lg); z-index: 400; }
-  .bell-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; font-weight: 800; }
-  .bell-item { display: flex; gap: 12px; padding: 11px 16px; text-decoration: none; color: var(--text); border-top: 1px solid var(--border); }
+    overflow: auto; background: var(--card); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow-lg); z-index: 400; }
+  .bell-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 8px; font-weight: 600; }
+  .bell-item { display: flex; gap: 8px; padding: 12px 16px; text-decoration: none; color: var(--text); border-top: 1px solid var(--border); }
   .bell-item:hover { background: var(--bg); }
   .bell-item.new { background: var(--primary-soft); }
-  .bell-ico { width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1rem; background: var(--bg); }
-  .bell-t { font-size: .84rem; font-weight: 700; line-height: 1.35; }
+  .bell-ico { width: 34px; height: 34px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1rem; background: var(--bg); }
+  .bell-t { font-size: .84rem; font-weight: 600; line-height: 1.35; }
   .bell-s { font-size: .76rem; color: var(--muted); margin-top: 2px; line-height: 1.35; }
-  .bell-empty { padding: 26px 16px 30px; text-align: center; color: var(--muted); font-size: .84rem; border-top: 1px solid var(--border); }
-  .bell-foot { padding: 12px 16px 14px; border-top: 1px solid var(--border); font-size: .78rem; color: var(--muted); }
+  .bell-empty { padding: 24px 16px 32px; text-align: center; color: var(--muted); font-size: .84rem; border-top: 1px solid var(--border); }
+  .bell-foot { padding: 12px 16px 16px; border-top: 1px solid var(--border); font-size: .78rem; color: var(--muted); }
   .bell-foot button { margin-top: 2px; }
-  .nav-count { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--danger); color: #fff;
-    font-size: .7rem; font-weight: 800; line-height: 20px; text-align: center; }
+  .nav-count { margin-left: auto; min-width: 20px; height: 20px; padding: 0 8px; border-radius: 8px; background: var(--danger); color: #fff;
+    font-size: .7rem; font-weight: 600; line-height: 20px; text-align: center; }
   .nav-item { position: relative; }
   @media (min-width: 901px) { .sidebar:not(:hover) .nav-count { position: absolute; top: 4px; left: 30px; min-width: 16px; height: 16px; line-height: 16px; padding: 0 4px; font-size: .62rem; } }
   `;
@@ -940,7 +940,7 @@ function drawBell() {
       </a>`).join('')
     : `<div class="bell-empty">You're all caught up.</div>`;
   panel.innerHTML = `<div class="bell-head"><span>Notifications</span>
-      <a href="${BELL.which === 'student' ? '/portal/messages.html' : '/teacher/messages.html'}" class="small" style="font-weight:700">Messages</a></div>
+      <a href="${BELL.which === 'student' ? '/portal/messages.html' : '/teacher/messages.html'}" class="small" style="font-weight:600">Messages</a></div>
     ${list}${pushFooter()}`;
   const b = panel.querySelector('[data-push-on]');
   if (b) b.onclick = () => ensurePush(true);

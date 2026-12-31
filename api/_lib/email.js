@@ -347,20 +347,20 @@ function layout({ heading, intro, rows = [], highlight, bullets = [], note, logi
     return `
     <tr>
       <td style="${rule}padding:11px 0;color:${MUTED};font-size:13px">${esc(label)}</td>
-      <td style="${rule}padding:11px 0;text-align:right;font-weight:700;color:${INK};font-size:14px;font-family:ui-monospace,Menlo,monospace">${esc(value)}</td>
+      <td style="${rule}padding:11px 0;text-align:right;font-weight:600;color:${INK};font-size:14px;font-family:ui-monospace,Menlo,monospace">${esc(value)}</td>
     </tr>`;
   };
 
   const detail = rows.length ? `
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${SOFT};border:1px solid ${LINE};border-radius:14px;padding:4px 18px;margin:0 0 22px">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${SOFT};border:1px solid ${LINE};border-radius:8px;padding:4px 18px;margin:0 0 22px">
             ${rows.map(line).join('')}
           </table>` : '';
 
   const chip = highlight ? `
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px">
-            <tr><td align="center" style="background:#F3EFFC;border-radius:12px;padding:18px 20px">
+            <tr><td align="center" style="background:#F3EFFC;border-radius:8px;padding:18px 20px">
               <div style="font-size:13px;font-weight:600;color:${INK_2};margin-bottom:8px">${esc(highlight[0])}</div>
-              <div style="font-size:23px;font-weight:700;color:${INK};font-family:ui-monospace,Menlo,monospace;letter-spacing:1px;word-break:break-all">${esc(highlight[1])}</div>
+              <div style="font-size:23px;font-weight:600;color:${INK};font-family:ui-monospace,Menlo,monospace;letter-spacing:1px;word-break:break-all">${esc(highlight[1])}</div>
             </td></tr>
           </table>` : '';
 
@@ -368,7 +368,7 @@ function layout({ heading, intro, rows = [], highlight, bullets = [], note, logi
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px">
             ${bullets.map(b => `
             <tr>
-              <td width="22" valign="top" style="padding:5px 0;color:${BRAND};font-size:15px;font-weight:700">&bull;</td>
+              <td width="22" valign="top" style="padding:5px 0;color:${BRAND};font-size:15px;font-weight:600">&bull;</td>
               <td style="padding:5px 0;font-size:14px;line-height:1.55;color:${INK_2}">${b}</td>
             </tr>`).join('')}
           </table>` : '';
@@ -726,7 +726,7 @@ export function teacherReport({ eyebrow, heading, intro, tiles = [], sections = 
   const W = 620;
   const tileCells = tiles.map(([n, label, tone]) => `
           <td width="${Math.floor(100 / tiles.length)}%" valign="top" style="padding:0 5px">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${SOFT};border:1px solid ${LINE};border-radius:14px">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${SOFT};border:1px solid ${LINE};border-radius:8px">
               <tr><td align="center" style="padding:14px 6px 12px">
                 <div style="font-family:${HEAD_FONT};font-size:26px;line-height:1;font-weight:600;color:${tone === 'bad' ? '#B42318' : INK}">${esc(n)}</div>
                 <div style="margin-top:6px;font-size:12px;line-height:1.3;color:${MUTED}">${esc(label)}</div>

@@ -16,29 +16,29 @@
      one card per subject, tap one to open it. The sidebar's Subject
      menu switches later. */
   body { min-height: 100vh; background: var(--bg); }
-  .choose { max-width: 760px; margin: 0 auto; padding: 56px 20px 40px; }
-  .choose-logo { height: 30px; margin-bottom: 34px; }
-  .choose h1 { font-size: clamp(1.5rem, 4vw, 2rem); margin: 0 0 6px; }
-  .choose .lead { color: var(--muted); margin: 0 0 28px; }
+  .choose { max-width: 760px; margin: 0 auto; padding: 56px 24px 40px; }
+  .choose-logo { height: 30px; margin-bottom: 32px; }
+  .choose h1 { font-size: clamp(1.5rem, 4vw, 2rem); margin: 0 0 8px; }
+  .choose .lead { color: var(--muted); margin: 0 0 24px; }
   .spaces { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
   .space-card {
-    display: flex; flex-direction: column; align-items: flex-start; gap: 14px;
-    padding: 22px 20px; border: 1px solid var(--border); border-radius: 18px;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 16px;
+    padding: 24px 24px; border: 1px solid var(--border); border-radius: 8px;
     background: var(--surface, #fff); cursor: pointer; text-align: left; font: inherit; color: inherit;
     transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
   }
   .space-card:hover, .space-card:focus-visible { transform: translateY(-2px); border-color: var(--space, var(--primary)); box-shadow: 0 10px 28px rgba(60, 30, 110, .12); outline: none; }
   .space-card:disabled { opacity: .6; cursor: wait; transform: none; }
   .space-mark {
-    width: 54px; height: 54px; border-radius: 14px; display: grid; place-items: center; overflow: hidden;
-    background: var(--space, var(--primary)); color: #fff; font-weight: 800; font-size: 1.35rem;
+    width: 54px; height: 54px; border-radius: 8px; display: grid; place-items: center; overflow: hidden;
+    background: var(--space, var(--primary)); color: #fff; font-weight: 600; font-size: 1.35rem;
   }
   .space-mark img { width: 100%; height: 100%; object-fit: cover; background: #fff; }
-  .space-name { font-weight: 800; font-size: 1.05rem; line-height: 1.25; }
+  .space-name { font-weight: 600; font-size: 1.05rem; line-height: 1.25; }
   .space-sub { color: var(--muted); font-size: .86rem; margin-top: 2px; }
-  .space-go { margin-top: auto; font-weight: 700; font-size: .86rem; color: var(--space, var(--primary)); }
-  .space-here { font-size: .72rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--primary-light, #F1EAFE); color: var(--primary); }
-  .choose-foot { margin-top: 30px; font-size: .88rem; color: var(--muted); }
+  .space-go { margin-top: auto; font-weight: 600; font-size: .86rem; color: var(--space, var(--primary)); }
+  .space-here { font-size: .72rem; font-weight: 600; padding: 3px 8px; border-radius: 200px; background: var(--primary-light, #F1EAFE); color: var(--primary); }
+  .choose-foot { margin-top: 32px; font-size: .88rem; color: var(--muted); }
   .choose-foot a { color: inherit; }
 </style>
 <link rel="stylesheet" href="/css/portal-look.css">

@@ -10,52 +10,52 @@ const noteSize = (n) => n >= 1e6 ? `${Math.round(n / 1e6)} MB` : `${Math.max(1, 
   const s = document.createElement('style');
   s.textContent = `
 .content [hidden], .nt-sheet[hidden] { display: none !important; }
-  .nt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 215px), 1fr)); gap: 14px; align-items: start; }
+  .nt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 215px), 1fr)); gap: 16px; align-items: start; }
   .nt-grid > :not(.nt-card) { grid-column: 1 / -1; }
-  .nt-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
-  .nt-cover { position: relative; display: flex; align-items: center; justify-content: center; flex: 1; min-width: 0; height: 116px; padding: 0; border: 1px solid var(--border); border-radius: 10px; font: inherit; color: var(--text); text-align: start; text-decoration: none; cursor: pointer; overflow: hidden;
+  .nt-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+  .nt-cover { position: relative; display: flex; align-items: center; justify-content: center; flex: 1; min-width: 0; height: 116px; padding: 0; border: 1px solid var(--border); border-radius: 8px; font: inherit; color: var(--text); text-align: start; text-decoration: none; cursor: pointer; overflow: hidden;
     background: repeating-linear-gradient(transparent 0 22px, color-mix(in srgb, var(--primary) 16%, transparent) 22px 23px) 0 14px, color-mix(in srgb, var(--primary) 5%, var(--surface)); }
   .nt-cover > span:first-child { transition: transform .2s; }
   .nt-cover:hover > span:first-child { transform: rotate(-3deg) scale(1.05); }
   .nt-cover:focus-visible { outline: 2px solid var(--primary); outline-offset: -3px; }
-  .nt-words { align-self: flex-start; width: 100%; max-height: 108px; padding: 14px 12px 0; font-size: .78rem; line-height: 23px; white-space: pre-wrap; overflow: hidden; overflow-wrap: anywhere; }
-  .nt-kind { position: absolute; left: 7px; bottom: 7px; padding: 1px 8px; border-radius: 99px; background: var(--surface); border: 1px solid var(--border); color: var(--text-2); font-size: .74rem; font-weight: 500; }
-  .nt-top { display: flex; align-items: flex-start; gap: 4px; padding: 11px 6px 9px 13px; }
+  .nt-words { align-self: flex-start; width: 100%; max-height: 108px; padding: 16px 12px 0; font-size: .78rem; line-height: 23px; white-space: pre-wrap; overflow: hidden; overflow-wrap: anywhere; }
+  .nt-kind { position: absolute; left: 7px; bottom: 7px; padding: 1px 8px; border-radius: 200px; background: var(--surface); border: 1px solid var(--border); color: var(--text-2); font-size: .74rem; font-weight: 500; }
+  .nt-top { display: flex; align-items: flex-start; gap: 4px; padding: 12px 8px 8px 12px; }
   .nt-top > div:first-child { flex: 1; min-width: 0; }
   .nt-title { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-weight: 600; font-size: .98rem; line-height: 1.3; }
   .nt-title, .nt-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .nt-meta { font-size: .76rem; margin-top: 1px; }
-  .nt-row { position: relative; display: flex; gap: 6px; padding: 0 8px 10px 13px; }
+  .nt-row { position: relative; display: flex; gap: 8px; padding: 0 8px 8px 12px; }
   .nt-row:last-child { padding-bottom: 12px; }
-  .nt-main { padding: 0 13px 13px; } .nt-main .btn { width: 100%; justify-content: center; }
+  .nt-main { padding: 0 12px 12px; } .nt-main .btn { width: 100%; justify-content: center; }
   .nt-more { position: relative; flex: none; }
   .nt-more summary { display: grid; place-items: center; width: 36px; height: 36px; margin: -4px 0 -6px; border-radius: 50%; color: var(--text-2); cursor: pointer; list-style: none; }
   .nt-more summary::-webkit-details-marker { display: none; }
   .nt-more summary:hover, .nt-more[open] summary { background: color-mix(in srgb, var(--primary) 10%, var(--surface)); }
   .nt-more summary:focus-visible { outline: 2px solid var(--primary); }
   .nt-more svg { width: 18px; height: 18px; }
-  .nt-more > div { position: absolute; right: 0; top: 34px; z-index: 5; min-width: 150px; padding: 5px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: 0 10px 28px rgba(27, 18, 64, .16); }
-  .nt-more > div button { display: block; width: 100%; padding: 10px 12px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: .88rem; text-align: start; white-space: nowrap; cursor: pointer; }
+  .nt-more > div { position: absolute; right: 0; top: 34px; z-index: 5; min-width: 150px; padding: 4px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); box-shadow: 0 10px 28px rgba(27, 18, 64, .16); }
+  .nt-more > div button { display: block; width: 100%; padding: 8px 12px; border: 0; border-radius: 4px; background: none; color: var(--text); font: inherit; font-size: .88rem; text-align: start; white-space: nowrap; cursor: pointer; }
   .nt-more > div button:hover, .nt-more > div button:focus-visible { background: color-mix(in srgb, var(--primary) 9%, var(--surface)); }
   .nt-more > div .bad { color: var(--danger); }
   /* On a card the reactions stand at the side; the five faces open over the cover. */
   .nt-social.nt-side { flex: none; width: 44px; flex-direction: column; justify-content: center; gap: 4px; margin: 0; padding: 0; min-height: 0; }
   .nt-social.nt-side > button, .nt-social.nt-side > .chip { flex-direction: column; justify-content: center; gap: 1px; width: 44px; height: 52px; padding: 0; border-color: transparent; background: none; font-size: .76rem; line-height: 1.2; }
-  .nt-social.nt-side > .on { background: color-mix(in srgb, var(--primary) 14%, var(--surface)); border-color: transparent; border-radius: 14px; }
+  .nt-social.nt-side > .on { background: color-mix(in srgb, var(--primary) 14%, var(--surface)); border-color: transparent; border-radius: 8px; }
   .nt-side big { font-size: 1.2rem; line-height: 1.2; } .nt-side svg { width: 20px; height: 20px; }
-  .nt-side .faces { position: absolute; z-index: 4; left: 13px; right: 8px; top: 34px; display: flex; justify-content: space-between; padding: 4px 5px; border: 1px solid var(--border); border-radius: 99px; background: var(--surface); box-shadow: 0 8px 24px rgba(27, 18, 64, .18); }
+  .nt-side .faces { position: absolute; z-index: 4; left: 13px; right: 8px; top: 34px; display: flex; justify-content: space-between; padding: 4px 4px; border: 1px solid var(--border); border-radius: 200px; background: var(--surface); box-shadow: 0 8px 24px rgba(27, 18, 64, .18); }
   .nt-social.nt-side .faces .face { flex: 1; min-width: 0; width: auto; height: 38px; font-size: 1.25rem; background: none; }
   .nt-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
   .nt-files { display: flex; flex-wrap: wrap; gap: 8px; }
-  .nt-file { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--primary-soft); color: inherit; font-size: .86rem; font-weight: 500; text-decoration: none; }
+  .nt-file { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--primary-soft); color: inherit; font-size: .86rem; font-weight: 500; text-decoration: none; }
   html[data-theme="dark"] .nt-file { background: color-mix(in srgb, var(--primary) 20%, transparent); }
   .nt-file > span:first-of-type { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .nt-file img { width: 34px; height: 34px; object-fit: cover; border-radius: 6px; flex: none; }
-  .nt-file button { border: 0; background: none; color: inherit; cursor: pointer; font-size: 1.1rem; line-height: 1; padding: 6px 8px; margin: -4px -6px -4px 0; }
+  .nt-file img { width: 34px; height: 34px; object-fit: cover; border-radius: 8px; flex: none; }
+  .nt-file button { border: 0; background: none; color: inherit; cursor: pointer; font-size: 1.1rem; line-height: 1; padding: 8px 8px; margin: -4px -6px -4px 0; }
   .nt-cover img { width: 100%; height: 100%; object-fit: cover; object-position: top; transition: transform .25s; }
   .nt-cover:hover img { transform: scale(1.03); }
-  .nt-social { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: auto; padding-top: 12px; min-height: 48px; }
-  .nt-social button, .nt-social .chip { display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 11px; border: 1px solid var(--border); border-radius: 99px; background: var(--surface); color: var(--text-2); font: inherit; font-size: .84rem; font-weight: 500; }
+  .nt-social { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; padding-top: 12px; min-height: 48px; }
+  .nt-social button, .nt-social .chip { display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 12px; border: 1px solid var(--border); border-radius: 200px; background: var(--surface); color: var(--text-2); font: inherit; font-size: .84rem; font-weight: 500; }
   .nt-social button { cursor: pointer; transition: transform .12s, background .12s; }
   .nt-social button:hover { background: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
   .nt-social button:active { transform: scale(.92); }
@@ -66,56 +66,56 @@ const noteSize = (n) => n >= 1e6 ? `${Math.round(n / 1e6)} MB` : `${Math.max(1, 
   .nt-social .face:hover { transform: scale(1.22) rotate(-6deg); background: none; }
   .nt-social svg { width: 17px; height: 17px; }
   @keyframes nt-pop { from { transform: scale(.4); opacity: 0; } }
-  .nt-talk { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
-  .nt-talk ul { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 14px; }
-  .nt-talk li { display: flex; gap: 10px; }
+  .nt-talk { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .nt-talk ul { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+  .nt-talk li { display: flex; gap: 8px; }
   .nt-talk .face { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: color-mix(in srgb, var(--primary) 16%, var(--surface)); color: var(--text); font-size: .74rem; font-weight: 600; }
   .nt-talk .who { font-size: .84rem; font-weight: 600; }
   .nt-talk .who span { font-weight: 400; color: var(--muted); }
-  .nt-talk .who .tag { padding: 1px 8px; border-radius: 99px; background: color-mix(in srgb, var(--primary) 14%, var(--surface)); color: var(--text); font-size: .74rem; font-weight: 500; }
+  .nt-talk .who .tag { padding: 1px 8px; border-radius: 200px; background: color-mix(in srgb, var(--primary) 14%, var(--surface)); color: var(--text); font-size: .74rem; font-weight: 500; }
   .nt-talk .what { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .92rem; line-height: 1.5; }
   .nt-talk .del { border: 0; padding: 4px 0; background: none; color: var(--muted); font: inherit; font-size: .78rem; cursor: pointer; }
   .nt-talk form { display: flex; gap: 8px; align-items: flex-end; }
-  .nt-talk textarea { flex: 1; min-height: 44px; height: 44px; padding: 11px 16px; border-radius: 22px; resize: none; }
-  .nt-hero { display: block; margin: -26px -28px 20px; height: 170px; overflow: hidden; border-radius: 20px 20px 0 0; border-bottom: 1px solid var(--border); }
+  .nt-talk textarea { flex: 1; min-height: 44px; height: 44px; padding: 12px 16px; border-radius: 4px; resize: none; }
+  .nt-hero { display: block; margin: -26px -28px 20px; height: 170px; overflow: hidden; border-radius: 8px 8px 0 0; border-bottom: 1px solid var(--border); }
   .nt-hero img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
   .nt-hero ~ .nt-x, .nt-hero + .nt-x, .nt-compose .nt-x { background: var(--surface); border: 1px solid var(--border); z-index: 1; }
-  .nf-cover { position: relative; display: grid; place-items: center; margin: -26px -28px 18px; height: 150px; overflow: hidden; border-radius: 20px 20px 0 0; border-bottom: 1px solid var(--border);
+  .nf-cover { position: relative; display: grid; place-items: center; margin: -26px -28px 18px; height: 150px; overflow: hidden; border-radius: 8px 8px 0 0; border-bottom: 1px solid var(--border);
     background: repeating-linear-gradient(transparent 0 25px, color-mix(in srgb, var(--primary) 18%, transparent) 25px 26px) 0 14px, color-mix(in srgb, var(--primary) 7%, var(--surface)); }
   .nf-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
   .nf-cover .doodle { animation: nt-wave 3.2s ease-in-out infinite; }
   @keyframes nt-wave { 50% { transform: rotate(-7deg) translateY(-5px); } }
-  .nf-cover .acts { position: absolute; left: 14px; bottom: 12px; display: flex; gap: 6px; flex-wrap: wrap; }
-  .nf-cover .acts button, .nf-tools > button:not(.btn) { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 14px; border: 1px solid var(--border); border-radius: 99px; background: var(--surface); color: var(--text); font: inherit; font-size: .84rem; font-weight: 500; cursor: pointer; }
+  .nf-cover .acts { position: absolute; left: 14px; bottom: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .nf-cover .acts button, .nf-tools > button:not(.btn) { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 16px; border: 1px solid var(--border); border-radius: 200px; background: var(--surface); color: var(--text); font: inherit; font-size: .84rem; font-weight: 500; cursor: pointer; }
   .nf-cover .acts button:hover, .nf-tools > button:not(.btn):hover { border-color: var(--primary); }
   .nf-tools svg { width: 18px; height: 18px; }
   .nt-compose #nf-title, .nt-compose #nf-body { display: block; width: 100%; padding: 4px 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--text); }
   .nt-compose #nf-title { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 1.5rem; font-weight: 600; }
-  .nt-compose #nf-body { min-height: 92px; margin-bottom: 10px; font: inherit; line-height: 1.6; resize: vertical; }
+  .nt-compose #nf-body { min-height: 92px; margin-bottom: 8px; font: inherit; line-height: 1.6; resize: vertical; }
   .nt-compose #nf-title:focus, .nt-compose #nf-body:focus { outline: 0; box-shadow: none; }
   .nt-compose :is(#nf-title, #nf-body)::placeholder { color: var(--muted); opacity: .75; }
-  .nf-files { margin-bottom: 14px; } .nf-files:empty { display: none; }
-  .nf-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding-top: 14px; border-top: 1px solid var(--border); }
-  .nf-tools .btn { margin-left: auto; min-width: 110px; justify-content: center; border-radius: 99px; }
+  .nf-files { margin-bottom: 16px; } .nf-files:empty { display: none; }
+  .nf-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding-top: 16px; border-top: 1px solid var(--border); }
+  .nf-tools .btn { margin-left: auto; min-width: 110px; justify-content: center; border-radius: 200px; }
   .nt-compose.over { outline: 3px dashed var(--primary); outline-offset: -8px; }
   .nt-sheet > .nt-panel { animation: nt-in .32s cubic-bezier(.25, 1.35, .5, 1); }
   @keyframes nt-in { from { transform: translateY(26px) scale(.96); opacity: 0; } }
-  .nt-done { text-align: center; overflow: hidden; padding: 56px 28px 40px; }
-  .nt-done h2 { margin: 18px 0 6px; font-size: 1.8rem; }
+  .nt-done { text-align: center; overflow: hidden; padding: 56px 24px 40px; }
+  .nt-done h2 { margin: 16px 0 8px; font-size: 1.8rem; }
   .nt-done p { margin: 0 0 24px; color: var(--text-2); }
   .nt-done > .star { display: grid; place-items: center; animation: nt-pop .6s cubic-bezier(.3, 1.8, .5, 1); }
   .nt-done .fly { position: absolute; left: 50%; top: 120px; opacity: 0; animation: nt-fly 1.5s cubic-bezier(.15, .7, .4, 1) var(--d) forwards; pointer-events: none; }
   @keyframes nt-fly { 0% { opacity: 1; transform: translate(-50%, 0) scale(.3); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(-50% + var(--x)), var(--y)) rotate(var(--r)) scale(1); } }
-  .nt-groups .crs { font-size: .78rem; font-weight: 600; color: var(--muted); margin: 10px 0 6px; }
-  .nt-groups label { display: inline-flex; align-items: center; gap: 8px; margin: 0 6px 6px 0; padding: 8px 13px; border: 1px solid var(--border); border-radius: 99px; font-size: .88rem; cursor: pointer; }
+  .nt-groups .crs { font-size: .78rem; font-weight: 600; color: var(--muted); margin: 8px 0 8px; }
+  .nt-groups label { display: inline-flex; align-items: center; gap: 8px; margin: 0 8px 8px 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: 200px; font-size: .88rem; cursor: pointer; }
   .nt-groups label:has(:checked) { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--surface)); }
   .nt-groups input { accent-color: var(--primary); width: 16px; height: 16px; }
-  .nt-sheet { position: fixed; inset: 0; z-index: 1000; display: flex; padding: 20px; overflow-y: auto; background: rgba(27, 18, 64, .38); }
-  .nt-panel { position: relative; width: 100%; max-width: 480px; margin: auto; padding: 26px 28px; border-radius: 20px; background: var(--surface); color: var(--text); }
+  .nt-sheet { position: fixed; inset: 0; z-index: 1000; display: flex; padding: 24px; overflow-y: auto; background: rgba(27, 18, 64, .38); }
+  .nt-panel { position: relative; width: 100%; max-width: 480px; margin: auto; padding: 24px 24px; border-radius: 8px; background: var(--surface); color: var(--text); }
   .nt-panel h2 { margin: 0 40px 16px 0; font-size: 1.35rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
   .nt-x { position: absolute; top: 18px; right: 18px; width: 38px; height: 38px; border: 0; border-radius: 50%; background: none; color: var(--text-2); font-size: 1.5rem; line-height: 1; cursor: pointer; }
   .nt-x:hover { background: var(--bg); }
-  @media (max-width: 600px) { .nf-tools .btn { flex: 1 1 100%; min-height: 44px; } .nt-sheet { padding: 10px; } .nt-panel { padding: 22px 18px; } .nt-hero, .nf-cover { margin: -22px -18px 16px; height: 140px; } }
+  @media (max-width: 600px) { .nf-tools .btn { flex: 1 1 100%; min-height: 44px; } .nt-sheet { padding: 8px; } .nt-panel { padding: 24px 16px; } .nt-hero, .nf-cover { margin: -22px -18px 16px; height: 140px; } }
   @media (prefers-reduced-motion: reduce) { .nt-sheet *, .nt-social *, .nt-cover * { animation: none !important; transition: none !important; } .nt-done .fly { display: none; } }`;
   document.head.appendChild(s);
 })();
@@ -235,7 +235,7 @@ function openStudyNote(id, talk = false) {
     <button type="button" class="nt-x" aria-label="Close">×</button>
     <h2 dir="auto" style="margin-bottom:4px">${escHtml(n.title)}</h2>
     ${meta ? `<div class="small muted">${meta}</div>` : ''}
-    ${n.body ? `<div class="nt-body" dir="auto" style="margin-top:14px">${escHtml(n.body)}</div>` : ''}
+    ${n.body ? `<div class="nt-body" dir="auto" style="margin-top:16px">${escHtml(n.body)}</div>` : ''}
     <div class="nt-files" style="margin-top:16px">
       ${n.files.map(f => `<a class="nt-file" href="${noteFileHref(f)}"><span dir="auto">${escHtml(f.name)}</span><span class="muted">${noteSize(f.size)}</span></a>`).join('')}
       ${n.link ? `<a class="nt-file" href="${escHtml(n.link)}" target="_blank" rel="noopener noreferrer"><span>${escHtml(n.link.replace(/^https?:\/\/(www\.)?/, '').slice(0, 60))}</span><span class="muted">Link</span></a>` : ''}
@@ -243,7 +243,7 @@ function openStudyNote(id, talk = false) {
     ${noteSocial(id, false)}
     ${n.status === 'shared' ? `<div class="nt-talk"><ul></ul>
       <form><textarea class="form-textarea" rows="1" dir="auto" maxlength="1000" placeholder="Write a comment" aria-label="Write a comment"></textarea>
-      <button class="btn btn-primary" style="border-radius:99px;min-height:44px">Send</button></form></div>` : ''}
+      <button class="btn btn-primary" style="border-radius:200px;min-height:44px">Send</button></form></div>` : ''}
     </div>`;
   const key = (e) => { if (e.key === 'Escape') shut(); };
   const shut = () => { box.remove(); document.removeEventListener('keydown', key); from?.focus?.(); };
@@ -383,7 +383,7 @@ function noteForm(host, { groups = null, hint = '', after = '', tryOut = false, 
     host.innerHTML = `<div class="nt-panel nt-compose" role="dialog" aria-modal="true" aria-label="${isNew ? 'New note' : 'Edit note'}">
       <button type="button" class="nt-x" data-do="cancel" aria-label="Close">×</button>
       <div class="nf-cover"></div>
-      <div class="alert alert-error nf-alert" style="display:none;margin-bottom:12px"></div>
+      <div class="alert alert-error nf-alert" style="display:none;margin-bottom:8px"></div>
       <input id="nf-title" dir="auto" maxlength="160" placeholder="Give it a title" aria-label="Title" value="${escHtml(note?.title || '')}">
       <textarea id="nf-body" dir="auto" maxlength="20000" placeholder="Write your notes here, or add a photo or PDF" aria-label="Your notes">${escHtml(note?.body || '')}</textarea>
       <div class="nt-files nf-files"></div>
@@ -398,7 +398,7 @@ function noteForm(host, { groups = null, hint = '', after = '', tryOut = false, 
         <button type="button" data-do="link">${noteIcon('<path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>')}Link</button>
         <button class="btn btn-primary" type="button" data-do="save">${goLabel()}</button>
       </div>
-      ${hint ? `<p class="small muted" style="margin:12px 0 0">${escHtml(hint)}</p>` : ''}
+      ${hint ? `<p class="small muted" style="margin:8px 0 0">${escHtml(hint)}</p>` : ''}
       <input type="file" id="nf-pick" accept="image/*,application/pdf" multiple hidden>
       <input type="file" id="nf-pic" accept="image/*" hidden>
     </div>`;
@@ -511,7 +511,7 @@ function noteForm(host, { groups = null, hint = '', after = '', tryOut = false, 
       ${bits.map((k, i) => { const a = Math.PI * 2 * i / bits.length; return `<span class="fly" style="--x:${Math.round(Math.cos(a) * 230)}px;--y:${Math.round(Math.sin(a) * 150)}px;--r:${i % 2 ? 40 : -40}deg;--d:${i % 3 * 70}ms">${avatarHtml(k, { size: 44 })}</span>`; }).join('')}
       <span class="star">${avatarHtml('star', { size: 120 })}</span>
       <h2>Posted!</h2><p>${escHtml(after)}</p>
-      <button class="btn btn-primary" type="button" data-do="cancel" style="border-radius:99px;min-width:130px;justify-content:center">Done</button></div>`;
+      <button class="btn btn-primary" type="button" data-do="cancel" style="border-radius:200px;min-width:130px;justify-content:center">Done</button></div>`;
     q('[data-do=cancel]').focus();
   }
 

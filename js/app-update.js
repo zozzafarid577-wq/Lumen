@@ -35,13 +35,13 @@
     const st = document.createElement('style');
     st.textContent = `
       #lumen-update { position: fixed; inset: 0; z-index: 2147483647; background: #7B3FE4; color: #fff;
-        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
-        padding: 32px 28px; text-align: center; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
-      #lumen-update img { width: 84px; height: 84px; border-radius: 20px; background: #fff; padding: 10px; }
-      #lumen-update h1 { font-size: 1.5rem; margin: 0; font-weight: 700; }
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+        padding: 32px 24px; text-align: center; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+      #lumen-update img { width: 84px; height: 84px; border-radius: 8px; background: #fff; padding: 8px; }
+      #lumen-update h1 { font-size: 1.5rem; margin: 0; font-weight: 600; }
       #lumen-update p { margin: 0; font-size: 1rem; line-height: 1.45; max-width: 330px; opacity: .95; }
       #lumen-update a.go { display: block; width: 100%; max-width: 330px; margin-top: 8px; padding: 16px;
-        border-radius: 14px; background: #fff; color: #7B3FE4; font-size: 1.15rem; font-weight: 700;
+        border-radius: 8px; background: #fff; color: #7B3FE4; font-size: 1.15rem; font-weight: 600;
         text-decoration: none; }
       #lumen-update small { font-size: .88rem; opacity: .85; max-width: 330px; line-height: 1.4; }`;
     document.head.appendChild(st);

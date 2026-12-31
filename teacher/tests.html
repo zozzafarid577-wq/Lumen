@@ -42,31 +42,31 @@
 <style>
   .picker { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .picker-col { border: 1px solid var(--border); border-radius: 8px; display: flex; flex-direction: column; min-height: 300px; }
-  .picker-head { padding: 11px 14px; border-bottom: 1px solid var(--border); font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); background: var(--bg); border-radius: 8px 8px 0 0; }
+  .picker-head { padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: .76rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); background: var(--bg); border-radius: 8px 8px 0 0; }
   .picker-body { flex: 1; overflow-y: auto; max-height: 340px; padding: 8px; }
-  .pick { padding: 9px 11px; border-radius: 6px; font-size: .79rem; line-height: 1.45; cursor: pointer; display: flex; gap: 9px; align-items: flex-start; }
+  .pick { padding: 8px 12px; border-radius: 8px; font-size: .79rem; line-height: 1.45; cursor: pointer; display: flex; gap: 8px; align-items: flex-start; }
   .pick:hover { background: var(--bg); }
-  .pick .mv { color: var(--primary); font-weight: 800; flex-shrink: 0; }
+  .pick .mv { color: var(--primary); font-weight: 600; flex-shrink: 0; }
   .form-row-3 { grid-template-columns: 1fr 1fr 1fr; }
-  .kind-pill { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 4px; font-size: .66rem; font-weight: 800;
+  .kind-pill { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 200px; font-size: .66rem; font-weight: 600;
                letter-spacing: .06em; text-transform: uppercase; vertical-align: 1px; }
   .kind-pill.mock { background: var(--primary-soft); color: var(--primary); }
   .kind-pill.frq  { background: var(--sun-soft); color: #8A6A00; }
-  .kind-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-  .kind-tabs button { border: 1px solid var(--border); background: var(--card); color: var(--text-2); border-radius: 999px;
+  .kind-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .kind-tabs button { border: 1px solid var(--border); background: var(--card); color: var(--text-2); border-radius: 200px;
                       padding: 4px 12px; font: 600 .74rem Inter, sans-serif; cursor: pointer; }
   .kind-tabs button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
-  .frq-q-edit { border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-bottom: 14px; background: var(--bg); }
-  .frq-q-edit .fq-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 700; font-size: .84rem; }
+  .frq-q-edit { border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 16px; background: var(--bg); }
+  .frq-q-edit .fq-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 600; font-size: .84rem; }
   .frq-part-edit { display: grid; grid-template-columns: 64px 1fr 1fr 32px; gap: 8px; align-items: start; margin-top: 8px; }
   .frq-part-edit textarea { min-height: 64px; }
   @media (max-width: 700px) { .frq-part-edit { grid-template-columns: 56px 1fr 32px; } .frq-part-edit .fp-rubric { grid-column: 2 / 3; } }
-  .paste-box { border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-bottom: 14px; background: var(--bg); }
+  .paste-box { border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 16px; background: var(--bg); }
   .paste-box textarea { min-height: 150px; font-family: ui-monospace, Menlo, monospace; font-size: .76rem; }
   /* Editing is reading down a long list, not typing a few lines, so the
      box opens tall enough to see a question and its options at once. */
   .paste-box.editing textarea { min-height: 360px; }
-  .paste-eg { margin: 10px 0 0; padding: 11px 13px; background: var(--card); border: 1px solid var(--border); border-radius: 6px;
+  .paste-eg { margin: 8px 0 0; padding: 12px 12px; background: var(--card); border: 1px solid var(--border); border-radius: 8px;
               font-family: ui-monospace, Menlo, monospace; font-size: .72rem; line-height: 1.65; color: var(--text-2); white-space: pre-wrap; }
   @media (max-width: 720px) { .picker, .form-row-3 { grid-template-columns: 1fr; } }
   .t-qn { display: none; }
@@ -75,7 +75,7 @@
     .fold thead { display: none; }
     .fold .tbl-wrap { overflow: visible; }
     .fold table, .fold tbody { display: block; width: 100%; }
-    .fold tr { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; padding: 12px 14px; border-top: 1px solid var(--border); align-items: center; }
+    .fold tr { display: grid; grid-template-columns: 1fr auto; gap: 8px 8px; padding: 12px 16px; border-top: 1px solid var(--border); align-items: center; }
     .fold td { display: block; padding: 0 !important; border: 0 !important; }
     .fold td:nth-child(1) { grid-column: 1 / -1; }
     .fold td:nth-child(2) { grid-column: 1 / -1; }
@@ -196,7 +196,7 @@
       <div id="sections-area" style="display:none;margin-bottom:16px">
         <label class="form-label">Exam sections</label>
         <div id="sections-rows"></div>
-        <div class="row" style="gap:8px;margin-top:6px">
+        <div class="row" style="gap:8px;margin-top:8px">
           <button type="button" class="btn btn-outline btn-sm" onclick="addSection()">Add a section</button>
           <span class="small muted" id="sections-sum"></span>
         </div>
@@ -220,7 +220,7 @@
       <label class="form-check"><input type="checkbox" id="b-active" checked>Visible to students</label>
 
       <div id="frq-area" style="display:none">
-        <div class="section-head" style="margin:22px 0 12px"><div><h2 style="font-size:.9rem">Free-response questions</h2>
+        <div class="section-head" style="margin:24px 0 8px"><div><h2 style="font-size:.9rem">Free-response questions</h2>
           <div class="sub">Each part is worth one point and is marked against its scoring guideline.</div></div>
           <button type="button" class="btn btn-outline btn-sm" onclick="addFrq()">Add an FRQ</button>
         </div>
@@ -228,7 +228,7 @@
       </div>
 
       <div id="mcq-area">
-      <div class="section-head" style="margin:22px 0 12px"><div><h2 style="font-size:.9rem">Questions</h2><div class="sub" id="b-qcount">Nothing chosen yet</div></div>
+      <div class="section-head" style="margin:24px 0 8px"><div><h2 style="font-size:.9rem">Questions</h2><div class="sub" id="b-qcount">Nothing chosen yet</div></div>
         <div style="display:flex;gap:8px;align-items:center">
           <button type="button" class="btn btn-outline btn-sm" id="edit-toggle" onclick="openEditText()">Edit as text</button>
           <button type="button" class="btn btn-outline btn-sm" id="paste-toggle" onclick="togglePaste()">Paste questions</button>
@@ -237,8 +237,8 @@
       </div>
 
       <div class="paste-box" id="paste-box" style="display:none">
-        <div class="alert alert-error" id="paste-alert" style="display:none;margin-bottom:12px"></div>
-        <div class="alert alert-warning" id="edit-warning" style="display:none;margin-bottom:12px"></div>
+        <div class="alert alert-error" id="paste-alert" style="display:none;margin-bottom:8px"></div>
+        <div class="alert alert-warning" id="edit-warning" style="display:none;margin-bottom:8px"></div>
         <label class="form-label" for="paste-text" id="paste-label">Type or paste as many questions as you like — one blank line between them</label>
         <textarea class="form-textarea" id="paste-text" spellcheck="false" placeholder="What is the powerhouse of the cell?
 - Nucleus
@@ -253,7 +253,7 @@ Answer: B
 Explanation: A–T and G–C are the two pairs."></textarea>
         <p class="form-hint">Mark the correct option with a <strong>*</strong>, or name it on an <strong>Answer:</strong> line.
            Options can be bulleted or lettered. An <strong>Explanation:</strong> line is optional.</p>
-        <div style="display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap">
+        <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap">
           <button type="button" class="btn btn-primary btn-sm" id="paste-add" onclick="addPasted()">Add to test</button>
           <button type="button" class="btn btn-ghost btn-sm" onclick="togglePaste(false)">Close</button>
           <span class="small muted" id="paste-note"></span>
@@ -449,7 +449,7 @@ function testRow(t) {
   return `<tr>
     <td>
       <div style="font-weight:600">${escHtml(t.title)}${t.kind === 'mock' ? '<span class="kind-pill mock">Mock</span>' : t.kind === 'frq' ? '<span class="kind-pill frq">FRQ</span>' : ''}
-        ${sectionBadge(t.test_sections, 'margin-left:6px')}</div>
+        ${sectionBadge(t.test_sections, 'margin-left:8px')}</div>
       <div class="small muted">${t.time_limit_min ? t.time_limit_min + ' min · ' : ''}pass at ${t.passing_score_pct}%</div>
     </td>
     <td class="small muted">${escHtml(t.courses?.title || '—')}<span class="t-qn"> · ${(t.test_questions || []).length} questions</span></td>
@@ -583,7 +583,7 @@ function renderSections() {
   const isMock = document.getElementById('b-kind').value === 'mock';
   document.getElementById('sections-area').style.display = isMock ? '' : 'none';
   document.getElementById('sections-rows').innerHTML = examParts.map((x, i) => `
-    <div class="row" style="gap:8px;margin-bottom:6px;flex-wrap:nowrap">
+    <div class="row" style="gap:8px;margin-bottom:8px;flex-wrap:nowrap">
       <span class="small" style="min-width:74px;font-weight:600">Section ${i + 1}</span>
       <input type="number" class="form-input" min="1" placeholder="Questions" value="${escHtml(String(x.questions ?? ''))}"
              oninput="setSection(${i}, 'questions', this.value)" aria-label="Questions in section ${i + 1}">
@@ -626,7 +626,7 @@ function renderFrqs() {
         ${frqs.length > 1 ? `<button type="button" class="btn btn-ghost btn-xs" style="color:var(--danger)" onclick="removeFrq(${i})">Remove</button>` : ''}</div>
       <label class="form-label" for="fq-${i}">The question (the scenario students read)</label>
       <textarea class="form-textarea" id="fq-${i}" oninput="setFrq(${i}, 'question_text', this.value)" placeholder="Dr. Rivera is studying how sleep affects memory…">${escHtml(q.question_text)}</textarea>
-      <div class="frq-part-edit small muted" style="margin-top:12px"><span>Part</span><span>What students are asked</span><span class="fp-rubric">Scoring guideline (hidden from students)</span><span></span></div>
+      <div class="frq-part-edit small muted" style="margin-top:8px"><span>Part</span><span>What students are asked</span><span class="fp-rubric">Scoring guideline (hidden from students)</span><span></span></div>
       ${q.parts.map((p, j) => `
         <div class="frq-part-edit">
           <input class="form-input" aria-label="Part label" value="${escHtml(p.label)}" oninput="setPart(${i}, ${j}, 'label', this.value)">
@@ -635,7 +635,7 @@ function renderFrqs() {
           <button type="button" class="btn btn-ghost btn-xs" aria-label="Remove part ${escHtml(p.label)}" onclick="removePart(${i}, ${j})" ${q.parts.length < 2 ? 'disabled' : ''}>✕</button>
         </div>`).join('')}
       <button type="button" class="btn btn-ghost btn-xs" style="margin-top:8px" onclick="addPart(${i})">+ Add a part</button>
-      <label class="form-label" for="fg-${i}" style="margin-top:12px">General guidance for marking (optional)</label>
+      <label class="form-label" for="fg-${i}" style="margin-top:8px">General guidance for marking (optional)</label>
       <textarea class="form-textarea" id="fg-${i}" style="min-height:56px" oninput="setFrq(${i}, 'general', this.value)" placeholder="Responses must apply the concept to the scenario…">${escHtml(q.general)}</textarea>
     </div>`).join('');
 }

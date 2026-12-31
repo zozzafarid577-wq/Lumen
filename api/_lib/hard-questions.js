@@ -176,7 +176,7 @@ export function printSheet({ course, dayLabel, list, key, spaceName = '' }) {
     .who { display: flex; gap: 28px; margin-top: 12px; font-size: 13px; }
     .who span { flex: 1; border-bottom: 1px solid #999; padding-bottom: 2px; }
     .q { display: flex; gap: 8px; padding: 10px 0; border-bottom: 1px solid #E4E1E6; break-inside: avoid; page-break-inside: avoid; }
-    .qn { font-weight: 700; min-width: 24px; }
+    .qn { font-weight: 600; min-width: 24px; }
     .qb { flex: 1; min-width: 0; }
     .meta { color: #777; font-size: 10.5px; margin-bottom: 3px; }
     .pt { white-space: pre-line; margin-bottom: 6px; }
@@ -184,10 +184,10 @@ export function printSheet({ course, dayLabel, list, key, spaceName = '' }) {
     .fig { display: block; max-width: 70%; max-height: 260px; margin: 4px 0 8px; }
     .opts { list-style: none; margin: 0; padding: 0; }
     .opts li { display: flex; gap: 8px; align-items: flex-start; padding: 2px 0; }
-    .opts .b { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 1.3px solid #555; border-radius: 50%; font-size: 10px; font-weight: 700; flex: none; }
-    .opts li.ok { font-weight: 700; color: #1F7A4D; }
+    .opts .b { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 1.3px solid #555; border-radius: 50%; font-size: 10px; font-weight: 600; flex: none; }
+    .opts li.ok { font-weight: 600; color: #1F7A4D; }
     .opts li.ok .b { background: #1F7A4D; border-color: #1F7A4D; color: #fff; }
-    .ans { margin-top: 5px; font-weight: 700; color: #1F7A4D; }
+    .ans { margin-top: 5px; font-weight: 600; color: #1F7A4D; }
     .ex { margin-top: 3px; color: #444; font-size: 11.5px; }
   </style></head><body>
     <header>

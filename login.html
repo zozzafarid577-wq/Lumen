@@ -84,8 +84,8 @@
 
   <main class="auth-main">
     <div class="auth-card">
-      <a href="/" class="card-logo" aria-label="Lumen home" style="display:inline-block;margin-bottom:28px"><span class="logo-img logo-auth-card" data-lumen-sketch style="color:var(--ink)"><img src="/assets/lumen-logo.png" alt="Lumen" class="logo-img logo-auth-card"></span></a>
-      <h1 style="margin-bottom:22px">Welcome back</h1>
+      <a href="/" class="card-logo" aria-label="Lumen home" style="display:inline-block;margin-bottom:24px"><span class="logo-img logo-auth-card" data-lumen-sketch style="color:var(--ink)"><img src="/assets/lumen-logo.png" alt="Lumen" class="logo-img logo-auth-card"></span></a>
+      <h1 style="margin-bottom:24px">Welcome back</h1>
 
       <div class="form-msg" id="msg" style="display:none" role="alert"></div>
 
@@ -93,9 +93,9 @@
            js/config.js, and never inside the phone app, where Google
            refuses to sign anyone in. Works for any account whose email
            is the student's Google address. -->
-      <div id="g-block" hidden style="margin:4px 0 18px">
+      <div id="g-block" hidden style="margin:4px 0 16px">
         <div id="g-btn" style="display:flex;justify-content:center;min-height:44px"></div>
-        <div style="display:flex;align-items:center;gap:12px;margin-top:16px;color:var(--muted);font-size:.85rem">
+        <div style="display:flex;align-items:center;gap:8px;margin-top:16px;color:var(--muted);font-size:.85rem">
           <span style="flex:1;height:1px;background:var(--border)"></span>or with your email or phone<span style="flex:1;height:1px;background:var(--border)"></span>
         </div>
       </div>
@@ -108,9 +108,9 @@
         <div class="field">
           <label for="password">Password</label>
           <div style="position:relative">
-            <input type="password" id="password" name="password" required autocomplete="current-password" style="padding-right:70px" placeholder="••••••••">
+            <input type="password" id="password" name="password" required autocomplete="current-password" style="padding-right:72px" placeholder="••••••••">
             <button type="button" id="pw-toggle"
-              style="position:absolute;right:14px;top:50%;transform:translateY(-50%);background:none;border:0;font-size:.76rem;font-weight:700;color:var(--primary);cursor:pointer">Show</button>
+              style="position:absolute;right:14px;top:50%;transform:translateY(-50%);background:none;border:0;font-size:.76rem;font-weight:600;color:var(--primary);cursor:pointer">Show</button>
           </div>
           <div style="text-align:right;margin-top:8px">
             <a href="/forgot-password.html" style="font-size:.84rem;font-weight:600;color:var(--primary)">Forgot password?</a>
@@ -121,12 +121,12 @@
 
       <!-- One button that puts Lumen on the home screen. Phones only,
            and never inside the installed app itself. -->
-      <div id="install-home" style="margin:18px 0 6px"></div>
+      <div id="install-home" style="margin:16px 0 8px"></div>
 
       <!-- The number belongs on this page more than on any other: a
            student who cannot get in is not going to go looking for the
            contact page to say so. -->
-      <p class="auth-foot" style="margin-top:18px;font-size:.8rem;color:var(--muted)">
+      <p class="auth-foot" style="margin-top:16px;font-size:.8rem;color:var(--muted)">
         Need help? <a href="https://wa.me/201130052584" target="_blank" rel="noopener">WhatsApp us</a> or call <a href="tel:+201130052584" style="white-space:nowrap">+20 113 005 2584</a>
       </p>
     </div>

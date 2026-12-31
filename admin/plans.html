@@ -172,8 +172,8 @@
 
       <!-- Shown only when a saved plan's money has actually moved, and
            somebody is on it. Nothing here is ticked by default. -->
-      <div id="pm-holders" style="display:none;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin-top:16px">
-        <p class="small" id="pm-holders-text" style="margin-bottom:10px"></p>
+      <div id="pm-holders" style="display:none;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:16px 16px;margin-top:16px">
+        <p class="small" id="pm-holders-text" style="margin-bottom:8px"></p>
         <label class="form-check" style="margin:0">
           <input type="checkbox" id="pm-apply">
           <span class="small">Also move them to the new figures</span>
@@ -246,12 +246,12 @@ function drawList(hostId, list, empty) {
         <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
       </span>
       <div style="flex:1;min-width:150px">
-        <div style="font-weight:700">${escHtml(p.name)}</div>
+        <div style="font-weight:600">${escHtml(p.name)}</div>
         <div class="small muted">${escHtml(p.code)} · up to ${p.student_limit} students ·
           ${p.package === 'full' ? 'with student support' : 'platform only'}</div>
       </div>
       <div style="text-align:right;min-width:120px">
-        <div style="font-weight:700">${money(p.monthly_fee_egp)} EGP<span class="small muted"> / month</span></div>
+        <div style="font-weight:600">${money(p.monthly_fee_egp)} EGP<span class="small muted"> / month</span></div>
         <div class="small muted">${p.setup_fee_egp ? money(p.setup_fee_egp) + ' EGP setup' : 'no setup fee'}</div>
       </div>
       <div style="min-width:110px;text-align:right">

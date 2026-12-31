@@ -76,8 +76,8 @@
       <div id="closed" style="display:none">
         <h1>This link is closed</h1>
         <p class="lead" id="closed-text">Ask your teacher for the current registration link.</p>
-        <p class="auth-foot" style="margin-top:22px" id="closed-foot">Already have an account? <a href="/login.html">Sign in</a></p>
-        <a class="btn btn-primary btn-block btn-lg signin-add" id="closed-signin" href="/login.html" style="display:none;margin-top:18px">Sign in and add this class</a>
+        <p class="auth-foot" style="margin-top:24px" id="closed-foot">Already have an account? <a href="/login.html">Sign in</a></p>
+        <a class="btn btn-primary btn-block btn-lg signin-add" id="closed-signin" href="/login.html" style="display:none;margin-top:16px">Sign in and add this class</a>
       </div>
 
       <div id="form-state" style="display:none">
@@ -91,13 +91,13 @@
              app, where Google refuses to sign anyone in. Pressing it takes
              the email (and the name) from Google and drops the email and
              password boxes; the phone numbers are still asked for. -->
-        <div id="g-block" hidden style="margin:4px 0 18px">
+        <div id="g-block" hidden style="margin:4px 0 16px">
           <div id="g-btn" style="display:flex;justify-content:center;min-height:44px"></div>
-          <div style="display:flex;align-items:center;gap:12px;margin-top:16px;color:var(--muted);font-size:.85rem">
+          <div style="display:flex;align-items:center;gap:8px;margin-top:16px;color:var(--muted);font-size:.85rem">
             <span style="flex:1;height:1px;background:var(--border)"></span>or register with your email<span style="flex:1;height:1px;background:var(--border)"></span>
           </div>
         </div>
-        <div id="g-chosen" hidden style="margin:4px 0 18px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;font-size:.92rem;line-height:1.4">
+        <div id="g-chosen" hidden style="margin:4px 0 16px;padding:12px 16px;border:1px solid var(--border);border-radius:8px;font-size:.92rem;line-height:1.4">
           Signing up with Google as <b id="g-email"></b>.<br>
           <a href="#" id="g-undo" style="font-size:.85rem">Use an email and password instead</a>
         </div>
@@ -110,7 +110,7 @@
           <div class="field" id="email-field">
             <label for="email">Your email</label>
             <input type="email" id="email" required autocomplete="email" placeholder="you@example.com">
-            <p style="font-size:.8rem;color:var(--muted);margin:6px 0 0">This becomes your sign-in. Use an address you actually check.</p>
+            <p style="font-size:.8rem;color:var(--muted);margin:8px 0 0">This becomes your sign-in. Use an address you actually check.</p>
           </div>
           <!-- Chosen here, by them, once. Nobody generates a password for
                a student any more: one that has to be read out or sent on
@@ -119,11 +119,11 @@
             <label for="password">Choose a password</label>
             <div style="position:relative">
               <input type="password" id="password" required autocomplete="new-password" minlength="8"
-                     style="padding-right:70px" placeholder="At least 8 characters">
+                     style="padding-right:72px" placeholder="At least 8 characters">
               <button type="button" id="pw-toggle"
-                style="position:absolute;right:14px;top:50%;transform:translateY(-50%);background:none;border:0;font-size:.76rem;font-weight:700;color:var(--primary);cursor:pointer">Show</button>
+                style="position:absolute;right:14px;top:50%;transform:translateY(-50%);background:none;border:0;font-size:.76rem;font-weight:600;color:var(--primary);cursor:pointer">Show</button>
             </div>
-            <p style="font-size:.8rem;color:var(--muted);margin:6px 0 0">At least 8 characters. This is yours — your teacher never sees it.</p>
+            <p style="font-size:.8rem;color:var(--muted);margin:8px 0 0">At least 8 characters. This is yours — your teacher never sees it.</p>
           </div>
           <div class="field">
             <label for="phone">Your mobile number</label>
@@ -142,7 +142,7 @@
           <div class="field">
             <label for="parent_email">Parent's email</label>
             <input type="email" id="parent_email" required autocomplete="off" placeholder="parent@example.com">
-            <p style="font-size:.8rem;color:var(--muted);margin:6px 0 0">Your teacher needs a way to reach your family about attendance and results.</p>
+            <p style="font-size:.8rem;color:var(--muted);margin:8px 0 0">Your teacher needs a way to reach your family about attendance and results.</p>
           </div>
           <button type="submit" class="btn btn-primary btn-block btn-lg" id="submit">Register</button>
         </form>
@@ -153,7 +153,7 @@
       <!-- The number belongs on this page more than on any other: a
            student who cannot get in is not going to go looking for the
            contact page to say so. -->
-      <p class="auth-foot" style="margin-top:18px;font-size:.8rem;color:var(--muted)">
+      <p class="auth-foot" style="margin-top:16px;font-size:.8rem;color:var(--muted)">
         Need help? <a href="https://wa.me/201130052584" target="_blank" rel="noopener">WhatsApp us</a> or call <a href="tel:+201130052584" style="white-space:nowrap">+20 113 005 2584</a>
       </p>
       </div>
@@ -180,7 +180,7 @@
         <h1>You're in · تم تسجيلك</h1>
         <p class="lead" id="done-text"></p>
 
-        <p class="lead" style="margin-bottom:18px">
+        <p class="lead" style="margin-bottom:16px">
           Write these down before you close this page.<br>
           <span dir="rtl" style="display:block;margin-top:4px">احتفظ بهذه البيانات قبل إغلاق الصفحة.</span>
         </p>
@@ -192,15 +192,15 @@
           <div class="creds-v creds-pw" id="done-pw">—</div>
         </div>
 
-        <button type="button" class="btn btn-outline btn-block" id="copy-creds" onclick="copyCreds()" style="margin-top:14px">
+        <button type="button" class="btn btn-outline btn-block" id="copy-creds" onclick="copyCreds()" style="margin-top:16px">
           Copy my details · نسخ البيانات
         </button>
-        <a class="btn btn-primary btn-block btn-lg" href="/login.html" style="margin-top:10px">
+        <a class="btn btn-primary btn-block btn-lg" href="/login.html" style="margin-top:8px">
           Sign in now · تسجيل الدخول
         </a>
 
-        <p class="small muted" id="done-mail" style="margin-top:14px"></p>
-        <p class="auth-foot" style="margin-top:10px;color:var(--muted);font-size:.82rem">
+        <p class="small muted" id="done-mail" style="margin-top:16px"></p>
+        <p class="auth-foot" style="margin-top:8px;color:var(--muted);font-size:.82rem">
           Forget it and nobody can look it up — your teacher sends you a new link instead.<br>
           <span dir="rtl" style="display:block;margin-top:4px">إذا نسيتها فلا يمكن لأحد استرجاعها — اطلب من مدرّسك رابطًا جديدًا.</span>
         </p>
@@ -365,11 +365,11 @@ function showTeacher(inv) {
   const logo = b.logo_url;
   const avatar = avatarKey({ avatar: b.avatar, subject: inv.space_name, name });
   const badge = (size) => logo
-    ? `<img src="${escHtml(logo)}" alt="" style="height:${size}px;width:auto;max-width:120px;object-fit:contain;border-radius:12px">`
+    ? `<img src="${escHtml(logo)}" alt="" style="height:${size}px;width:auto;max-width:120px;object-fit:contain;border-radius:8px">`
     : avatarHtml(avatar, { size });
   const side = el('side-brand');
   side.removeAttribute('href'); side.removeAttribute('aria-label');
-  side.innerHTML = `<span style="display:flex;align-items:center;gap:12px;justify-content:center;color:inherit">${badge(44)}<span style="font-family:Bricolage Grotesque,Manrope,sans-serif;font-weight:600;font-size:1.25rem;line-height:1.2">${escHtml(name)}</span></span>`;
+  side.innerHTML = `<span style="display:flex;align-items:center;gap:8px;justify-content:center;color:inherit">${badge(44)}<span style="font-family:Bricolage Grotesque,Manrope,sans-serif;font-weight:600;font-size:1.25rem;line-height:1.2">${escHtml(name)}</span></span>`;
   el('side-text').textContent = `Register once and everything for ${name}'s classes is yours:`;
   // Lumen's own line of words does not go under a teacher's name.
   el('side-tagline')?.remove();

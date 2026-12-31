@@ -42,9 +42,9 @@
 <style>
   .deck-cards { display: flex; flex-direction: column; gap: 8px; }
   .fc-row { display: grid; grid-template-columns: 28px 1fr 1fr 32px; gap: 8px; align-items: start; }
-  .fc-row .n { font-size: .74rem; color: var(--muted); padding-top: 9px; text-align: right; }
+  .fc-row .n { font-size: .74rem; color: var(--muted); padding-top: 8px; text-align: right; }
   .fc-row textarea { min-height: 56px; }
-  .paste-box { border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin: 12px 0; background: var(--bg); }
+  .paste-box { border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin: 8px 0; background: var(--bg); }
   .paste-box textarea { min-height: 120px; font-family: ui-monospace, Menlo, monospace; font-size: .76rem; }
   @media (max-width: 700px) { .fc-row { grid-template-columns: 1fr 32px; } .fc-row .n { display: none; } .fc-row .back { grid-column: 1 / 2; } }
 </style>
@@ -116,7 +116,7 @@
       </div>
       <label class="form-check"><input type="checkbox" id="d-active" checked>Visible to students</label>
 
-      <div class="section-head" style="margin:22px 0 10px"><div><h2 style="font-size:.9rem">Cards</h2><div class="sub" id="d-count">No cards yet</div></div>
+      <div class="section-head" style="margin:24px 0 8px"><div><h2 style="font-size:.9rem">Cards</h2><div class="sub" id="d-count">No cards yet</div></div>
         <div style="display:flex;gap:8px">
           <button type="button" class="btn btn-outline btn-sm" onclick="togglePaste()">Paste many</button>
           <button type="button" class="btn btn-outline btn-sm" onclick="addCard()">Add a card</button>
@@ -126,7 +126,7 @@
         <label class="form-label" for="paste-text">One card per line: front, then back, split by a | or a tab (copying two columns from Sheets or Excel works)</label>
         <textarea class="form-textarea" id="paste-text" spellcheck="false" placeholder="Define polar molecule | A molecule with an uneven spread of charge
 Neuron | A nerve cell that sends signals"></textarea>
-        <div style="display:flex;gap:8px;margin-top:10px">
+        <div style="display:flex;gap:8px;margin-top:8px">
           <button type="button" class="btn btn-primary btn-sm" onclick="addPasted()">Add to deck</button>
           <button type="button" class="btn btn-ghost btn-sm" onclick="togglePaste(false)">Close</button>
         </div>

@@ -135,8 +135,8 @@ function draw() {
     const learning = state.learning.filter(i => order.includes(i));
     stage.innerHTML = tally + `<div class="fc-done">
       <h2>${state.known.length === all.length ? 'You know every card in this deck.' : 'Round done.'}</h2>
-      <p class="muted" style="margin-bottom:18px">You know ${state.known.length} of ${all.length}. ${learning.length ? `${learning.length} still to learn.` : ''}</p>
-      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+      <p class="muted" style="margin-bottom:16px">You know ${state.known.length} of ${all.length}. ${learning.length ? `${learning.length} still to learn.` : ''}</p>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
         ${learning.length ? `<button type="button" class="fc-btn learn" onclick="start(state.learning.slice())">Study the ${learning.length} still learning</button>` : ''}
         <button type="button" class="fc-btn" onclick="start(all.map(c => c.id))">Go through all again</button>
         <button type="button" class="fc-btn" onclick="state = { known: [], learning: [] }; saveState(); start(all.map(c => c.id))">Reset</button>

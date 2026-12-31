@@ -63,7 +63,7 @@
 
   <main class="content">
     <div class="card">
-      <div class="card-header" style="flex-wrap:wrap;gap:12px">
+      <div class="card-header" style="flex-wrap:wrap;gap:8px">
         <input type="search" class="form-input" id="q" placeholder="Search spaces…" style="max-width:280px" aria-label="Search spaces">
         <span class="small muted" id="count">—</span>
       </div>
@@ -137,14 +137,14 @@
         <div class="alert alert-success mb16">Space opened. Hand these over — the password is shown only once.</div>
         <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:16px">
           <div class="spread" style="margin-bottom:8px">
-            <span class="small muted">Email</span><span class="small" style="font-weight:700" id="cred-email">—</span>
+            <span class="small muted">Email</span><span class="small" style="font-weight:600" id="cred-email">—</span>
           </div>
           <div class="spread">
             <span class="small muted">Password</span>
-            <span class="small" style="font-weight:700;font-family:ui-monospace,monospace" id="cred-pw">—</span>
+            <span class="small" style="font-weight:600;font-family:ui-monospace,monospace" id="cred-pw">—</span>
           </div>
         </div>
-        <button class="btn btn-outline btn-sm" style="margin-top:12px" onclick="copyCreds()">Copy details</button>
+        <button class="btn btn-outline btn-sm" style="margin-top:8px" onclick="copyCreds()">Copy details</button>
       </div>
     </div>
     <div class="modal-foot" id="new-foot">
@@ -452,12 +452,12 @@ function render() {
     const s = isSubject ? t.main.sub : t.sub;
     const over = s && t.groupStudents > s.student_limit;
     return `<tr>
-      <td${isSubject ? ' style="padding-left:34px"' : ''}>
+      <td${isSubject ? ' style="padding-left:32px"' : ''}>
         <div style="font-weight:600">${isSubject ? '<span class="muted" aria-hidden="true">↳ </span>' : ''}${escHtml(t.display_name)}${t.subject ? ` <span class="small muted">· ${escHtml(t.subject)}</span>` : ''}</div>
         <div class="small muted">/${escHtml(t.slug)} · ${isSubject ? `subject of ${escHtml(t.main.display_name)}` : escHtml(t.person?.email || t.contact_email || '')}${!isSubject && t.subjects ? ` · ${t.subjects + 1} subjects` : ''}</div>
       </td>
       <td class="small">${isSubject ? '<span class="muted">Shares the main plan</span>' : escHtml(s?.plans?.name || (s ? 'Custom' : '—'))}</td>
-      <td class="num ${over ? '' : 'muted'}" style="${over ? 'color:var(--danger);font-weight:700' : ''}">
+      <td class="num ${over ? '' : 'muted'}" style="${over ? 'color:var(--danger);font-weight:600' : ''}">
         ${t.students}${!isSubject && s ? ` / ${s.student_limit}${t.subjects ? ` <span class="small">(${t.groupStudents} in all)</span>` : ''}` : ''}
       </td>
       <td class="num small">${!isSubject && s ? egp(s.monthly_fee_egp) : '—'}</td>
@@ -750,11 +750,11 @@ async function askDelete(id) {
       ['Work handed in', counts.submissions],
     ];
     document.getElementById('del-counts').innerHTML = `
-      <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 16px">
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 16px">
         ${rows.map(([label, n]) => `
           <div class="spread" style="padding:8px 0${label === 'Work handed in' ? '' : ';border-bottom:1px solid var(--border)'}">
             <span class="small muted">${escHtml(label)}</span>
-            <span class="small" style="font-weight:700${n ? ';color:var(--danger)' : ''}">${n}</span>
+            <span class="small" style="font-weight:600${n ? ';color:var(--danger)' : ''}">${n}</span>
           </div>`).join('')}
       </div>`;
   } catch (err) {

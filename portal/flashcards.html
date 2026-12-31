@@ -40,7 +40,7 @@
 <link rel="stylesheet" href="/css/portal.css">
 <script>try{if(localStorage.getItem('lumen_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 <style>
-  #mine-wrap { margin-bottom: 26px; }
+  #mine-wrap { margin-bottom: 24px; }
   @media (max-width: 520px) { .de-row { grid-template-columns: 1fr auto !important; } .de-row .de-back { grid-column: 1; } .de-row button { grid-row: 1 / span 2; grid-column: 2; } }
 </style>
 <link rel="stylesheet" href="/css/portal-look.css">
@@ -65,13 +65,13 @@
       <div class="group-head"><h2>My flashcards</h2>
         <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="editDeck()">+ New deck</button></div>
       <div id="deck-editor" class="card" hidden style="margin-bottom:16px"><div class="card-body">
-        <div class="alert alert-error" id="de-alert" style="display:none;margin-bottom:12px"></div>
+        <div class="alert alert-error" id="de-alert" style="display:none;margin-bottom:8px"></div>
         <div class="form-group"><label class="form-label" for="de-title">Deck name</label>
           <input class="form-input" id="de-title" dir="auto" maxlength="120" placeholder="Unit 4 vocabulary"></div>
         <label class="form-label">Cards</label>
         <div id="de-cards"></div>
         <button class="btn btn-ghost btn-sm" type="button" onclick="addCardRow()">+ Add card</button>
-        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+        <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
           <button class="btn btn-primary" id="de-save" onclick="saveDeck()">Save deck</button>
           <button class="btn btn-ghost" onclick="closeEditor()">Cancel</button>
         </div>
@@ -155,7 +155,7 @@ async function loadMine() {
       <div class="sc-meta">${n} card${n === 1 ? '' : 's'}</div>
       <div class="sc-bar"><span style="width:${n ? Math.round(known / n * 100) : 0}%"></span></div>
       <div class="sc-status${known === n && n ? ' ok' : ''}">${known ? `${known} of ${n} known` : 'Not started'}</div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto">
         <a class="sc-btn" href="/portal/flashcard.html?mine=${d.id}" style="text-decoration:none">Study</a>
         <button class="btn btn-ghost btn-sm" onclick="editDeck('${d.id}')">Edit</button>
         <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="deleteDeck('${d.id}')">Delete</button>

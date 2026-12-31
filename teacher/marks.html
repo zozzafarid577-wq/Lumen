@@ -40,15 +40,15 @@
 <link rel="stylesheet" href="/css/portal.css">
 <script>try{if(localStorage.getItem('lumen_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 <style>
-  .marks-grid { display: grid; grid-template-columns: 300px 1fr; gap: 20px; align-items: start; }
+  .marks-grid { display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: start; }
   @media (max-width: 900px) { .marks-grid { grid-template-columns: 1fr; } }
   .past-row { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--border); background: none;
     padding: 12px 16px; cursor: pointer; font: inherit; color: var(--text); }
   .past-row:hover { background: var(--bg); }
   .past-row.on { background: var(--primary-soft); }
-  .past-t { font-weight: 700; font-size: .86rem; }
+  .past-t { font-weight: 600; font-size: .86rem; }
   .past-s { font-size: .74rem; color: var(--muted); margin-top: 2px; }
-  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   @media (max-width: 560px) { .form-row { grid-template-columns: 1fr; } }
   .score-in { width: 90px; text-align: center; }
   .score-in.bad { border-color: var(--danger); }
@@ -81,13 +81,13 @@
     <div class="marks-grid">
       <div class="card">
         <div class="card-header"><span class="card-title">Entered so far</span></div>
-        <div id="past"><div class="skel" style="height:60px;margin:14px"></div></div>
+        <div id="past"><div class="skel" style="height:60px;margin:16px"></div></div>
       </div>
 
       <div class="card">
         <div class="card-header"><span class="card-title" id="sheet-title">New in-class test</span></div>
         <div class="card-body">
-          <div class="alert alert-error" id="m-alert" style="display:none;margin-bottom:12px"></div>
+          <div class="alert alert-error" id="m-alert" style="display:none;margin-bottom:8px"></div>
           <div class="form-row">
             <div class="form-group">
               <label class="form-label" for="m-course">Course *</label>
@@ -113,14 +113,14 @@
             </div>
           </div>
 
-          <div class="tbl-wrap" style="margin-top:6px">
+          <div class="tbl-wrap" style="margin-top:8px">
             <table class="tbl">
               <thead><tr><th>Student</th><th style="width:140px">Mark</th></tr></thead>
-              <tbody id="rows"><tr><td colspan="2" class="small muted" style="padding:20px">Choose a course and a group.</td></tr></tbody>
+              <tbody id="rows"><tr><td colspan="2" class="small muted" style="padding:24px">Choose a course and a group.</td></tr></tbody>
             </table>
           </div>
-          <p class="small muted" style="margin:10px 0 0">Leave a mark empty for a student who was absent. You can come back and change any mark later.</p>
-          <div class="row" style="margin-top:16px;gap:10px">
+          <p class="small muted" style="margin:8px 0 0">Leave a mark empty for a student who was absent. You can come back and change any mark later.</p>
+          <div class="row" style="margin-top:16px;gap:8px">
             <button class="btn btn-primary" id="m-save" onclick="save()">Save marks</button>
             <button class="btn btn-ghost" id="m-delete" onclick="removeTest()" style="display:none">Delete this test</button>
           </div>
@@ -213,7 +213,7 @@ async function loadStudents() {
   const cid = document.getElementById('m-course').value;
   const gid = document.getElementById('m-group').value;
   const tbody = document.getElementById('rows');
-  if (!cid || !gid) { students = []; tbody.innerHTML = '<tr><td colspan="2" class="small muted" style="padding:20px">Choose a course and a group.</td></tr>'; return; }
+  if (!cid || !gid) { students = []; tbody.innerHTML = '<tr><td colspan="2" class="small muted" style="padding:24px">Choose a course and a group.</td></tr>'; return; }
   tbody.innerHTML = '<tr><td colspan="2"><div class="skel" style="height:40px"></div></td></tr>';
   const { data } = await sb.from('enrollments').select('student_id, profiles(full_name, is_active)')
     .eq('course_id', cid).eq('group_id', gid);
@@ -227,7 +227,7 @@ async function loadStudents() {
     return `<tr><td>${escHtml(s.name)}${s.left ? ' <span class="badge b-gray">left the group</span>' : ''}</td>
       <td><input class="form-input score-in" type="number" inputmode="numeric" min="0" step="1" data-sid="${s.id}"
           value="${a ? a.score : ''}" aria-label="Mark for ${escHtml(s.name)}" oninput="checkAll()"></td></tr>`;
-  }).join('') : '<tr><td colspan="2" class="small muted" style="padding:20px">No students in this group yet.</td></tr>';
+  }).join('') : '<tr><td colspan="2" class="small muted" style="padding:24px">No students in this group yet.</td></tr>';
 }
 
 function checkAll() {
