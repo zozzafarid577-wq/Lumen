@@ -7,6 +7,7 @@ import { runSession } from './_lib/session.js';
 import { avatarPng } from './_lib/avatar-png.js';
 import { spaceLook } from './_lib/space-look.js';
 import { verifyGoogleToken } from './_lib/google.js';
+import { serveOpenTests, markOpenTest } from './_lib/open-tests.js';
 
 // The one endpoint in api/ with no signed-in caller: a student opening
 // their teacher's batch link has no account yet, which is the whole
@@ -51,6 +52,9 @@ export default handler(async (req, res) => {
   // that teacher's name and colours.
   // So does /avatar/<picture>-<colour>.png, for emails and tab icons.
   if (req.method === 'GET' && req.query?.avatar) return serveAvatar(req, res);
+  // Tests anyone may take from a link, /open/<name>: also no account, and
+  // also here because of the twelve-function limit below.
+  if (req.method === 'GET' && req.query?.open) return serveOpenTests(req, res);
   if (req.method === 'GET') return req.query?.space ? serveSignIn(req, res) : servePage(req, res);
 
   const body = req.body || {};
@@ -66,6 +70,8 @@ export default handler(async (req, res) => {
   // The server's kept copy of a sign-in — see _lib/session.js. Here for
   // the same reason.
   if (body.flow === 'session') return runSession(req, res);
+
+  if (body.flow === 'open-tests') return markOpenTest(res, body);
 
   const action = ['submit', 'add'].includes(body.action) ? body.action : 'info';
   const invite = await openInvite(body.token);
