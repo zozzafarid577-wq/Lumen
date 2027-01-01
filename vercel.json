@@ -22,6 +22,10 @@
       "destination": "/api/join?space=:space"
     },
     {
+      "source": "/open/:name",
+      "destination": "/open"
+    },
+    {
       "source": "/setup/:token",
       "destination": "/set-password"
     },
