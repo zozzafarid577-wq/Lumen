@@ -58,7 +58,7 @@
   <main class="content" style="max-width:1080px">
     <div class="welcome-banner nt-invite" id="invite" hidden>
       <div><div class="welcome-name" id="inv-title"></div><p id="inv-text"></p></div>
-      <button class="btn btn-primary" id="add" onclick="editor && editor.open()">Add my notes</button>
+      <button class="btn btn-primary" id="add" onclick="addNote()">Add my notes</button>
     </div>
     <div id="form" hidden></div>
     <section class="study-group" id="mine-wrap" hidden>
@@ -67,8 +67,9 @@
     </section>
     <section class="study-group">
       <div class="group-head nt-bar"><h2>Class notes</h2>
+        <div id="lesson" hidden></div>
         <input class="form-input" id="find" type="search" placeholder="Find a note or a name" aria-label="Find a note" oninput="draw()"></div>
-      <div id="shared" class="nt-grid"><div class="skel" style="height:220px"></div></div>
+      <div id="shared"><div class="skel" style="height:180px"></div></div>
     </section>
   </main>
 </div>
@@ -82,7 +83,7 @@
 <script src="/js/shell.js"></script>
 <script src="/js/study-notes.js"></script>
 <script>
-let me = null, editor = null, rule = 'approved', shared = [], mine = [];
+let me = null, editor = null, about = '', rule = 'approved', shared = [], mine = [];
 const $ = (id) => document.getElementById(id);
 
 (async () => {
@@ -90,8 +91,14 @@ const $ = (id) => document.getElementById(id);
   if (!me) return;
   notesAs.preview = !!me.preview;
   renderShell('student', me, { title: 'Student notes' });
-  await load();
+  await Promise.all([loadNoteLessons(me.teacher_id), load()]);
+  if (!NOTE_LESSONS.size) return;
+  $('lesson').hidden = false;
+  notePicker($('lesson'), { label: 'Show', items: lessonItems('All lessons'), value: '', onPick: (v) => { about = v; draw(); } });
+  if (editor) draw();
 })();
+// From a lesson's own shelf, the new note starts on that lesson.
+function addNote() { editor?.open(null, about); }
 
 async function load() {
   try {
@@ -119,19 +126,19 @@ function invite() {
 function draw() {
   invite();
   const q = $('find').value.trim().toLowerCase();
-  const hit = (n) => !q || `${n.title} ${n.by || ''} ${n.body}`.toLowerCase().includes(q);
-  $('mine-wrap').hidden = !mine.length;
+  const hit = (n) => isAbout(n, about) && (!q || `${n.title} ${n.by || ''} ${n.body} ${noteAbout(n)}`.toLowerCase().includes(q));
+  $('mine-wrap').hidden = !mine.some(hit);
   $('mine').innerHTML = mine.filter(hit).map(n => noteCardHtml(n, {
     meta: `${STATUS[n.status] || ''} · ${escHtml(timeAgo(n.updated_at))}`, own: true,
     actions: `<button type="button" onclick="editor.open(mine.find(x => x.id === '${n.id}'))">Edit</button>
       <button type="button" class="bad" onclick="deleteStudyNote('${n.id}', load)">Delete</button>`,
   })).join('');
-  const list = shared.filter(hit);
-  $('shared').innerHTML = list.map(n => noteCardHtml(n, {
-    meta: n.by ? `By ${escHtml(n.by)}` : 'From your teacher',
-  })).join('')
-    || (q && shared.length ? emptyState('Nothing found', 'Try another word or name.')
-      : emptyState('No notes yet', 'Be the first to share yours.'));
+  // Classmates first, with an empty place for theirs; then the teacher's.
+  const card = (n) => noteCardHtml(n, { meta: n.by ? `By ${escHtml(n.by)}` : 'From your teacher' });
+  const theirs = shared.filter(n => !n.by_staff && hit(n)), staff = shared.filter(n => n.by_staff && hit(n));
+  $('shared').innerHTML = q && !theirs.length && !staff.length ? emptyState('Nothing found', 'Try another word or name.')
+    : (q && !theirs.length ? '' : `<h3 class="nt-shelf">From students</h3><div class="nt-grid">${q ? '' : noteAddHtml()}${theirs.map(card).join('')}</div>`)
+      + (staff.length ? `<h3 class="nt-shelf">From your teacher</h3><div class="nt-grid">${staff.map(card).join('')}</div>` : '');
 }
 </script>
 </body>

@@ -9,8 +9,10 @@
 //
 //   GET    /studynotes                    student: { rule, shared, mine }
 //                                         staff:   { rule, notes } they posted
-//   GET    /studynotes?from=students      staff: { notes, more, waiting }; &q= name or title, &before= older
-//   POST   /studynotes                    { title, author, body, link, targets? } → { id }   (targets, author: staff)
+//   GET    /studynotes?from=students      staff: { notes, more, waiting }; &q= name or title, &before= older,
+//                                         &about=l:<lesson> or c:<course> (no one lesson)
+//   POST   /studynotes                    { title, author, body, link, targets?, lesson?, course? } → { id }
+//                                         targets, author: staff. course: a student's, for one of several
 //   PUT    /studynotes/:id                the same, by whoever may change it
 //   PATCH  /studynotes/:id                staff, a student's note: { status: 'shared' | 'hidden', seen: updated_at }
 //   DELETE /studynotes/:id                with its files
@@ -91,6 +93,27 @@ export function studyNotes({ HttpError, json, whoIs, supa, isStaff, bearer, hmac
     });
   }
 
+  // The lesson a note is about, if the person can open that lesson. It is
+  // kept on the course it belongs to: { course_id, group_id, lesson_id }.
+  async function onLesson(env, token, me, lesson, targets) {
+    const id = String(lesson);
+    const [l] = /^[\w-]{1,40}$/.test(id) ? (await supa(env, token, `/rest/v1/lessons?id=eq.${id}&teacher_id=eq.${me.teacherId}&select=id,modules(course_id)`)) || [] : [];
+    if (!l?.modules) throw new HttpError(400, 'That lesson was not found.');
+    if (!targets.some(t => t.course_id === l.modules.course_id)) throw new HttpError(400, 'That lesson is on another course. Choose who sees it on that course too.');
+    return targets.map(t => t.course_id === l.modules.course_id ? { ...t, lesson_id: l.id } : t);
+  }
+  // A student's note goes to everyone on their courses in this space, or on
+  // the one course they chose, or the one its lesson is on.
+  async function studentTargets(env, token, me, body) {
+    const all = [...new Set(me.enrolments.filter(e => !e.teacher_id || e.teacher_id === me.teacherId).map(e => e.course_id))].map(c => ({ course_id: c, group_id: null }));
+    if (body.lesson) return (await onLesson(env, token, me, body.lesson, all)).filter(t => t.lesson_id);
+    if (!body.course) return all;
+    const one = all.filter(t => t.course_id === body.course);
+    if (!one.length) throw new HttpError(400, 'You are not on that course.');
+    return one;
+  }
+  const lessonOf = (targets) => targets.find(t => t.lesson_id)?.lesson_id || null;
+
   const reaches = (me, n) => parse(n.targets).some(t =>
     me.enrolments.some(e => e.course_id === t.course_id && (!t.group_id || e.group_id === t.group_id)));
 
@@ -120,6 +143,7 @@ export function studyNotes({ HttpError, json, whoIs, supa, isStaff, bearer, hmac
       status: r.status, created_at: r.created_at, updated_at: r.updated_at, files: files.get(r.id) || [],
       cover: covers.has(r.id) ? `${origin}/studynotes/cover/${r.id}?exp=${exp}&sig=${await sign(env, 'cover.' + r.id, exp)}&v=${covers.get(r.id)[0].r2_key.slice(-8)}` : '',
       ...tally(reacts.get(r.id)), comments: talk.get(r.id)?.[0].n || 0,
+      lesson: lessonOf(parse(r.targets)), course: parse(r.targets).length === 1 ? parse(r.targets)[0].course_id : null,
       ...(staff ? { targets: parse(r.targets) } : {}),
     })));
   }
@@ -193,9 +217,11 @@ export function studyNotes({ HttpError, json, whoIs, supa, isStaff, bearer, hmac
       if (staff && url.searchParams.get('from') === 'students') {
         const q = str(url.searchParams.get('q'), 80).replace(/[\\%_]/g, '\\$&');
         const before = str(url.searchParams.get('before'), 40) || '9999';
-        const { results } = await env.DB.prepare(`SELECT * FROM study_notes WHERE teacher_id = ? AND by_staff = 0 AND updated_at < ?
+        const [, kind, what] = /^([lc]):([\w-]{1,40})$/.exec(url.searchParams.get('about') || '') || [];
+        const about = kind === 'l' ? 'AND instr(targets, ?) > 0' : kind ? `AND instr(targets, ?) > 0 AND instr(targets, '"lesson_id"') = 0` : '';
+        const { results } = await env.DB.prepare(`SELECT * FROM study_notes WHERE teacher_id = ? AND by_staff = 0 AND updated_at < ? ${about}
           AND (owner_name LIKE ? ESCAPE '\\' OR title LIKE ? ESCAPE '\\') ORDER BY updated_at DESC LIMIT ${PAGE + 1}`)
-          .bind(me.teacherId, before, `%${q}%`, `%${q}%`).all();
+          .bind(me.teacherId, before, ...(kind ? [`"${kind === 'l' ? 'lesson' : 'course'}_id":"${what}"`] : []), `%${q}%`, `%${q}%`).all();
         const w = await env.DB.prepare("SELECT COUNT(*) AS n FROM study_notes WHERE teacher_id = ? AND by_staff = 0 AND status = 'pending'").bind(me.teacherId).first();
         return json({ rule, notes: await shape(env, results.slice(0, PAGE), true, me, url.origin), more: results.length > PAGE, waiting: w.n });
       }
@@ -215,9 +241,8 @@ export function studyNotes({ HttpError, json, whoIs, supa, isStaff, bearer, hmac
     if (!id && req.method === 'POST') {
       const body = await req.json().catch(() => ({}));
       const n = cleanNote(body);
-      // A student's note goes to everyone on their courses in this space.
-      const targets = staff ? await cleanTargets(env, token, me, body.targets)
-        : [...new Set(me.enrolments.filter(e => !e.teacher_id || e.teacher_id === me.teacherId).map(e => e.course_id))].map(c => ({ course_id: c, group_id: null }));
+      let targets = staff ? await cleanTargets(env, token, me, body.targets) : await studentTargets(env, token, me, body);
+      if (staff && body.lesson) targets = await onLesson(env, token, me, body.lesson, targets);
       if (!staff) {
         const c = await env.DB.prepare('SELECT COUNT(*) AS n FROM study_notes WHERE owner_id = ? AND by_staff = 0').bind(me.id).first();
         if (c.n >= STUDENT_NOTES) throw new HttpError(400, `You have ${STUDENT_NOTES} notes already. Delete one first.`);
@@ -292,9 +317,16 @@ export function studyNotes({ HttpError, json, whoIs, supa, isStaff, bearer, hmac
     if (!parts[2] && req.method === 'PUT') {
       const body = await req.json().catch(() => ({}));
       const n = cleanNote(body);
-      const targets = staff ? JSON.stringify(await cleanTargets(env, token, me, body.targets)) : note.targets;
+      // No word about the lesson leaves it as it was.
+      let targets = parse(note.targets);
+      if (staff) {
+        const was = targets.find(t => t.lesson_id);
+        targets = await cleanTargets(env, token, me, body.targets);
+        if (body.lesson) targets = await onLesson(env, token, me, body.lesson, targets);
+        else if (body.lesson === undefined && was) targets = targets.map(t => t.course_id === was.course_id ? { ...t, lesson_id: was.lesson_id } : t);
+      } else if (body.lesson !== undefined) targets = await studentTargets(env, token, me, body);
       await env.DB.prepare('UPDATE study_notes SET title = ?, author = ?, body = ?, link = ?, targets = ? WHERE id = ?')
-        .bind(n.title, staff ? n.author : '', n.body, n.link, targets, id).run();
+        .bind(n.title, staff ? n.author : '', n.body, n.link, JSON.stringify(targets), id).run();
       await touch(env, note);
       return json({ ok: true });
     }

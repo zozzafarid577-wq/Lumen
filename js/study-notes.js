@@ -20,6 +20,30 @@ const noteSize = (n) => n >= 1e6 ? `${Math.round(n / 1e6)} MB` : `${Math.max(1, 
   .nt-cover:focus-visible { outline: 2px solid var(--primary); outline-offset: -3px; }
   .nt-words { align-self: flex-start; width: 100%; max-height: 108px; padding: 14px 12px 0; font-size: .78rem; line-height: 23px; white-space: pre-wrap; overflow: hidden; overflow-wrap: anywhere; }
   .nt-kind { position: absolute; left: 7px; bottom: 7px; padding: 1px 8px; border-radius: 99px; background: var(--surface); border: 1px solid var(--border); color: var(--text-2); font-size: .74rem; font-weight: 500; }
+  .nt-add { align-items: center; justify-content: center; gap: 8px; min-height: 183px; align-self: stretch; border: 1.5px dashed color-mix(in srgb, var(--primary) 50%, transparent); background: color-mix(in srgb, var(--primary) 4%, var(--surface)); color: var(--text); cursor: pointer; }
+  .nt-add:hover { background: color-mix(in srgb, var(--primary) 10%, var(--surface)); }
+  .nt-add > span:first-child { transition: transform .2s; } .nt-add:hover > span:first-child { transform: rotate(-8deg) scale(1.08); }
+  .nt-add:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .nt-shelf { margin: 22px 0 12px; font-size: .95rem; font-weight: 600; } .nt-shelf:first-child { margin-top: 0; }
+  .nf-ideas { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .nf-ideas button { min-height: 36px; padding: 0 13px; border: 1px solid transparent; border-radius: 99px; background: color-mix(in srgb, var(--primary) 11%, var(--surface)); color: var(--text); font: inherit; font-size: .82rem; font-weight: 500; cursor: pointer; }
+  .nf-ideas button:hover, .nf-ideas .on { border-color: var(--primary); }
+  .nt-lesson { overflow: hidden; margin-top: 3px; color: var(--primary); font-size: .76rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  html[data-theme="dark"] .nt-lesson { color: color-mix(in srgb, var(--primary) 55%, #fff); }
+  .nt-pick { position: relative; min-width: 0; }
+  .nt-pick > button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 42px; padding: 0 13px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: .88rem; font-weight: 500; text-align: start; cursor: pointer; }
+  .nt-pick > button:hover, .nt-pick > button[aria-expanded=true] { border-color: var(--primary); }
+  .nt-pick > button span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nt-pick svg { flex: none; width: 16px; height: 16px; color: var(--text-2); transition: transform .2s; } .nt-pick [aria-expanded=true] svg { transform: rotate(180deg); }
+  .nt-pick > div { position: absolute; inset-inline: 0; top: calc(100% + 6px); z-index: 6; max-height: 270px; overflow-y: auto; overscroll-behavior: contain; padding: 6px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); box-shadow: 0 12px 32px rgba(27, 18, 64, .18); }
+  .nt-pick i { color: var(--muted); font-style: normal; font-weight: 400; }
+  .nt-pick b { display: block; padding: 10px 10px 4px; color: var(--muted); font-size: .74rem; font-weight: 600; }
+  .nt-pick b.crs { color: var(--text); font-size: .84rem; }
+  .nt-pick > div button { display: block; width: 100%; padding: 9px 10px; border: 0; border-radius: 9px; background: none; color: var(--text); font: inherit; font-size: .88rem; text-align: start; overflow-wrap: anywhere; cursor: pointer; }
+  .nt-pick > div button:hover, .nt-pick > div button:focus { background: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
+  .nt-pick > div button[aria-selected=true] { background: color-mix(in srgb, var(--primary) 15%, var(--surface)); font-weight: 600; }
+  .nt-pick button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+  .nt-compose .nt-pick { margin-bottom: 12px; }
   .nt-top { display: flex; align-items: flex-start; gap: 4px; padding: 11px 6px 9px 13px; }
   .nt-top > div:first-child { flex: 1; min-width: 0; }
   .nt-title { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-weight: 600; font-size: .98rem; line-height: 1.3; }
@@ -115,7 +139,7 @@ const noteSize = (n) => n >= 1e6 ? `${Math.round(n / 1e6)} MB` : `${Math.max(1, 
   .nt-panel h2 { margin: 0 40px 16px 0; font-size: 1.35rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
   .nt-x { position: absolute; top: 18px; right: 18px; width: 38px; height: 38px; border: 0; border-radius: 50%; background: none; color: var(--text-2); font-size: 1.5rem; line-height: 1; cursor: pointer; }
   .nt-x:hover { background: var(--bg); }
-  @media (max-width: 600px) { .nf-tools .btn { flex: 1 1 100%; min-height: 44px; } .nt-sheet { padding: 10px; } .nt-panel { padding: 22px 18px; } .nt-hero, .nf-cover { margin: -22px -18px 16px; height: 140px; } }
+  @media (max-width: 600px) { .nt-add { min-height: 120px; } .nf-tools .btn { flex: 1 1 100%; min-height: 44px; } .nt-sheet { padding: 10px; } .nt-panel { padding: 22px 18px; } .nt-hero, .nf-cover { margin: -22px -18px 16px; height: 140px; } }
   @media (prefers-reduced-motion: reduce) { .nt-sheet *, .nt-social *, .nt-cover * { animation: none !important; transition: none !important; } .nt-done .fly { display: none; } }`;
   document.head.appendChild(s);
 })();
@@ -147,6 +171,77 @@ const ICON_SMILE = noteIcon('<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4
 const ICON_DOTS = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
 const ICON_TALK = noteIcon('<path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4 20l1.7-4.6A7.5 7.5 0 1 1 20 11.5z"/>');
 
+// ── Which lesson a note is about ─────────────────────────────
+// The courses, units and lessons this person can open. A note is about one
+// lesson, 'l:<id>', or a whole course, 'c:<id>'. If they cannot be read the
+// page works without them.
+let noteCourses = [];
+const NOTE_LESSONS = new Map();
+async function loadNoteLessons(teacherId) {
+  const [c, m] = await Promise.all([
+    sb.from('courses').select('id, title').eq('teacher_id', teacherId).order('title'),
+    sb.from('modules').select('id, title, course_id, order_index, lessons(id, title, order_index)').eq('teacher_id', teacherId).order('order_index'),
+  ]).catch(() => [{}, {}]);
+  noteCourses = (c.data || []).map(x => ({ id: x.id, title: x.title, units: (m.data || []).filter(u => u.course_id === x.id && u.lessons?.length)
+    .map(u => ({ title: u.title, lessons: [...u.lessons].sort((a, b) => a.order_index - b.order_index) })) }));
+  noteCourses.forEach(x => x.units.forEach(u => u.lessons.forEach(l => NOTE_LESSONS.set(l.id, l.title))));
+}
+function noteAbout(n) {
+  if (!NOTE_LESSONS.size) return '';
+  if (n.lesson) return NOTE_LESSONS.get(n.lesson) || '';
+  return noteCourses.length > 1 && noteCourses.find(c => c.id === n.course)?.title || 'Whole course';
+}
+const isAbout = (n, v) => !v || (v[0] === 'l' ? n.lesson === v.slice(2) : !n.lesson && (!n.course || n.course === v.slice(2)));
+// What a drop-down offers: `all` first if given, then each course by unit.
+const lessonItems = (all, whole = true) => [...(all ? [{ v: '', t: all }] : []), ...noteCourses.flatMap(c => [
+  ...(noteCourses.length > 1 ? [{ h: c.title, crs: true }] : []), ...(whole ? [{ v: 'c:' + c.id, t: 'Whole course' }] : []),
+  ...c.units.flatMap(u => [{ h: u.title }, ...u.lessons.map(l => ({ v: 'l:' + l.id, t: l.title }))])])];
+
+// A drop-down of our own, not the browser's.
+function notePicker(box, { label, tag = '', items, value, onPick }) {
+  const shown = (v) => { const i = items.findIndex(x => x.v === v), x = items[i]; if (!x) return items.find(y => y.t)?.t || '';
+    return v[0] === 'c' && noteCourses.length > 1 ? noteCourses.find(c => 'c:' + c.id === v).title : x.t; };
+  box.className = 'nt-pick';
+  box.innerHTML = `<button type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="${escHtml(label)}: ${escHtml(shown(value))}">${tag ? `<i>${tag}</i>` : ''}<span dir="auto">${escHtml(shown(value))}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div role="listbox" aria-label="${escHtml(label)}" hidden>${items.map(x => x.h ? `<b dir="auto"${x.crs ? ' class="crs"' : ''}>${escHtml(x.h)}</b>`
+      : `<button type="button" role="option" tabindex="-1" dir="auto" data-v="${escHtml(x.v)}" aria-selected="${x.v === value}">${escHtml(x.t)}</button>`).join('')}</div>`;
+  const btn = box.firstElementChild, menu = box.lastElementChild, picks = [...menu.querySelectorAll('button')];
+  const open = (yes) => { menu.hidden = !yes; btn.setAttribute('aria-expanded', yes); if (yes) (picks.find(p => p.getAttribute('aria-selected') === 'true') || picks[0]).focus(); };
+  btn.onclick = () => open(menu.hidden);
+  box.onkeydown = (e) => {
+    if (e.key === 'Escape' && !menu.hidden) { e.stopPropagation(); open(false); btn.focus(); }
+    const at = picks.indexOf(document.activeElement), to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: picks.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    if (menu.hidden) open(true); else picks[(to + picks.length) % picks.length].focus();
+  };
+  box.addEventListener('focusout', (e) => { if (!box.contains(e.relatedTarget)) open(false); });
+  menu.onclick = (e) => {
+    const p = e.target.closest('button'); if (!p) return;
+    picks.forEach(x => x.setAttribute('aria-selected', x === p));
+    btn.querySelector('span').textContent = shown(p.dataset.v);
+    btn.setAttribute('aria-label', `${label}: ${shown(p.dataset.v)}`);
+    open(false); btn.focus(); onPick(p.dataset.v);
+  };
+}
+
+// A note with a file but no cover of its own shows the file's first page,
+// drawn here as the card comes near the screen, one at a time.
+const COVERS_MADE = new Map();
+const noteCover = (n) => n.cover || COVERS_MADE.get(n.files[0]?.id) || '';
+let coverSoon = 0, coverLine = Promise.resolve();
+const coverWatch = new IntersectionObserver((seen) => seen.forEach(({ isIntersecting, target }) => {
+  if (!isIntersecting) return;
+  coverWatch.unobserve(target);
+  coverLine = coverLine.then(async () => {
+    const { n } = NOTES_DRAWN.get(target.dataset.make) || {}, f = n?.files[0];
+    if (!f || !target.isConnected) return;
+    if (!COVERS_MADE.has(f.id)) COVERS_MADE.set(f.id, URL.createObjectURL(await makeNoteCover({ mime: f.mime, url: (await meetingsApi('/studynotes/file/' + f.id)).url })));
+    target.firstElementChild.outerHTML = `<img src="${COVERS_MADE.get(f.id)}" alt="">`;
+  }).catch(() => {});                          // the doodle stays
+}), { rootMargin: '200px' });
+const fillNoteCovers = () => document.querySelectorAll('.nt-cover[data-make]').forEach(el => coverWatch.observe(el));
+
 // A page out of a notebook: its cover picture, else its own words, else a
 // doodle. It opens in a panel, with the comments. meta is HTML the page has
 // already escaped; actions, the buttons behind the dots, and main, the one
@@ -155,18 +250,23 @@ const NOTES_DRAWN = new Map();
 function noteCardHtml(n, { meta = '', actions = '', main = '', own = false } = {}) {
   NOTES_DRAWN.set(n.id, { n, meta, own });
   const words = (n.body || '').trim(), kind = noteKind(n);
-  const cover = (n.cover ? `<img src="${escHtml(n.cover)}" alt="" loading="lazy">`
+  const pic = noteCover(n), make = !pic && n.files.length;
+  if (make) { clearTimeout(coverSoon); coverSoon = setTimeout(fillNoteCovers); }
+  const cover = (pic ? `<img src="${escHtml(pic)}" alt="" loading="lazy">`
     : words ? `<span class="nt-words" dir="auto">${escHtml(words.slice(0, 320))}</span>` : avatarHtml(noteDoodle(n.title), { size: 70 }))
     + (kind ? `<span class="nt-kind">${kind}</span>` : '');
   return `<article class="nt-card">
     <div class="nt-top"><div><div class="nt-title" dir="auto" title="${escHtml(n.title)}">${escHtml(n.title)}</div>
-      ${meta ? `<div class="nt-meta muted">${meta}</div>` : ''}</div>
+      ${meta ? `<div class="nt-meta muted">${meta}</div>` : ''}${noteAbout(n) ? `<div class="nt-lesson" dir="auto">${escHtml(noteAbout(n))}</div>` : ''}</div>
       ${actions ? `<details class="nt-more"><summary aria-label="More for ${escHtml(n.title)}">${ICON_DOTS}</summary><div>${actions}</div></details>` : ''}</div>
-    <div class="nt-row"><button type="button" class="nt-cover" aria-label="Open ${escHtml(n.title)}" onclick="openStudyNote('${escHtml(n.id)}')">${cover}</button>
+    <div class="nt-row"><button type="button" class="nt-cover"${make ? ` data-make="${escHtml(n.id)}"` : ''} aria-label="Open ${escHtml(n.title)}" onclick="openStudyNote('${escHtml(n.id)}')">${cover}</button>
       ${noteSocial(n.id, true)}</div>
     ${main ? `<div class="nt-main">${main}</div>` : ''}
   </article>`;
 }
+
+// The first place on the shelf is an empty one.
+const noteAddHtml = () => `<button type="button" class="nt-card nt-add" onclick="addNote()">${avatarHtml('pen', { size: 66 })}<span class="nt-title">Add yours</span></button>`;
 
 // Reactions, and the way to the comments. Only a shared note has them.
 const noteSocial = (id, card) => NOTES_DRAWN.get(id).n.status === 'shared'
@@ -231,10 +331,10 @@ function openStudyNote(id, talk = false) {
   const { n, meta } = NOTES_DRAWN.get(id), from = document.activeElement, box = document.createElement('div');
   box.className = 'nt-sheet';
   box.innerHTML = `<div class="nt-panel" role="dialog" aria-modal="true" aria-label="${escHtml(n.title)}">
-    ${n.cover ? `<${n.files[0] ? `a href="${noteFileHref(n.files[0])}" aria-label="Open ${escHtml(n.files[0].name)}"` : 'div'} class="nt-hero"><img src="${escHtml(n.cover)}" alt=""></${n.files[0] ? 'a' : 'div'}>` : ''}
+    ${noteCover(n) ? `<${n.files[0] ? `a href="${noteFileHref(n.files[0])}" aria-label="Open ${escHtml(n.files[0].name)}"` : 'div'} class="nt-hero"><img src="${escHtml(noteCover(n))}" alt=""></${n.files[0] ? 'a' : 'div'}>` : ''}
     <button type="button" class="nt-x" aria-label="Close">×</button>
     <h2 dir="auto" style="margin-bottom:4px">${escHtml(n.title)}</h2>
-    ${meta ? `<div class="small muted">${meta}</div>` : ''}
+    ${meta ? `<div class="small muted">${meta}</div>` : ''}${noteAbout(n) ? `<div class="nt-lesson" dir="auto">${escHtml(noteAbout(n))}</div>` : ''}
     ${n.body ? `<div class="nt-body" dir="auto" style="margin-top:14px">${escHtml(n.body)}</div>` : ''}
     <div class="nt-files" style="margin-top:16px">
       ${n.files.map(f => `<a class="nt-file" href="${noteFileHref(f)}"><span dir="auto">${escHtml(f.name)}</span><span class="muted">${noteSize(f.size)}</span></a>`).join('')}
@@ -268,8 +368,10 @@ function noteTalk(id, host) {
       ${!notesAs.preview && (c.mine || notesAs.staff) ? `<button type="button" class="del" data-del="${escHtml(c.id)}">Delete</button>` : ''}</div></li>`).join('');
     ul.style.display = list.length ? '' : 'none';
   };
+  // Theirs may be sent before the others have arrived, so the two are joined.
+  const join = (a, b) => { list = [...a, ...b.filter(c => !a.some(x => x.id === c.id))]; draw(); };
   ul.style.display = 'none';
-  meetingsApi(base).then(r => { list = r.comments; draw(); }).catch(e => { ul.style.display = ''; ul.innerHTML = `<li class="small muted">${escHtml(e.message)}</li>`; });
+  meetingsApi(base).then(r => { join(r.comments, list); }).catch(e => { ul.style.display = ''; ul.innerHTML = `<li class="small muted">${escHtml(e.message)}</li>`; });
   ul.onclick = async (e) => {
     const b = e.target.closest('[data-del]'); if (!b || !confirm('Delete this comment?')) return;
     try { await meetingsApi(`${base}/${b.dataset.del}`, { method: 'DELETE' }); list = list.filter(c => c.id !== b.dataset.del); draw(); }
@@ -284,7 +386,7 @@ function noteTalk(id, host) {
     if (!body || btn.disabled) return;
     if (notesAs.preview) return showToast(PREVIEW_SAYS);
     btn.disabled = true;
-    try { list.push(await meetingsApi(base, { method: 'POST', body: { body } })); write.value = ''; write.oninput(); draw(); }
+    try { const c = await meetingsApi(base, { method: 'POST', body: { body } }); write.value = ''; write.oninput(); join(list, [c]); }
     catch (err) { showToast(err.message, 'error'); }
     btn.disabled = false; write.focus();
   };
@@ -363,6 +465,14 @@ async function makeNoteCover(src) {
   return blob;
 }
 
+// Something to start from: a title to finish, and what to write under it.
+const NOTE_IDEAS = [
+  ['Summary', 'Summary: ', 'The main points, in your own words'],
+  ['Memory trick', 'How I remember ', 'Share the trick: a rhyme, a word, a picture'],
+  ['Common mistakes', 'Watch out for ', 'What goes wrong, and how to get it right'],
+  ['Diagram', 'Diagram: ', 'Add a photo of it, and say what it shows'],
+];
+
 // ── The form ──────────────────────────────────────────────────────
 // groups: null for a student, or [{ course_id, title, groups: [{ id, name }] }].
 // onDone runs after a save; after says who sees a new one. tryOut: a teacher looking at the student's page
@@ -372,9 +482,10 @@ function noteForm(host, { groups = null, hint = '', after = '', tryOut = false, 
   document.body.appendChild(host);              // over the whole page, menu included
   const goLabel = () => isNew ? 'Post' : 'Save';
   let note = null, isNew = true, kept = [], added = [], gone = [], busy = false, back = null;
-  // cover: { url, blob, auto } or null for the doodle. A picture made from
-  // the first file is only a suggestion, until someone chooses or removes one.
-  let cover = null, auto = true, touched = false, making = null, turn = 0;
+  // cover: { url, blob, auto } or null for the doodle. auto: made from the
+  // first file, and follows it until someone picks a picture of their own.
+  let cover = null, touched = false, making = null, turn = 0;
+  let about = '', chose = false;                // the lesson, and whether they changed it
   const q = (s) => host.querySelector(s);
 
   function draw() {
@@ -384,6 +495,8 @@ function noteForm(host, { groups = null, hint = '', after = '', tryOut = false, 
       <button type="button" class="nt-x" data-do="cancel" aria-label="Close">×</button>
       <div class="nf-cover"></div>
       <div class="alert alert-error nf-alert" style="display:none;margin-bottom:12px"></div>
+      ${isNew && !groups ? `<div class="nf-ideas" role="group" aria-label="Ideas">${NOTE_IDEAS.map(([name], i) => `<button type="button" data-idea="${i}">${name}</button>`).join('')}</div>` : ''}
+      <div id="nf-lesson"></div>
       <input id="nf-title" dir="auto" maxlength="160" placeholder="Give it a title" aria-label="Title" value="${escHtml(note?.title || '')}">
       <textarea id="nf-body" dir="auto" maxlength="20000" placeholder="Write your notes here, or add a photo or PDF" aria-label="Your notes">${escHtml(note?.body || '')}</textarea>
       <div class="nt-files nf-files"></div>
@@ -403,21 +516,24 @@ function noteForm(host, { groups = null, hint = '', after = '', tryOut = false, 
       <input type="file" id="nf-pic" accept="image/*" hidden>
     </div>`;
     drawFiles(); drawCover();
+    if (NOTE_LESSONS.size) notePicker(q('#nf-lesson'), { label: 'Lesson', tag: 'Lesson', value: about, onPick: (v) => { about = v; chose = touched = true; },
+      items: groups ? lessonItems('Whole course', false) : lessonItems(noteCourses.length > 1 ? 'All my courses' : '') });
     q('#nf-pick').onchange = (e) => { const list = [...e.target.files]; e.target.value = ''; add(list); };
     q('#nf-pic').onchange = (e) => { const [f] = e.target.files; e.target.value = ''; if (f) coverFrom(f, false); };
     q('#nf-title').oninput = () => { if (!cover) drawCover(); };
   }
+  const firstFile = () => kept.find(f => f.id) || added[0];
   function drawCover() {
-    const own = !cover && !making && !added.length && kept.find(f => f.id);
+    const first = firstFile();
     q('.nf-cover').innerHTML = (cover ? `<img src="${escHtml(cover.url)}" alt="">` : `<span class="doodle">${avatarHtml(making ? 'pen' : q('#nf-title').value.trim() ? noteDoodle(q('#nf-title').value.trim()) : 'pen', { size: 88 })}</span>`)
       + `<div class="acts">${making ? '<button type="button" disabled>Making a cover…</button>' : `<button type="button" data-do="cover">${cover ? 'Change cover' : 'Add a cover'}</button>
-        ${own ? '<button type="button" data-do="first">Use the first page</button>' : ''}${cover ? '<button type="button" data-do="nocover">Remove</button>' : ''}`}</div>`;
+        ${cover && !cover.auto ? first ? `<button type="button" data-do="first">Use the ${/pdf/i.test(first.mime || first.type || first.name) ? 'first page' : 'photo'}</button>` : '<button type="button" data-do="nocover">Remove</button>' : ''}`}</div>`;
   }
   function setCover(c) { if (cover?.blob) URL.revokeObjectURL(cover.url); cover = c; }
   // Makes the cover while they go on typing. The last one asked for wins.
   function coverFrom(src, isAuto) {
     const mine = ++turn;
-    if (!isAuto) { auto = false; touched = true; }
+    if (!isAuto) touched = true;
     const job = making = (async () => {
       try {
         const blob = await makeNoteCover(src.id ? { mime: src.mime, url: (await meetingsApi('/studynotes/file/' + src.id)).url } : src);
@@ -429,8 +545,8 @@ function noteForm(host, { groups = null, hint = '', after = '', tryOut = false, 
     return job;
   }
   function suggestCover() {
-    if (!auto || (cover && !cover.auto)) return;
-    if (added.length) return coverFrom(added[0], true);
+    if (cover && !cover.auto) return drawCover();
+    if (firstFile()) return coverFrom(firstFile(), true);
     turn++; making = null; setCover(null); drawCover();
   }
   function drawFiles() {
@@ -465,6 +581,7 @@ function noteForm(host, { groups = null, hint = '', after = '', tryOut = false, 
     const body = { title: q('#nf-title').value.trim(), body: q('#nf-body').value.trim(), link: q('#nf-link').value.trim() };
     if (!body.title) return say('Give the note a title.');
     if (!body.body && !body.link && !kept.length && !added.length) return say('Add a file, some text or a link.');
+    if (NOTE_LESSONS.size && (isNew || chose)) { body.lesson = about[0] === 'l' ? about.slice(2) : null; body.course = about[0] === 'c' ? about.slice(2) : null; }
     if (groups) {
       body.author = q('#nf-author').value.trim();
       body.targets = [...host.querySelectorAll('.nt-groups input:checked')].map(i => ({ course_id: i.dataset.c, group_id: i.dataset.g || null }));
@@ -515,12 +632,17 @@ function noteForm(host, { groups = null, hint = '', after = '', tryOut = false, 
     q('[data-do=cancel]').focus();
   }
 
-  function open(n = null) {
+  function open(n = null, on = '') {
     if (busy) return;
-    note = n; isNew = !n; cover = n?.cover ? { url: n.cover } : null; auto = isNew; touched = false; making = null; turn++;
+    chose = false;
+    about = n ? (n.lesson ? 'l:' + n.lesson : n.course ? 'c:' + n.course : '') : on;
+    if (groups && about[0] === 'c') about = '';
+    else if (!groups && !about && noteCourses.length === 1) about = 'c:' + noteCourses[0].id;
+    note = n; isNew = !n; cover = n?.cover ? { url: n.cover } : null; touched = false; making = null; turn++;
     kept = [...(n?.files || [])]; added = []; gone = [];
     back = document.activeElement;
     draw(); host.hidden = false; host.scrollTop = 0;
+    if (n && !cover) suggestCover();
     q('[data-do=pick]').focus({ preventScroll: true });
   }
   function close() { turn++; setCover(null); host.hidden = true; host.innerHTML = ''; note = null; back?.focus?.(); }
@@ -538,9 +660,17 @@ function noteForm(host, { groups = null, hint = '', after = '', tryOut = false, 
     const b = e.target.closest('button'); if (!b || busy) return;
     if (b.dataset.do === 'pick') q('#nf-pick').click();
     else if (b.dataset.do === 'cover') q('#nf-pic').click();
-    else if (b.dataset.do === 'first') coverFrom(kept.find(f => f.id), false);
-    else if (b.dataset.do === 'nocover') { auto = false; touched = true; setCover(null); drawCover(); }
+    else if (b.dataset.do === 'first') { touched = true; coverFrom(firstFile(), true); }
+    else if (b.dataset.do === 'nocover') { touched = true; setCover(null); drawCover(); }
     else if (b.dataset.do === 'link') { q('#nf-link-row').hidden = false; q('#nf-link').focus(); }
+    else if (b.dataset.idea) {
+      const [, start, words] = NOTE_IDEAS[b.dataset.idea], t = q('#nf-title');
+      host.querySelectorAll('[data-idea]').forEach(x => x.classList.toggle('on', x === b));
+      if (!t.value.trim() || NOTE_IDEAS.some(i => i[1] === t.value)) t.value = start;
+      q('#nf-body').placeholder = words;
+      if (!cover) drawCover();
+      t.focus(); t.setSelectionRange(t.value.length, t.value.length);
+    }
     else if (b.dataset.do === 'save') save();
     else if (b.dataset.do === 'cancel') close();
     else if (b.dataset.drop) {
@@ -548,7 +678,7 @@ function noteForm(host, { groups = null, hint = '', after = '', tryOut = false, 
       if (b.dataset.drop[0] === 'a') added.splice(i, 1);
       else { const [f] = kept.splice(i, 1); if (f.id) gone.push(f.id); }
       drawFiles();
-      if (b.dataset.drop === 'a0') suggestCover(); else drawCover();
+      if (/^.0$/.test(b.dataset.drop)) suggestCover(); else drawCover();
     }
   });
   return { open, close };
