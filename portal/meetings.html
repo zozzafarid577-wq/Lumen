@@ -40,14 +40,14 @@
 <link rel="stylesheet" href="/css/portal.css">
 <script>try{if(localStorage.getItem('lumen_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 <style>
-  .mt-row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+  .mt-row { display: flex; align-items: center; gap: 8px; padding: 16px 16px; border-bottom: 1px solid var(--border); }
   .mt-row:last-child { border-bottom: 0; }
-  .mt-when { width: 58px; flex: none; text-align: center; border-radius: 10px; background: var(--primary-soft); color: var(--primary); padding: 6px 0; line-height: 1.1; }
+  .mt-when { width: 58px; flex: none; text-align: center; border-radius: 8px; background: var(--primary-soft); color: var(--primary); padding: 8px 0; line-height: 1.1; }
   .mt-when b { display: block; font-family: 'Bricolage Grotesque', sans-serif; font-size: 1.15rem; }
-  .mt-when span { font-size: .68rem; font-weight: 700; text-transform: uppercase; }
-  .mt-t { font-weight: 700; font-size: .92rem; }
+  .mt-when span { font-size: .68rem; font-weight: 600; text-transform: uppercase; }
+  .mt-t { font-weight: 600; font-size: .92rem; }
   .mt-s { font-size: .78rem; color: var(--muted); margin-top: 2px; }
-  .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #E5484D; margin-right: 5px; animation: pulse 1.4s infinite; }
+  .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #E5484D; margin-right: 4px; animation: pulse 1.4s infinite; }
   @keyframes pulse { 50% { opacity: .35; } }
 </style>
 <link rel="stylesheet" href="/css/portal-look.css">
@@ -72,7 +72,7 @@
       <div class="card-header"><span class="card-title">Recordings</span></div>
       <div id="recs"><div class="card-body muted small">Loading…</div></div>
     </div>
-    <p class="small muted" style="margin-top:12px">You can join from 15 minutes before a class starts. Use headphones if you can, and keep your microphone off until your teacher asks.</p>
+    <p class="small muted" style="margin-top:8px">You can join from 15 minutes before a class starts. Use headphones if you can, and keep your microphone off until your teacher asks.</p>
   </main>
 </div>
 <div class="toast-wrap" id="toasts"></div>
@@ -216,7 +216,7 @@ async function load() {
     </div>
     <div class="modal-body" style="padding:0;background:#000"><video id="rec-video" controls playsinline preload="metadata" style="display:block;width:100%;max-height:75vh;background:#000"></video>
       <iframe id="rec-frame" allow="autoplay; fullscreen" allowfullscreen style="display:none;width:100%;aspect-ratio:16/9;max-height:75vh;border:0;background:#000"></iframe>
-      <div id="rec-out-row" style="display:none;align-items:center;justify-content:flex-end;gap:12px;padding:12px 18px;background:var(--surface);font-size:.85rem;color:var(--muted)">
+      <div id="rec-out-row" style="display:none;align-items:center;justify-content:flex-end;gap:8px;padding:12px 16px;background:var(--surface);font-size:.85rem;color:var(--muted)">
         <span>Video not playing?</span><a id="rec-out" class="btn btn-outline btn-sm" target="_blank" rel="noopener">Open in Google Drive</a></div></div>
   </div>
 </div>

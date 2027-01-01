@@ -50,17 +50,17 @@
   .row-chev svg { width: 16px; height: 16px; }
   tr.open .row-chev { transform: rotate(180deg); }
   .detail-cell { padding: 0 !important; background: var(--bg); }
-  .detail-inner { padding: 16px 18px 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .detail-inner { padding: 16px 16px 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
   @media (max-width: 900px) { .detail-inner { grid-template-columns: 1fr; } }
   .detail-h {
-    font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em;
-    color: var(--muted); margin-bottom: 9px;
+    font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .1em;
+    color: var(--muted); margin-bottom: 8px;
   }
-  .mini-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: .8rem; }
+  .mini-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: .8rem; }
   .mini-row:last-child { border-bottom: none; }
   .mini-name { flex: 1; min-width: 0; }
   .mini-sub { font-size: .7rem; color: var(--muted); margin-top: 1px; }
-  .mini-unit { font-size: .7rem; font-weight: 700; color: var(--text-2); margin: 11px 0 3px; }
+  .mini-unit { font-size: .7rem; font-weight: 600; color: var(--text-2); margin: 8px 0 3px; }
   .mini-unit:first-child { margin-top: 0; }
   .tick { width: 16px; height: 16px; flex-shrink: 0; }
   .tick.done { color: var(--success); }
@@ -71,8 +71,8 @@
      are the first thing on the page and the rest follows whichever is
      pressed. */
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-  .pick-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
-  .pick-row label { display: flex; flex-direction: column; gap: 4px; font-size: .78rem; font-weight: 700; color: var(--muted); }
+  .pick-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+  .pick-row label { display: flex; flex-direction: column; gap: 4px; font-size: .78rem; font-weight: 600; color: var(--muted); }
   .pick-row select { font-size: .95rem; font-weight: 600; color: var(--text); }
   @media (max-width: 640px) {
     .pick-row { grid-template-columns: 1fr; }
@@ -85,8 +85,8 @@
     .card-header .row .form-input, .card-header .row .form-select { max-width: none !important; flex: 1; }
   }
   .chip {
-    display: inline-flex; align-items: baseline; gap: 7px; cursor: pointer;
-    padding: 8px 14px; border-radius: 9999px; font-size: .82rem; font-weight: 600;
+    display: inline-flex; align-items: baseline; gap: 8px; cursor: pointer;
+    padding: 8px 16px; border-radius: 200px; font-size: .82rem; font-weight: 600;
     background: var(--card); border: 1px solid var(--border); color: var(--text-2);
     transition: .15s;
   }
@@ -98,9 +98,9 @@
   /* ── Course tabs ───────────────────────────────────────────────
      One course at a time: Senior 1's marks and Senior 3's are never
      read together, so the whole page follows the tab. */
-  .course-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; border-bottom: 1px solid var(--border); }
+  .course-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
   .course-tab {
-    padding: 10px 16px; font-size: .9rem; font-weight: 700; cursor: pointer;
+    padding: 8px 16px; font-size: .9rem; font-weight: 600; cursor: pointer;
     background: none; border: none; border-bottom: 3px solid transparent; margin-bottom: -1px;
     color: var(--muted);
   }
@@ -112,10 +112,10 @@
   .test-row:hover { background: var(--card); }
   .test-row .row-chev svg { width: 14px; height: 14px; }
   .test-row.open .row-chev { transform: rotate(180deg); }
-  .tries { margin: 2px 0 8px 12px; border-left: 2px solid var(--border); padding-left: 12px; }
-  .try-row { display: flex; align-items: center; gap: 10px; padding: 5px 0; font-size: .78rem; }
+  .tries { margin: 2px 0 8px 8px; border-left: 2px solid var(--border); padding-left: 12px; }
+  .try-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: .78rem; }
   .try-row .when { flex: 1; color: var(--muted); }
-  .mini-lesson { font-size: .7rem; color: var(--muted); margin: 6px 0 0; font-weight: 600; }
+  .mini-lesson { font-size: .7rem; color: var(--muted); margin: 8px 0 0; font-weight: 600; }
 
   /* ── The printed week ──────────────────────────────────────────
      What goes on paper is the sheet: no sidebar, no chips, no buttons,
@@ -165,7 +165,7 @@
          handed over. `printable` is not decoration: portal.css prints
          by hiding everything and showing that class back. -->
     <div class="card mb16 printable" id="week-card">
-      <div class="card-header" style="flex-wrap:wrap;gap:12px">
+      <div class="card-header" style="flex-wrap:wrap;gap:8px">
         <div>
           <span class="card-title" id="week-title">This week</span>
           <div class="small muted" id="week-sub">—</div>
@@ -188,7 +188,7 @@
     </div>
 
     <div class="card no-print">
-      <div class="card-header" style="flex-wrap:wrap;gap:12px">
+      <div class="card-header" style="flex-wrap:wrap;gap:8px">
         <span class="card-title">Every student</span>
         <div class="row">
           <input type="search" class="form-input" id="q" placeholder="Search…" style="max-width:220px" aria-label="Search students">
@@ -586,8 +586,8 @@ function detailFor(s) {
 // from what happens to be on screen.
 function parentRow(s) {
   const to = (s.parent_email || '').trim();
-  return `<div style="padding:0 18px 18px">
-    <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
+  return `<div style="padding:0 16px 16px">
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
       <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();emailParent('${s.id}')"
               ${to ? '' : 'disabled'}>
         Email this to the parent \u00b7 \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u062a\u0642\u0631\u064a\u0631 \u0644\u0648\u0644\u064a \u0627\u0644\u0623\u0645\u0631

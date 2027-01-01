@@ -36,7 +36,7 @@ function qTextHtml(text, { heads = false } = {}) {
     if (j > i) {
       const rows = lines.slice(i, j).filter(l => !isRule(l)).map(cellsOf);
       const width = Math.max(...rows.map(r => r.length));
-      const cell = (tag, c) => `<${tag} style="border:1px solid var(--border,#ddd);padding:5px 9px;text-align:left;vertical-align:top;font-weight:${tag === 'th' ? 700 : 400}">${escHtml(c)}</${tag}>`;
+      const cell = (tag, c) => `<${tag} style="border:1px solid var(--border,#ddd);padding:4px 8px;text-align:left;vertical-align:top;font-weight:${tag === 'th' ? 700 : 400}">${escHtml(c)}</${tag}>`;
       out.push({ table: `<div style="overflow-x:auto;margin:8px 0"><table style="border-collapse:collapse;font-size:.88rem;white-space:normal">`
         + rows.map((r, n) => `<tr>${Array.from({ length: width }, (_, k) => cell(n === 0 ? 'th' : 'td', r[k] || '')).join('')}</tr>`).join('')
         + '</table></div>' });
@@ -457,11 +457,11 @@ function showOutageScreen(message) {
   el.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#FDF6F7;display:flex;align-items:center;'
     + 'justify-content:center;padding:24px;font-family:Inter,system-ui,sans-serif';
   el.innerHTML = `
-    <div style="max-width:430px;background:#fff;border:1px solid #EDDDE6;border-radius:18px;padding:34px;text-align:center;box-shadow:0 10px 34px rgba(27,21,25,.09)">
-      <div style="font-family:Manrope,sans-serif;font-size:1.6rem;font-weight:500;letter-spacing:-.045em;margin-bottom:16px">L<span style="color:#7C5CD6;font-weight:700;border-bottom:.12em solid #7C5CD6">u</span>men</div>
-      <div style="font-family:Manrope,sans-serif;font-size:1.05rem;font-weight:800;color:#1B1519;margin-bottom:10px">Back shortly</div>
-      <p style="margin:0 0 20px;font-size:.9rem;line-height:1.6;color:#554C53">${escHtml(message || SERVICE_DOWN_MESSAGE)}</p>
-      <button onclick="location.reload()" style="background:#7C5CD6;color:#fff;border:0;border-radius:9999px;padding:12px 26px;font-size:.88rem;font-weight:600;cursor:pointer;font-family:Manrope,sans-serif">Try again</button>
+    <div style="max-width:430px;background:#fff;border:1px solid #EDDDE6;border-radius:8px;padding:32px;text-align:center;box-shadow:0 10px 34px rgba(27,21,25,.09)">
+      <div style="font-family:Manrope,sans-serif;font-size:1.6rem;font-weight:500;letter-spacing:-.045em;margin-bottom:16px">L<span style="color:#7C5CD6;font-weight:600;border-bottom:.12em solid #7C5CD6">u</span>men</div>
+      <div style="font-family:Manrope,sans-serif;font-size:1.05rem;font-weight:600;color:#1B1519;margin-bottom:8px">Back shortly</div>
+      <p style="margin:0 0 16px;font-size:.9rem;line-height:1.6;color:#554C53">${escHtml(message || SERVICE_DOWN_MESSAGE)}</p>
+      <button onclick="location.reload()" style="background:#7C5CD6;color:#fff;border:0;border-radius:200px;padding:12px 24px;font-size:.88rem;font-weight:600;cursor:pointer;font-family:Manrope,sans-serif">Try again</button>
     </div>`;
   document.body.appendChild(el);
 }
@@ -571,32 +571,32 @@ function installStyles() {
   css.id = 'install-css';
   css.textContent = `
     .install-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px;
-      font: 700 .86rem/1 Manrope, system-ui, sans-serif; color:#fff; background:#7C5CD6;
-      border:0; border-radius:9999px; padding:11px 18px; cursor:pointer;
+      font: 600 .86rem/1 Manrope, system-ui, sans-serif; color:#fff; background:#7C5CD6;
+      border:0; border-radius:200px; padding:12px 16px; cursor:pointer;
       box-shadow:0 4px 14px rgba(124,92,214,.28); -webkit-tap-highlight-color:transparent; }
     .install-btn:active { transform:scale(.97); }
-    .install-btn.block { display:flex; width:100%; padding:14px 18px; font-size:.95rem; }
-    .install-btn.soft { color:#7C5CD6; background:rgba(124,92,214,.1); box-shadow:none; padding:9px 14px; font-size:.8rem; }
+    .install-btn.block { display:flex; width:100%; padding:16px 16px; font-size:.95rem; }
+    .install-btn.soft { color:#7C5CD6; background:rgba(124,92,214,.1); box-shadow:none; padding:8px 16px; font-size:.8rem; }
     .install-veil { position:fixed; inset:0; z-index:10000; background:rgba(20,10,22,.55);
       display:flex; align-items:flex-end; justify-content:center; animation:inst-fade .2s ease; }
-    .install-sheet { width:100%; max-width:440px; background:#fff; color:#1c1720; border-radius:22px 22px 0 0;
+    .install-sheet { width:100%; max-width:440px; background:#fff; color:#1c1720; border-radius:8px 8px 0 0;
       padding:22px 22px calc(26px + env(safe-area-inset-bottom)); box-shadow:0 -10px 40px rgba(0,0,0,.18);
       animation:inst-up .26s cubic-bezier(.2,.8,.2,1); font-family:Manrope, system-ui, sans-serif; }
-    .install-sheet h3 { margin:12px 0 4px; font-size:1.15rem; font-weight:800; text-align:center; }
-    .install-sheet .lead { margin:0 0 18px; color:#6f6672; font-size:.86rem; text-align:center; line-height:1.45; }
-    .install-step { display:flex; align-items:center; gap:14px; padding:13px 14px; border-radius:14px;
-      background:#f7f1f7; margin-bottom:10px; font-size:.92rem; line-height:1.35; }
+    .install-sheet h3 { margin:8px 0 4px; font-size:1.15rem; font-weight:600; text-align:center; }
+    .install-sheet .lead { margin:0 0 16px; color:#6f6672; font-size:.86rem; text-align:center; line-height:1.45; }
+    .install-step { display:flex; align-items:center; gap:16px; padding:12px 16px; border-radius:8px;
+      background:#f7f1f7; margin-bottom:8px; font-size:.92rem; line-height:1.35; }
     .install-step .n { width:26px; height:26px; flex-shrink:0; border-radius:50%; background:#7C5CD6; color:#fff;
-      font-weight:800; font-size:.8rem; display:flex; align-items:center; justify-content:center; }
+      font-weight:600; font-size:.8rem; display:flex; align-items:center; justify-content:center; }
     .install-step .ic { margin-left:auto; color:#2f7cf6; display:flex; }
     .install-close { display:block; margin:16px auto 0; background:none; border:0; color:#8b8089;
-      font:700 .88rem Manrope, system-ui, sans-serif; cursor:pointer; padding:8px 16px; }
+      font:600 .88rem Manrope, system-ui, sans-serif; cursor:pointer; padding:8px 16px; }
     .install-arrow { position:fixed; left:50%; bottom:calc(8px + env(safe-area-inset-bottom)); z-index:10001;
       transform:translateX(-50%); color:#fff; animation:inst-bob 1s ease-in-out infinite; pointer-events:none; }
     /* With the arrow, the sheet floats clear of the bottom edge so the
        arrow can sit under it, pointing at Safari's own Share button. */
     .install-veil.with-arrow { padding:0 10px calc(64px + env(safe-area-inset-bottom)); }
-    .install-veil.with-arrow .install-sheet { border-radius:22px; padding-bottom:22px; }
+    .install-veil.with-arrow .install-sheet { border-radius:8px; padding-bottom:24px; }
     @keyframes inst-fade { from { opacity:0 } }
     @keyframes inst-up { from { transform:translateY(100%) } }
     @keyframes inst-bob { 50% { transform:translate(-50%, 8px) } }
@@ -638,7 +638,7 @@ function openInstallGuide() {
   veil.className = 'install-veil' + (arrow ? ' with-arrow' : '');
   veil.innerHTML = `
     <div class="install-sheet" role="dialog" aria-modal="true" aria-label="Install the app">
-      <div style="text-align:center"><img src="/assets/app/icon-192.png" alt="" width="64" height="64" style="border-radius:15px"></div>
+      <div style="text-align:center"><img src="/assets/app/icon-192.png" alt="" width="64" height="64" style="border-radius:8px"></div>
       <h3>${d.android && !d.inApp && apkUrl() ? 'Installing the app' : 'Put this on your home screen'}</h3>
       <p class="lead">${d.inApp
         ? 'This app’s browser can’t install it, and it forgets your sign-in.'
@@ -820,7 +820,7 @@ function paintBrandMark(teacher) {
     full.innerHTML = logo
       ? `<img src="${escHtml(logo)}" alt="${escHtml(name)}" style="max-height:34px;max-width:170px;object-fit:contain;display:block">`
         + (b.tagline_under_logo === false ? '' : `<span class="brand-sub">${escHtml(teacher.tagline || name)}</span>`)
-      : `<span style="display:flex;align-items:center;gap:10px">${avatarHtml(key, { size: 40 })}<span style="font-family:Bricolage Grotesque,Manrope,sans-serif;font-weight:600;font-size:1rem;color:var(--text);line-height:1.2">${escHtml(name)}</span></span>`
+      : `<span style="display:flex;align-items:center;gap:8px">${avatarHtml(key, { size: 40 })}<span style="font-family:Bricolage Grotesque,Manrope,sans-serif;font-weight:600;font-size:1rem;color:var(--text);line-height:1.2">${escHtml(name)}</span></span>`
         + (teacher.tagline ? `<span class="brand-sub">${escHtml(teacher.tagline)}</span>` : '');
   }
   if (mark) {
@@ -865,9 +865,9 @@ function applyBrand(teacher) {
 // address, so they use what this device saw last.
 function teacherMark({ name, subject, logo, avatar, size = 66 }) {
   const mark = logo
-    ? `<img src="${escHtml(logo)}" alt="" style="height:${size}px;width:auto;max-width:130px;object-fit:contain;border-radius:12px;flex:none">`
+    ? `<img src="${escHtml(logo)}" alt="" style="height:${size}px;width:auto;max-width:130px;object-fit:contain;border-radius:8px;flex:none">`
     : avatarHtml(avatarKey({ avatar, subject, name }), { size });
-  return `<span style="display:flex;align-items:center;justify-content:center;gap:12px">${mark}<span style="text-align:left;min-width:0"><span style="display:block;font-family:Bricolage Grotesque,Manrope,sans-serif;font-weight:600;font-size:${size > 40 ? 1.15 : 1}rem;color:var(--ink, var(--text));line-height:1.2">${escHtml(name)}</span>${subject ? `<span style="display:block;font-size:.85rem;color:var(--muted)">${escHtml(subject)}</span>` : ''}</span></span>`;
+  return `<span style="display:flex;align-items:center;justify-content:center;gap:8px">${mark}<span style="text-align:left;min-width:0"><span style="display:block;font-family:Bricolage Grotesque,Manrope,sans-serif;font-weight:600;font-size:${size > 40 ? 1.15 : 1}rem;color:var(--ink, var(--text));line-height:1.2">${escHtml(name)}</span>${subject ? `<span style="display:block;font-size:.85rem;color:var(--muted)">${escHtml(subject)}</span>` : ''}</span></span>`;
 }
 
 // `look` is the server's answer on a page opened from an emailed link.
@@ -957,10 +957,10 @@ function makeSettingsTabs() {
     const st = document.createElement('style');
     st.id = 'settings-tabs-css';
     st.textContent = `
-      .set-layout { display: grid; grid-template-columns: 230px 1fr; gap: 22px; align-items: start; }
-      .set-nav { position: sticky; top: calc(var(--top) + 18px); background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 8px; }
-      .set-nav button { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; text-align: left; font: inherit;
-        font-size: .86rem; font-weight: 600; color: var(--text-2); padding: 10px 12px; border-radius: 10px; cursor: pointer; }
+      .set-layout { display: grid; grid-template-columns: 230px 1fr; gap: 24px; align-items: start; }
+      .set-nav { position: sticky; top: calc(var(--top) + 18px); background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
+      .set-nav button { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: none; text-align: left; font: inherit;
+        font-size: .86rem; font-weight: 600; color: var(--text-2); padding: 8px 12px; border-radius: 4px; cursor: pointer; }
       .set-nav button svg { width: 17px; height: 17px; flex-shrink: 0; opacity: .75; }
       .set-nav button:hover { background: var(--bg); color: var(--text); }
       .set-nav button.on { background: var(--primary-soft); color: var(--primary); }
@@ -969,16 +969,16 @@ function makeSettingsTabs() {
       @keyframes setIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
       @media (prefers-reduced-motion: reduce) { .set-pane > .card { animation: none; } }
       @media (max-width: 860px) {
-        .set-layout { grid-template-columns: 1fr; gap: 14px; }
+        .set-layout { grid-template-columns: 1fr; gap: 16px; }
         .set-nav { position: static; padding: 0; border: 0; background: none; }
         .set-nav button { display: none; }
         .set-pick { display: block !important; }
       }
       /* On a phone the menu is one dropdown, not a row to scroll sideways. */
       .set-pick { display: none; position: relative; }
-      .set-pick select { width: 100%; appearance: none; -webkit-appearance: none; font: inherit; font-size: .95rem; font-weight: 700;
-        color: var(--primary); background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-        padding: 13px 44px 13px 16px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+      .set-pick select { width: 100%; appearance: none; -webkit-appearance: none; font: inherit; font-size: .95rem; font-weight: 600;
+        color: var(--primary); background: var(--card); border: 1px solid var(--border); border-radius: 4px;
+        padding: 12px 40px 12px 16px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
       .set-pick svg { position: absolute; right: 16px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); color: var(--primary); pointer-events: none; }`;
     document.head.appendChild(st);
   }

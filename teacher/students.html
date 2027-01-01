@@ -42,17 +42,17 @@
 <style>
   /* One "Filters" button instead of four selects across the top. */
   .flt-wrap { position: relative; }
-  .flt-btn { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
-  .flt-n { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--primary); color: #fff;
-    font-size: .7rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+  .flt-btn { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .flt-n { min-width: 18px; height: 18px; padding: 0 4px; border-radius: 200px; background: var(--primary); color: #fff;
+    font-size: .7rem; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
   .flt-n[hidden] { display: none; }
-  .flt-pop { position: absolute; left: 0; top: calc(100% + 8px); z-index: 60; width: 280px; padding: 14px; background: var(--surface);
-    border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 16px 40px rgba(30, 20, 60, .16); display: none; }
+  .flt-pop { position: absolute; left: 0; top: calc(100% + 8px); z-index: 60; width: 280px; padding: 16px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 16px 40px rgba(30, 20, 60, .16); display: none; }
   .flt-pop.open { display: block; }
-  .flt-pop label { display: block; font-size: .74rem; font-weight: 700; color: var(--muted); margin: 10px 0 4px; }
+  .flt-pop label { display: block; font-size: .74rem; font-weight: 600; color: var(--muted); margin: 8px 0 4px; }
   .flt-pop label:first-child { margin-top: 0; }
   .flt-pop .form-select { width: 100%; max-width: none !important; }
-  .flt-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
+  .flt-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
 
   /* The student list as a grid, like Airtable: one field per column,
      lines between every cell, row numbers down the side. Click a cell,
@@ -61,9 +61,9 @@
      it as cells that paste into Sheets, Excel or Airtable. */
   .grid-wrap { overflow: auto; max-height: calc(100vh - 230px); border-top: 1px solid var(--border); }
   table.grid { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; font-size: .84rem; user-select: none; -webkit-user-select: none; }
-  .grid th, .grid td { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 0 10px; height: 36px;
+  .grid th, .grid td { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 0 8px; height: 36px;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; text-align: left; vertical-align: middle; background: var(--card); }
-  .grid thead th { position: sticky; top: 0; z-index: 3; background: var(--bg); font-size: .72rem; font-weight: 700; color: var(--muted);
+  .grid thead th { position: sticky; top: 0; z-index: 3; background: var(--bg); font-size: .72rem; font-weight: 600; color: var(--muted);
     text-transform: none; letter-spacing: 0; cursor: pointer; height: 34px; }
   .grid thead th:hover { color: var(--text); }
   .grid .rn { position: sticky; left: 0; z-index: 2; width: 46px; min-width: 46px; text-align: center; color: var(--muted); font-size: .74rem;
@@ -78,25 +78,25 @@
   .grid td.c.sel { background: color-mix(in srgb, var(--primary) 13%, var(--card)) !important; }
   .grid td.c.act { box-shadow: inset 0 0 0 2px var(--primary); }
   .grid th.col-sel, .grid td.rn.row-sel { background: color-mix(in srgb, var(--primary) 18%, var(--bg)); color: var(--primary); }
-  .grid .chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .74rem; font-weight: 600; margin-right: 4px;
+  .grid .chip { display: inline-block; padding: 1px 8px; border-radius: 200px; font-size: .74rem; font-weight: 600; margin-right: 4px;
     background: var(--primary-soft, #F1EAFE); color: var(--primary); }
   .grid .chip.y { background: #FFF4D6; color: #8A6100; }
   .grid .chip.g { background: #E3F6EA; color: #17723F; }
   .grid .chip.n { background: var(--bg); color: var(--muted); }
-  .grid td.name { font-weight: 700; }
+  .grid td.name { font-weight: 600; }
   .grid td.acts { overflow: visible; }
   .grid td.acts .btn { margin-right: 4px; }
   .grid .muted { color: var(--muted); }
   .grid td.editing { padding: 0; overflow: visible; box-shadow: inset 0 0 0 2px var(--primary); }
-  .grid td.editing input, .grid td.editing select { width: 100%; height: 34px; border: 0; padding: 0 10px; font: inherit; color: var(--text);
+  .grid td.editing input, .grid td.editing select { width: 100%; height: 34px; border: 0; padding: 0 8px; font: inherit; color: var(--text);
     background: var(--card); outline: none; user-select: text; -webkit-user-select: text; }
   .grid td.saving { opacity: .55; }
   .grid thead th .ro { opacity: .5; font-weight: 500; margin-left: 4px; }
   /* Floats over the page rather than sitting above the grid: a bar that
      appears on the first click would push the rows down mid-drag. */
-  .sel-bar { display: none; align-items: center; gap: 10px; flex-wrap: wrap; padding: 9px 16px; font-size: .82rem; font-weight: 700;
+  .sel-bar { display: none; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 16px; font-size: .82rem; font-weight: 600;
     position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 250; max-width: calc(100vw - 32px);
-    background: var(--card); border: 1px solid var(--border); border-radius: 999px; box-shadow: 0 12px 34px rgba(30, 20, 60, .18); }
+    background: var(--card); border: 1px solid var(--border); border-radius: 200px; box-shadow: 0 12px 34px rgba(30, 20, 60, .18); }
   .sel-bar.on { display: flex; }
   .sel-bar .muted { font-weight: 500; }
 </style>
@@ -137,7 +137,7 @@
          student list, and only appears when there is something in it:
          a queue nobody is shown is a queue nobody empties. -->
     <div class="card mb16" id="pending-card" style="display:none">
-      <div class="card-header" style="flex-wrap:wrap;gap:12px">
+      <div class="card-header" style="flex-wrap:wrap;gap:8px">
         <div>
           <span class="card-title">Waiting for you</span>
           <p class="small muted" style="margin:3px 0 0">
@@ -158,7 +158,7 @@
     </div>
 
     <div class="card mb16">
-      <div class="card-header" style="flex-wrap:wrap;gap:12px">
+      <div class="card-header" style="flex-wrap:wrap;gap:8px">
         <div class="row" style="flex:1;min-width:240px">
           <input type="search" class="form-input" id="q" placeholder="Search by name or email…" style="max-width:320px" aria-label="Search students">
           <div class="flt-wrap">
@@ -204,8 +204,8 @@
       <!-- Counted across the whole class, not the filtered view: a teacher
            who has filtered down to one course should still be told that
            nine others have not set a password. -->
-      <div id="pw-nudge" style="display:none;padding:0 16px 14px">
-        <div class="alert alert-warning" style="align-items:center;flex-wrap:wrap;gap:12px">
+      <div id="pw-nudge" style="display:none;padding:0 16px 16px">
+        <div class="alert alert-warning" style="align-items:center;flex-wrap:wrap;gap:8px">
           <span style="flex:1;min-width:220px" id="pw-nudge-text"></span>
           <button class="btn btn-outline btn-xs" onclick="showTempOnly()">Show me who</button>
           <button class="btn btn-primary btn-xs" onclick="remindAll()">Send them all a link</button>
@@ -249,16 +249,16 @@
     </div>
     <div class="modal-body">
       <div class="alert alert-error" id="gm-alert" style="display:none;margin-bottom:16px"></div>
-      <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:16px">
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin-bottom:16px">
         <div class="form-label" style="margin-bottom:8px">Send group marks reports to</div>
-        <div class="row" style="gap:10px;align-items:flex-start;flex-wrap:wrap">
+        <div class="row" style="gap:8px;align-items:flex-start;flex-wrap:wrap">
           <input type="text" class="form-input" id="rt-name" maxlength="80" placeholder="Teacher’s name" style="flex:1;min-width:150px" aria-label="Teacher’s name">
           <input type="email" class="form-input" id="rt-email" maxlength="200" placeholder="teacher@gmail.com" style="flex:1.4;min-width:200px" aria-label="Teacher’s email">
         </div>
-        <label class="form-label" for="rt-cc" style="margin:10px 0 6px">Also send to (assistants)</label>
+        <label class="form-label" for="rt-cc" style="margin:8px 0 8px">Also send to (assistants)</label>
         <input type="text" class="form-input" id="rt-cc" maxlength="600" placeholder="assistant@gmail.com, another@gmail.com" aria-label="Assistants’ emails">
-        <div id="rt-team" class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"></div>
-        <div class="row" style="margin-top:10px;gap:10px;align-items:center;flex-wrap:wrap">
+        <div id="rt-team" class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"></div>
+        <div class="row" style="margin-top:8px;gap:8px;align-items:center;flex-wrap:wrap">
           <button class="btn btn-primary btn-sm" id="rt-save" onclick="saveReportTeacher()">Save</button>
           <span class="form-hint" style="margin:0">For every group: the 9 pm marks email (the night before class), the hardest-questions email and “Send marks to teacher” go to the teacher and everyone here. Leave the teacher’s email empty to use this account’s own.</span>
         </div>
@@ -333,7 +333,7 @@
         </div>
         <div class="form-group">
           <label class="form-label">Courses *</label>
-          <div id="ns-courses" style="border:1.5px solid var(--border);border-radius:6px;padding:12px 14px;max-height:180px;overflow-y:auto"></div>
+          <div id="ns-courses" style="border:1.5px solid var(--border);border-radius:8px;padding:12px 16px;max-height:180px;overflow-y:auto"></div>
           <p class="form-hint">They will see only the courses ticked here.</p>
         </div>
       </div>
@@ -347,9 +347,9 @@
         <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:16px">
           <div class="spread" style="margin-bottom:8px">
             <span class="small muted">Signs in with</span>
-            <span class="small" style="font-weight:700" id="cred-email">—</span>
+            <span class="small" style="font-weight:600" id="cred-email">—</span>
           </div>
-          <div class="small muted" style="margin-bottom:6px">Their set-up link</div>
+          <div class="small muted" style="margin-bottom:8px">Their set-up link</div>
           <div class="small" style="font-family:ui-monospace,monospace;word-break:break-all" id="cred-link">—</div>
         </div>
         <div class="row">
@@ -412,15 +412,15 @@
         <button class="btn btn-primary btn-sm" id="iv-create" onclick="saveInvite()">Create link</button>
         <button class="btn btn-ghost btn-sm" id="iv-cancel" onclick="resetInviteForm()" style="display:none">Cancel edit</button>
       </div>
-      <p class="form-hint" id="iv-editing" style="display:none;margin-top:-10px;margin-bottom:14px"></p>
+      <p class="form-hint" id="iv-editing" style="display:none;margin-top:-10px;margin-bottom:16px"></p>
 
       <!-- The link, the moment it exists. A teacher came here to send
            something, so the two buttons that send it come before the
            list of everything they have ever made. -->
       <div id="iv-fresh" style="display:none">
         <div class="alert alert-success mb16">Link ready. Send it to the batch — it works until you close it.</div>
-        <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin-bottom:12px">
-          <span class="small" style="font-weight:700;word-break:break-all" id="iv-url">—</span>
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:16px 16px;margin-bottom:8px">
+          <span class="small" style="font-weight:600;word-break:break-all" id="iv-url">—</span>
         </div>
         <div class="row mb16">
           <button class="btn btn-success btn-sm" onclick="shareInvite()">Send on WhatsApp</button>
@@ -429,8 +429,8 @@
       </div>
 
       <div style="border-top:1px solid var(--border);padding-top:16px">
-        <span class="small muted" style="font-weight:700;text-transform:uppercase;letter-spacing:.04em">Your links</span>
-        <div id="iv-list" style="margin-top:10px"></div>
+        <span class="small muted" style="font-weight:600;text-transform:uppercase;letter-spacing:.04em">Your links</span>
+        <div id="iv-list" style="margin-top:8px"></div>
       </div>
     </div>
     <div class="modal-foot">
@@ -452,9 +452,9 @@
       <div class="alert alert-success mb16" id="ap-mailed">Emailed to them. Send the link on as well if you want to be sure.</div>
       <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:16px">
         <div class="spread" style="margin-bottom:8px">
-          <span class="small muted">Signs in with</span><span class="small" style="font-weight:700" id="ap-email">—</span>
+          <span class="small muted">Signs in with</span><span class="small" style="font-weight:600" id="ap-email">—</span>
         </div>
-        <div class="small muted" style="margin-bottom:6px">Their set-up link</div>
+        <div class="small muted" style="margin-bottom:8px">Their set-up link</div>
         <div class="small" style="font-family:ui-monospace,monospace;word-break:break-all" id="ap-link">—</div>
       </div>
     </div>
@@ -479,9 +479,9 @@
       <p class="small muted mb16" id="reset-note">Their old password stopped working just now. This link lets them choose a new one, and works once.</p>
       <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:16px">
         <div class="spread" style="margin-bottom:8px">
-          <span class="small muted">Signs in with</span><span class="small" style="font-weight:700" id="r-email">—</span>
+          <span class="small muted">Signs in with</span><span class="small" style="font-weight:600" id="r-email">—</span>
         </div>
-        <div class="small muted" style="margin-bottom:6px">Their new link</div>
+        <div class="small muted" style="margin-bottom:8px">Their new link</div>
         <div class="small" style="font-family:ui-monospace,monospace;word-break:break-all" id="r-link">—</div>
       </div>
     </div>
@@ -508,18 +508,18 @@
     <div class="modal-body">
       <div class="alert alert-error" id="sd-alert" style="display:none;margin-bottom:16px"></div>
 
-      <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:14px" id="sd-badges"></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:16px" id="sd-badges"></div>
 
       <!-- How this student gets in, and what to do about it when they
            cannot. The email is here because it is the half of the
            sign-in a teacher can read out; the password is not, because
            nothing keeps a copy of it once it has been handed over. -->
-      <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin-bottom:18px">
-        <div class="spread" style="gap:10px;flex-wrap:wrap;margin-bottom:6px">
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:16px 16px;margin-bottom:16px">
+        <div class="spread" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
           <span class="small muted">Signs in with</span>
-          <span class="small" style="font-weight:700;font-family:ui-monospace,monospace" id="sd-signin-email">—</span>
+          <span class="small" style="font-weight:600;font-family:ui-monospace,monospace" id="sd-signin-email">—</span>
         </div>
-        <p class="small muted" id="sd-signin-note" style="margin:0 0 12px"></p>
+        <p class="small muted" id="sd-signin-note" style="margin:0 0 8px"></p>
         <div class="row" style="gap:8px;flex-wrap:wrap">
           <button class="btn btn-outline btn-xs" id="sd-remind" style="display:none">Send a set-up link</button>
           <button class="btn btn-outline btn-xs" id="sd-reset">Reset password</button>
@@ -562,15 +562,15 @@
       </div>
 
       <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:16px;margin-top:4px">
-        <div class="spread" style="margin-bottom:10px">
+        <div class="spread" style="margin-bottom:8px">
           <span class="small muted">Courses &amp; groups</span>
           <button class="btn btn-ghost btn-xs" id="sd-enrol">Change</button>
         </div>
-        <div id="sd-courses" class="small" style="margin-bottom:14px"></div>
+        <div id="sd-courses" class="small" style="margin-bottom:16px"></div>
 
-        <div class="spread" style="margin-bottom:10px;gap:12px;flex-wrap:wrap">
+        <div class="spread" style="margin-bottom:8px;gap:8px;flex-wrap:wrap">
           <span class="small muted">Tests done</span>
-          <span class="row" style="gap:12px">
+          <span class="row" style="gap:8px">
             <a class="small" id="sd-papers" style="color:var(--primary);font-weight:600" href="/teacher/results.html">Their papers →</a>
             <a class="small" id="sd-progress" style="color:var(--primary);font-weight:600" href="/teacher/progress.html">Full progress →</a>
           </span>
@@ -582,7 +582,7 @@
            reaching for it means having the student open in front of you
            first. The password actions are up beside the sign-in details,
            where the question that prompts them gets asked. -->
-      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:18px">
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:16px">
         <button class="btn btn-outline btn-sm" id="sd-pause">Pause</button>
         <button class="btn btn-ghost btn-sm" id="sd-delete" style="color:var(--danger)">Delete</button>
       </div>
@@ -607,9 +607,9 @@
     </div>
     <div class="modal-body">
       <div class="alert alert-error" id="en-alert" style="display:none;margin-bottom:16px"></div>
-      <p class="small muted" id="en-who" style="margin-bottom:14px"></p>
+      <p class="small muted" id="en-who" style="margin-bottom:16px"></p>
       <div id="en-rows"></div>
-      <p class="form-hint" style="margin-top:12px">Unticking a course takes it off their portal. Their results are kept.</p>
+      <p class="form-hint" style="margin-top:8px">Unticking a course takes it off their portal. Their results are kept.</p>
     </div>
     <div class="modal-foot">
       <button class="btn btn-ghost" onclick="closeModal('enrol-modal')">Cancel</button>
@@ -745,7 +745,7 @@ function renderNewCourses() {
           onchange="const g=document.getElementById('ns-g-${c.id}'); if(g) g.disabled = !this.checked">
         ${escHtml(c.title)}
       </label>
-      ${mine.length ? `<select class="form-select" id="ns-g-${c.id}" disabled style="margin-top:6px"
+      ${mine.length ? `<select class="form-select" id="ns-g-${c.id}" disabled style="margin-top:8px"
         aria-label="Group for ${escHtml(c.title)}">
         <option value="">No group yet</option>
         ${mine.map(g => `<option value="${g.id}">${escHtml(groupLabel(g))}</option>`).join('')}
@@ -867,7 +867,7 @@ function renderGroupList() {
 
   host.innerHTML = mine.map(g => {
     const n = students.filter(s => (s.enrollments || []).some(e => e.group_id === g.id)).length;
-    return `<div class="list-row" style="padding:11px 0">
+    return `<div class="list-row" style="padding:12px 0">
       <div style="flex:1;min-width:0">
         <div class="lr-title">${escHtml(g.name)}</div>
         <div class="lr-sub">${escHtml(groupWhen(g, { always: true }) || 'No days set')} · ${n} student${n === 1 ? '' : 's'}</div>
@@ -1059,8 +1059,8 @@ function renderPending() {
     const where = groupPlace(r.courses?.title, g);
     return `<tr>
       <td>
-        <span style="font-weight:650">${escHtml(r.full_name)}</span>
-        ${r.name_flag ? `<span class="badge b-yellow" style="margin-left:6px"
+        <span style="font-weight:600">${escHtml(r.full_name)}</span>
+        ${r.name_flag ? `<span class="badge b-yellow" style="margin-left:8px"
           title="Somebody in your space already has this name. It may be the same person registering twice, or two students who share a name.">Same name</span>` : ''}
         <div class="small muted">${escHtml(r.email)}</div>
       </td>
@@ -1177,11 +1177,11 @@ function renderInvites(used) {
     const full = v.max_uses && count >= v.max_uses;
     const live = v.is_open && !expired && !full;
 
-    return `<div style="border:1px solid var(--border);border-radius:6px;padding:11px 13px;margin-bottom:8px">
-      <div class="spread" style="gap:10px;flex-wrap:wrap">
+    return `<div style="border:1px solid var(--border);border-radius:8px;padding:12px 12px;margin-bottom:8px">
+      <div class="spread" style="gap:8px;flex-wrap:wrap">
         <div style="min-width:0">
-          <span style="font-weight:650">${escHtml(v.label || where || 'Link')}</span>
-          <span class="badge ${live ? 'b-green' : 'b-gray'}" style="margin-left:6px">${live ? 'Open' : expired ? 'Expired' : full ? 'Full' : 'Closed'}</span>
+          <span style="font-weight:600">${escHtml(v.label || where || 'Link')}</span>
+          <span class="badge ${live ? 'b-green' : 'b-gray'}" style="margin-left:8px">${live ? 'Open' : expired ? 'Expired' : full ? 'Full' : 'Closed'}</span>
           <div class="small muted">${escHtml(where)} · ${count} registered${v.max_uses ? ` of ${v.max_uses}` : ''}</div>
         </div>
         <div style="white-space:nowrap">
@@ -1325,13 +1325,13 @@ function openEnrol(id) {
   host.innerHTML = courses.map(c => {
     const on = (s.enrollments || []).find(e => e.course_id === c.id);
     const mine = groupsFor(c.id);
-    return `<div style="border:1px solid var(--border);border-radius:6px;padding:12px 14px;margin-bottom:9px">
+    return `<div style="border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin-bottom:8px">
       <label class="form-check" style="margin:0">
         <input type="checkbox" class="en-course" value="${c.id}" ${on ? 'checked' : ''}
           onchange="document.getElementById('en-g-${c.id}').disabled = !this.checked">
         ${escHtml(c.title)}
       </label>
-      <div style="margin-top:9px">
+      <div style="margin-top:8px">
         <select class="form-select" id="en-g-${c.id}" ${on ? '' : 'disabled'} aria-label="Group for ${escHtml(c.title)}">
           <option value="">No group</option>
           ${mine.map(g => `<option value="${g.id}" ${on?.group_id === g.id ? 'selected' : ''}>${escHtml(groupLabel(g))}</option>`).join('')}

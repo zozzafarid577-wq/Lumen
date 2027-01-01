@@ -148,10 +148,10 @@ let me = null;
 
   const t = me.teacher;
   document.getElementById('teacher-box').innerHTML = t ? `
-    <div style="font-family:Manrope,sans-serif;font-size:1.05rem;font-weight:800">${escHtml(t.display_name)}</div>
+    <div style="font-family:Manrope,sans-serif;font-size:1.05rem;font-weight:600">${escHtml(t.display_name)}</div>
     <div class="small muted" style="margin-top:3px">${escHtml(t.subject || '')}${t.tagline ? ' · ' + escHtml(t.tagline) : ''}</div>
-    ${t.bio ? `<p class="small" style="margin-top:12px;line-height:1.6">${escHtml(t.bio)}</p>` : ''}
-    <div class="row" style="margin-top:14px">
+    ${t.bio ? `<p class="small" style="margin-top:8px;line-height:1.6">${escHtml(t.bio)}</p>` : ''}
+    <div class="row" style="margin-top:16px">
       ${t.whatsapp ? `<a href="https://wa.me/${escHtml(t.whatsapp)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Message on WhatsApp</a>` : ''}
       ${t.contact_email ? `<a href="mailto:${escHtml(t.contact_email)}" class="btn btn-ghost btn-sm">${escHtml(t.contact_email)}</a>` : ''}
     </div>` : '<p class="small muted">—</p>';

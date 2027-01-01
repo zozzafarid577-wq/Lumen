@@ -41,12 +41,12 @@
 <script>try{if(localStorage.getItem('lumen_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 <style>
   .practice-wrap { max-width: 760px; margin: 0 auto; }
-  .q-block { border: 1px solid var(--border); border-radius: 8px; padding: 22px 24px; background: var(--card); }
-  .q-num { font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 9px; }
+  .q-block { border: 1px solid var(--border); border-radius: 8px; padding: 24px 24px; background: var(--card); }
+  .q-num { font-size: .68rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
   .q-text { font-size: .95rem; font-weight: 600; line-height: 1.55; margin-bottom: 16px; }
   .q-opt {
-    display: flex; align-items: flex-start; gap: 11px; padding: 12px 15px; margin-bottom: 9px;
-    border: 1.5px solid var(--border); border-radius: 6px; cursor: pointer;
+    display: flex; align-items: flex-start; gap: 8px; padding: 12px 16px; margin-bottom: 8px;
+    border: 1.5px solid var(--border); border-radius: 8px; cursor: pointer;
     font-size: .87rem; line-height: 1.5; transition: border-color .15s, background .15s;
   }
   .q-opt:hover { border-color: var(--primary-line); }
@@ -56,11 +56,11 @@
   .q-opt.wrong   { border-color: var(--danger);  background: #FCEDEF; color: var(--danger); font-weight: 600; }
   /* Once an answer is in, the options are a result to read, not a form. */
   .q-block.marked .q-opt { cursor: default; pointer-events: none; }
-  .q-explain { font-size: .82rem; color: var(--text-2); background: var(--bg); border-radius: 6px; padding: 11px 14px; margin-top: 12px; line-height: 1.55; }
-  .q-verdict { font-size: .84rem; font-weight: 700; margin-top: 14px; }
-  .score-dots { display: flex; gap: 5px; flex-wrap: wrap; }
+  .q-explain { font-size: .82rem; color: var(--text-2); background: var(--bg); border-radius: 8px; padding: 12px 16px; margin-top: 8px; line-height: 1.55; }
+  .q-verdict { font-size: .84rem; font-weight: 600; margin-top: 16px; }
+  .score-dots { display: flex; gap: 4px; flex-wrap: wrap; }
   .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--border); }
-  .sound-btn { padding: 6px 9px; }
+  .sound-btn { padding: 8px 8px; }
   .sound-btn svg { width: 18px; height: 18px; }
   .q-block.pop-right { animation: popRight .45s ease; }
   .q-block.shake { animation: shake .4s ease; }
@@ -69,17 +69,17 @@
   @media (prefers-reduced-motion: reduce) { .q-block.pop-right, .q-block.shake { animation: none; } }
   .dot.hit  { background: var(--success); }
   .dot.miss { background: var(--danger); }
-  .result-pct { font-family: 'Manrope', sans-serif; font-size: 3.2rem; font-weight: 800; line-height: 1; letter-spacing: -.05em; }
+  .result-pct { font-family: 'Manrope', sans-serif; font-size: 3.2rem; font-weight: 600; line-height: 1; letter-spacing: -.05em; }
   /* ── The chooser: unit → lessons → section ─────────────────────── */
-  .steps { display: flex; gap: 8px; margin-bottom: 22px; }
+  .steps { display: flex; gap: 8px; margin-bottom: 24px; }
   .step { flex: 1; height: 6px; border-radius: 3px; background: var(--border); transition: background .3s; }
   .step.on { background: var(--primary); }
-  .q-img { display: block; max-width: 100%; max-height: 420px; margin: 4px 0 16px; border-radius: 6px; border: 1px solid var(--border, #e5e7eb); background: #fff; }
-  .pick-h { font-family: 'Manrope', sans-serif; font-size: 1.45rem; font-weight: 800; letter-spacing: -.02em; margin-bottom: 4px; }
-  .pick-sub { color: var(--muted); font-size: .88rem; margin-bottom: 20px; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+  .q-img { display: block; max-width: 100%; max-height: 420px; margin: 4px 0 16px; border-radius: 8px; border: 1px solid var(--border, #e5e7eb); background: #fff; }
+  .pick-h { font-family: 'Manrope', sans-serif; font-size: 1.45rem; font-weight: 600; letter-spacing: -.02em; margin-bottom: 4px; }
+  .pick-sub { color: var(--muted); font-size: .88rem; margin-bottom: 16px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
   .tile {
-    position: relative; text-align: left; border: 2px solid transparent; border-radius: 8px; padding: 20px 18px 18px;
+    position: relative; text-align: left; border: 2px solid transparent; border-radius: 8px; padding: 24px 16px 16px;
     color: #fff; cursor: pointer; font: inherit; min-height: 128px; overflow: hidden;
     box-shadow: 0 8px 22px rgba(60,20,60,.14); transition: transform .15s, box-shadow .15s, border-color .15s;
   }
@@ -89,13 +89,13 @@
   .tiles.enter .tile { animation: pop .35s cubic-bezier(.2,.9,.3,1.3) backwards; }
   @media (prefers-reduced-motion: reduce) { .tiles.enter .tile { animation: none; } }
   .tile:hover { transform: translateY(-3px) rotate(-.4deg); box-shadow: 0 14px 30px rgba(60,20,60,.2); }
-  .tile .big { font-family: 'Manrope', sans-serif; font-size: 2.4rem; font-weight: 800; line-height: 1; opacity: .95; }
-  .tile .name { font-weight: 800; margin-top: 10px; font-size: 1rem; }
+  .tile .big { font-family: 'Manrope', sans-serif; font-size: 2.4rem; font-weight: 600; line-height: 1; opacity: .95; }
+  .tile .name { font-weight: 600; margin-top: 8px; font-size: 1rem; }
   .tile .meta { font-size: .76rem; opacity: .85; margin-top: 3px; }
   .tile .blob { position: absolute; right: -22px; top: -22px; width: 90px; height: 90px; border-radius: 50%; background: rgba(255,255,255,.16); }
   .tile.sel { border-color: #fff; outline: 3px solid var(--primary); }
   .tile .tick { position: absolute; right: 12px; bottom: 12px; width: 26px; height: 26px; border-radius: 50%;
-    background: #fff; color: var(--primary); display: none; align-items: center; justify-content: center; font-weight: 900; }
+    background: #fff; color: var(--primary); display: none; align-items: center; justify-content: center; font-weight: 600; }
   .tile.sel .tick { display: flex; }
   .c0 { background: linear-gradient(135deg, #7C5CD6, #9D6BF0); }
   .c1 { background: linear-gradient(135deg, #2F7CF6, #5EA3FF); }
@@ -103,14 +103,14 @@
   .c3 { background: linear-gradient(135deg, #1E9E74, #43C49A); }
   .c4 { background: linear-gradient(135deg, #D2456C, #EE7294); }
   .c5 { background: linear-gradient(135deg, #6C5CE7, #9B8CFF); }
-  .pick-bar { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-top: 22px; flex-wrap: wrap; }
+  .pick-bar { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 24px; flex-wrap: wrap; }
   .count-pills { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-  .count-pills button { border: 1.5px solid var(--border); background: var(--card); color: var(--text); border-radius: 9999px;
-    padding: 8px 15px; cursor: pointer; font: inherit; font-weight: 700; }
+  .count-pills button { border: 1.5px solid var(--border); background: var(--card); color: var(--text); border-radius: 200px;
+    padding: 8px 16px; cursor: pointer; font: inherit; font-weight: 600; }
   .count-pills button.on { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
-  .linkish { background: none; border: 0; color: var(--primary); cursor: pointer; font: inherit; font-weight: 700; padding: 6px 0; }
+  .linkish { background: none; border: 0; color: var(--primary); cursor: pointer; font: inherit; font-weight: 600; padding: 8px 0; }
   @keyframes pop { from { transform: scale(.92) translateY(6px); } }
-  @media (max-width: 520px) { .tiles { grid-template-columns: 1fr 1fr; } .tile { min-height: 112px; padding: 16px 14px; } .tile .big { font-size: 2rem; } }
+  @media (max-width: 520px) { .tiles { grid-template-columns: 1fr 1fr; } .tile { min-height: 112px; padding: 16px 16px; } .tile .big { font-size: 2rem; } }
 </style>
 <link rel="stylesheet" href="/css/portal-look.css">
 </head>
@@ -407,17 +407,17 @@ async function drawReady(available) {
   if (!sizes.includes(pick.count)) pick.count = sizes[0];
   const label = (n) => n === left && sizes.length > 1 ? `All ${n}` : String(n);
   stage(`${steps(3)}
-    <div class="card"><div class="card-body" style="text-align:center;padding:36px 24px">
+    <div class="card"><div class="card-body" style="text-align:center;padding:32px 24px">
       <div class="pick-h">Ready?</div>
       <div class="pick-sub">${escHtml(pick.unit.title)} · ${plural(pick.lessons.length || 1, 'lesson')} ·
         ${left === total ? plural(total, 'question') + ' to draw from'
           : `${plural(left, 'new question')} left · you have done ${total - left} of ${total}`}</div>
-      <div class="row" style="justify-content:center;margin-bottom:22px">
-        <span class="small muted" style="margin-right:6px">How many?</span>
+      <div class="row" style="justify-content:center;margin-bottom:24px">
+        <span class="small muted" style="margin-right:8px">How many?</span>
         <div class="count-pills">${sizes.map((n, i) => `<button class="${n === pick.count ? 'on' : ''}" onclick="pick.count=${n};this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">${label(n)}</button>`).join('')}</div>
       </div>
       <button class="btn btn-primary btn-lg" onclick="start()">Start practising</button>
-      <div style="margin-top:14px"><button class="linkish" onclick="home()">Start over</button></div>
+      <div style="margin-top:16px"><button class="linkish" onclick="home()">Start over</button></div>
     </div></div>`);
 }
 
@@ -428,7 +428,7 @@ function drawAllDone(total) {
     <div class="card"><div class="card-body" style="text-align:center;padding:40px 24px">
       <div class="pick-h">You have done all ${plural(total, 'question')} here</div>
       <div class="pick-sub">Well done! Choose another unit or lesson, or go through these again from the start.</div>
-      <div class="row" style="justify-content:center;margin-top:18px">
+      <div class="row" style="justify-content:center;margin-top:16px">
         <button class="btn btn-primary btn-sm" onclick="start({ reset: true })">Start them again</button>
         ${menuData || pick.extras ? '<button class="btn btn-outline btn-sm" onclick="home()">Choose something else</button>' : ''}
       </div>
@@ -640,9 +640,9 @@ function finish() {
   stage(`
     <div class="card"><div class="card-body" style="text-align:center;padding:40px 24px">
       <div class="result-pct" style="color:var(--${good ? 'success' : 'danger'})">${right}/${questions.length}</div>
-      <p style="margin-top:12px;font-weight:600">${good ? 'Nice work!' : 'Keep going — practice makes it stick.'}</p>
-      <p class="small muted" style="margin-top:6px">Practice is never marked — this is just for you. Next time you will get new questions.</p>
-      <div class="row" style="justify-content:center;margin-top:22px">
+      <p style="margin-top:8px;font-weight:600">${good ? 'Nice work!' : 'Keep going — practice makes it stick.'}</p>
+      <p class="small muted" style="margin-top:8px">Practice is never marked — this is just for you. Next time you will get new questions.</p>
+      <div class="row" style="justify-content:center;margin-top:24px">
         <button class="btn btn-primary btn-sm" onclick="start()">Practise again</button>
         ${pick.unit && (menuData || pick.extras) ? '<button class="btn btn-outline btn-sm" onclick="home()">Choose something else</button>' : ''}
       </div>

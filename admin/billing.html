@@ -85,7 +85,7 @@
     </div>
 
     <div class="card">
-      <div class="card-header" style="flex-wrap:wrap;gap:12px">
+      <div class="card-header" style="flex-wrap:wrap;gap:8px">
         <span class="card-title">Invoices</span>
         <select class="form-select" id="status-filter" style="max-width:170px" aria-label="Filter by status">
           <option value="due">Outstanding</option>
@@ -212,7 +212,7 @@ function render() {
       <td style="font-weight:600">${escHtml(i.space?.display_name || '—')}</td>
       <td class="small">${escHtml(i.description || i.kind)}</td>
       <td class="small muted">${i.period_start ? `${fmtDate(i.period_start)} – ${fmtDate(i.period_end)}` : '—'}</td>
-      <td class="num" style="font-weight:700">${egp(i.amount_egp)}</td>
+      <td class="num" style="font-weight:600">${egp(i.amount_egp)}</td>
       <td class="small muted">${fmtDate(i.issued_at)}</td>
       <td><span class="badge ${i.status === 'paid' ? 'b-green' : i.status === 'void' ? 'b-gray' : 'b-yellow'}">${escHtml(i.status)}</span></td>
       <td style="text-align:right">

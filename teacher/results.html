@@ -47,33 +47,33 @@
      badly — the page behind it comes too. */
   .paper-q {
     border: 1px solid var(--border); border-radius: 8px;
-    padding: 15px 17px; margin-bottom: 12px; background: var(--card);
+    padding: 16px 16px; margin-bottom: 8px; background: var(--card);
   }
   .paper-q.wrong { border-color: #E9B9C2; background: #FDF4F6; }
   .paper-q.right { border-color: #BFE3D5; background: #F4FBF8; }
   [data-theme="dark"] .paper-q.wrong { background: rgba(142,29,47,.14); }
   [data-theme="dark"] .paper-q.right { background: rgba(15,94,67,.14); }
 
-  .paper-head { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+  .paper-head { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
   .paper-n {
     flex-shrink: 0; width: 26px; height: 26px; border-radius: 8px;
-    background: var(--primary); color: #fff; font-size: .72rem; font-weight: 700;
+    background: var(--primary); color: #fff; font-size: .72rem; font-weight: 600;
     display: flex; align-items: center; justify-content: center;
   }
   .paper-text { flex: 1; font-size: .92rem; font-weight: 600; line-height: 1.5; }
-  .paper-mark { flex-shrink: 0; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+  .paper-mark { flex-shrink: 0; font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; }
   .paper-mark.wrong { color: var(--danger); }
   .paper-mark.right { color: var(--success); }
   .paper-mark.blank { color: var(--muted); }
 
   .opt {
-    display: flex; gap: 10px; align-items: flex-start;
-    padding: 8px 11px; border-radius: 6px; font-size: .86rem; line-height: 1.45;
-    border: 1px solid transparent; margin-bottom: 5px;
+    display: flex; gap: 8px; align-items: flex-start;
+    padding: 8px 12px; border-radius: 8px; font-size: .86rem; line-height: 1.45;
+    border: 1px solid transparent; margin-bottom: 4px;
   }
   .opt-letter {
     flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%;
-    border: 1.5px solid var(--border); font-size: .66rem; font-weight: 700;
+    border: 1.5px solid var(--border); font-size: .66rem; font-weight: 600;
     display: flex; align-items: center; justify-content: center; color: var(--muted);
   }
   /* The two that matter are marked; everything else stays quiet, so a
@@ -84,37 +84,37 @@
   .opt.chosen-wrong .opt-letter { border-color: var(--danger); color: var(--danger); }
   [data-theme="dark"] .opt.correct { background: rgba(15,94,67,.2); }
   [data-theme="dark"] .opt.chosen-wrong { background: rgba(142,29,47,.2); }
-  .opt-tag { margin-left: auto; font-size: .66rem; font-weight: 700; white-space: nowrap; padding-left: 8px; }
+  .opt-tag { margin-left: auto; font-size: .66rem; font-weight: 600; white-space: nowrap; padding-left: 8px; }
   .opt.correct .opt-tag { color: var(--success); }
   .opt.chosen-wrong .opt-tag { color: var(--danger); }
 
   /* Free-response points: the answer, the marking, and the teacher's say. */
-  .frq-pt { border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; margin-top: 8px; }
+  .frq-pt { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; margin-top: 8px; }
   .frq-pt.earned { border-color: var(--success); }
   .frq-pt.missed { border-color: var(--danger); }
   .frq-pt .pt-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .frq-pt .pt-label { font-weight: 800; font-size: .78rem; }
+  .frq-pt .pt-label { font-weight: 600; font-size: .78rem; }
   .frq-pt.earned .pt-verdict { color: var(--success); }
   .frq-pt.missed .pt-verdict { color: var(--danger); }
-  .frq-pt .pt-verdict { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
-  .frq-pt .pt-their { white-space: pre-line; font-size: .85rem; line-height: 1.55; background: var(--bg); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
+  .frq-pt .pt-verdict { font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+  .frq-pt .pt-their { white-space: pre-line; font-size: .85rem; line-height: 1.55; background: var(--bg); border-radius: 8px; padding: 8px 8px; margin: 8px 0; }
   .frq-pt details { font-size: .78rem; color: var(--text-2); }
   .frq-pt details div { white-space: pre-line; margin-top: 4px; line-height: 1.5; }
   @media print { .frq-pt button { display: none; } }
   .paper-why {
-    margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border);
+    margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border);
     font-size: .82rem; color: var(--text-2); line-height: 1.55;
   }
   .paper-hdr { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 4px; }
-  .paper-score { font-size: 2rem; font-weight: 800; line-height: 1; font-family: 'Manrope', sans-serif; }
+  .paper-score { font-size: 2rem; font-weight: 600; line-height: 1; font-family: 'Manrope', sans-serif; }
 
   /* The most-missed list, which is the one thing here that is about the
      class rather than about one student. */
-  .miss-row { display: flex; gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--border); }
+  .miss-row { display: flex; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
   .miss-row:last-child { border-bottom: none; }
   .miss-bar { flex: 1; height: 7px; border-radius: 4px; background: var(--bg); overflow: hidden; min-width: 60px; }
   .miss-bar i { display: block; height: 100%; background: var(--danger); }
-  .miss-n { font-size: .74rem; font-weight: 700; color: var(--danger); white-space: nowrap; }
+  .miss-n { font-size: .74rem; font-weight: 600; color: var(--danger); white-space: nowrap; }
 
   /* ── Printing ──────────────────────────────────────────────────
      What goes on paper is the paper: no sidebar, no filters, no
@@ -134,12 +134,12 @@
     body { background: #fff !important; }
     .opt, .paper-q { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
-  .print-head { display: none; margin-bottom: 18px; }
-  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 9999px; padding: 3px; gap: 2px; background: var(--surface, #fff); }
-  .seg-btn { border: 0; background: transparent; padding: 6px 14px; border-radius: 9999px; font: inherit; font-size: .82rem; font-weight: 600; color: var(--text-2, #555); cursor: pointer; }
+  .print-head { display: none; margin-bottom: 16px; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 200px; padding: 3px; gap: 2px; background: var(--surface, #fff); }
+  .seg-btn { border: 0; background: transparent; padding: 8px 16px; border-radius: 200px; font: inherit; font-size: .82rem; font-weight: 600; color: var(--text-2, #555); cursor: pointer; }
   .seg-btn.on { background: var(--primary); color: #fff; }
-  #print-btn { display: inline-flex; align-items: center; gap: 6px; }
-  .icon-btn { display: inline-flex; align-items: center; justify-content: center; padding: 5px 7px; vertical-align: middle; }
+  #print-btn { display: inline-flex; align-items: center; gap: 8px; }
+  .icon-btn { display: inline-flex; align-items: center; justify-content: center; padding: 4px 8px; vertical-align: middle; }
 </style>
 <link rel="stylesheet" href="/css/portal-look.css">
 </head>
@@ -171,7 +171,7 @@
     <!-- ── THE LIST ───────────────────────────────────────────── -->
     <div id="list-view">
       <div class="card mb16 no-print">
-        <div class="card-header" style="flex-wrap:wrap;gap:12px">
+        <div class="card-header" style="flex-wrap:wrap;gap:8px">
           <div class="row" style="flex:1;min-width:240px;flex-wrap:wrap">
             <input type="search" class="form-input" id="q" placeholder="Search by student or test…" style="max-width:280px" aria-label="Search">
             <select class="form-select" id="test-filter" style="max-width:260px" aria-label="Filter by test">
@@ -221,7 +221,7 @@
       <!-- Shown only on paper: a printout with no name on it is no use
            to anybody a week later. -->
       <div class="print-head">
-        <div style="font-size:1.3rem;font-weight:800" id="pr-title">—</div>
+        <div style="font-size:1.3rem;font-weight:600" id="pr-title">—</div>
         <div class="small muted" id="pr-sub">—</div>
       </div>
 
@@ -229,7 +229,7 @@
         <div class="card-body">
           <div class="paper-hdr">
             <div>
-              <div style="font-size:1.15rem;font-weight:800" id="p-student">—</div>
+              <div style="font-size:1.15rem;font-weight:600" id="p-student">—</div>
               <div class="small muted" id="p-test">—</div>
             </div>
             <div style="text-align:right">
@@ -237,7 +237,7 @@
               <div class="small muted" id="p-score">—</div>
             </div>
           </div>
-          <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px" id="p-badges"></div>
+          <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px" id="p-badges"></div>
         </div>
       </div>
 
@@ -628,7 +628,7 @@ function drawQuestion(q, i, given) {
         <span class="paper-text">${qTextHtml(q.question_text, { heads: q.kind === 'frq' })}</span>
         ${mark}
       </div>
-      ${q.image_url ? `<img src="${escHtml(q.image_url)}" alt="" style="max-width:100%;border-radius:6px;margin-bottom:12px">` : ''}
+      ${q.image_url ? `<img src="${escHtml(q.image_url)}" alt="" style="max-width:100%;border-radius:8px;margin-bottom:8px">` : ''}
       ${options}
       ${q.explanation ? `<div class="paper-why"><strong>Why:</strong> ${escHtml(q.explanation)}</div>` : ''}
     </div>`;
@@ -650,7 +650,7 @@ function drawFrq(q, i, given) {
         <span class="paper-text">${escHtml(trim(q.question_text, 400))}</span>
         <span class="paper-mark ${got === pts.length ? 'right' : 'wrong'}">${got}/${pts.length}</span>
       </div>
-      ${q.image_url ? `<img src="${escHtml(q.image_url)}" alt="" style="max-width:100%;border-radius:6px;margin-bottom:12px">` : ''}
+      ${q.image_url ? `<img src="${escHtml(q.image_url)}" alt="" style="max-width:100%;border-radius:8px;margin-bottom:8px">` : ''}
       ${pts.map(p => {
         const m = marks.get(p.label);
         const state = m ? (m.earned ? 'earned' : 'missed') : '';

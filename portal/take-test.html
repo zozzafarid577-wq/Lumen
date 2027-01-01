@@ -43,24 +43,24 @@
   .exam-bar {
     position: sticky; top: 0; z-index: 100; background: rgba(255,255,255,.94); backdrop-filter: blur(14px);
     border-bottom: 1px solid var(--border); padding: 0 24px; height: 62px;
-    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
   }
   html[data-theme="dark"] .exam-bar { background: rgba(28,23,30,.94); }
-  .exam-wrap { max-width: 820px; margin: 0 auto; padding: 26px 20px 80px; }
+  .exam-wrap { max-width: 820px; margin: 0 auto; padding: 24px 24px 80px; }
   .clock {
-    font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 1rem;
-    font-variant-numeric: tabular-nums; padding: 7px 15px; border-radius: 9999px;
+    font-family: 'Manrope', sans-serif; font-weight: 600; font-size: 1rem;
+    font-variant-numeric: tabular-nums; padding: 8px 16px; border-radius: 200px;
     background: var(--primary-soft); color: var(--primary);
   }
   .clock.low { background: #FCEDEF; color: var(--danger); animation: tick 1s steps(2) infinite; }
   @keyframes tick { 50% { opacity: .55; } }
-  .q-block { border: 1px solid var(--border); border-radius: 8px; padding: 22px 24px; margin-bottom: 16px; background: var(--card); }
-  .q-num { font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 9px; }
-  .q-img { display: block; max-width: 100%; max-height: 420px; margin: -4px 0 16px; border-radius: 6px; border: 1px solid var(--border, #e5e7eb); background: #fff; }
+  .q-block { border: 1px solid var(--border); border-radius: 8px; padding: 24px 24px; margin-bottom: 16px; background: var(--card); }
+  .q-num { font-size: .68rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .q-img { display: block; max-width: 100%; max-height: 420px; margin: -4px 0 16px; border-radius: 8px; border: 1px solid var(--border, #e5e7eb); background: #fff; }
   .q-text { font-size: .95rem; font-weight: 600; line-height: 1.55; margin-bottom: 16px; white-space: pre-line; }
   .q-opt {
-    display: flex; align-items: flex-start; gap: 11px; padding: 12px 15px; margin-bottom: 9px;
-    border: 1.5px solid var(--border); border-radius: 6px; cursor: pointer;
+    display: flex; align-items: flex-start; gap: 8px; padding: 12px 16px; margin-bottom: 8px;
+    border: 1.5px solid var(--border); border-radius: 8px; cursor: pointer;
     font-size: .87rem; line-height: 1.5; transition: border-color .15s, background .15s;
   }
   .q-opt:hover { border-color: var(--primary-line); }
@@ -68,92 +68,92 @@
   .q-opt.chosen { border-color: var(--primary); background: var(--primary-soft); }
   .q-opt.correct { border-color: var(--success); background: #E7F4EF; color: var(--success); font-weight: 600; }
   .q-opt.wrong   { border-color: var(--danger);  background: #FCEDEF; color: var(--danger); font-weight: 600; }
-  .q-explain { font-size: .82rem; color: var(--text-2); background: var(--bg); border-radius: 6px; padding: 11px 14px; margin-top: 10px; line-height: 1.55; }
+  .q-explain { font-size: .82rem; color: var(--text-2); background: var(--bg); border-radius: 8px; padding: 12px 16px; margin-top: 8px; line-height: 1.55; }
   .result-hero { text-align: center; padding: 40px 24px; }
   /* Free-response questions: one box per point, marked per point after. */
-  .frq-part { margin-top: 14px; }
-  .frq-part label { display: block; font-size: .86rem; font-weight: 600; line-height: 1.5; margin-bottom: 6px; white-space: pre-line; }
-  .frq-part .frq-label { display: inline-block; min-width: 26px; padding: 1px 7px; margin-right: 6px; border-radius: 6px; background: var(--primary-soft); color: var(--primary); font-size: .74rem; font-weight: 800; text-align: center; }
-  .frq-part textarea { width: 100%; min-height: 96px; padding: 11px 13px; border: 1.5px solid var(--border); border-radius: 6px; font: inherit; font-size: .88rem; line-height: 1.55; resize: vertical; background: var(--card); color: inherit; }
+  .frq-part { margin-top: 16px; }
+  .frq-part label { display: block; font-size: .86rem; font-weight: 600; line-height: 1.5; margin-bottom: 8px; white-space: pre-line; }
+  .frq-part .frq-label { display: inline-block; min-width: 26px; padding: 1px 8px; margin-right: 8px; border-radius: 200px; background: var(--primary-soft); color: var(--primary); font-size: .74rem; font-weight: 600; text-align: center; }
+  .frq-part textarea { width: 100%; min-height: 96px; padding: 12px 12px; border: 1.5px solid var(--border); border-radius: 4px; font: inherit; font-size: .88rem; line-height: 1.55; resize: vertical; background: var(--card); color: inherit; }
   .frq-part textarea:focus { outline: none; border-color: var(--primary); }
-  .frq-point { border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; margin-top: 10px; }
+  .frq-point { border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 8px; }
   .frq-point.earned { border-color: var(--success); background: #E7F4EF22; }
   .frq-point.missed { border-color: var(--danger); background: #FCEDEF33; }
-  .frq-point .verdict { font-size: .74rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+  .frq-point .verdict { font-size: .74rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
   .frq-point.earned .verdict { color: var(--success); }
   .frq-point.missed .verdict { color: var(--danger); }
-  .frq-point .their { font-size: .84rem; line-height: 1.55; white-space: pre-line; background: var(--bg); border-radius: 8px; padding: 8px 11px; margin: 8px 0; }
-  .frq-point .guide { font-size: .8rem; color: var(--text-2); margin-top: 8px; padding: 9px 12px; border-radius: 8px;
+  .frq-point .their { font-size: .84rem; line-height: 1.55; white-space: pre-line; background: var(--bg); border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
+  .frq-point .guide { font-size: .8rem; color: var(--text-2); margin-top: 8px; padding: 8px 12px; border-radius: 8px;
                       background: var(--primary-soft); white-space: pre-line; line-height: 1.5; }
   .frq-point .guide b { display: block; color: var(--primary); font-size: .72rem; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 3px; }
 
   /* FRQs sit on a soft tinted shelf of their own, apart from the plain
      multiple-choice cards. */
-  .frq-zone { border-radius: 8px; padding: 16px; margin: 22px 0 14px;
+  .frq-zone { border-radius: 8px; padding: 16px; margin: 24px 0 16px;
               background: var(--primary-soft); border: 1px solid var(--primary-line); }
-  .frq-zone .section-head { margin: 0 2px 12px; }
+  .frq-zone .section-head { margin: 0 2px 8px; }
   .frq-zone .q-block:last-child { margin-bottom: 0; }
   .q-block.frq-q { padding: 0; overflow: hidden; }
   /* A long passage reads as body text, with its headings in bold and a
      little room above them; the part's task word is underlined. */
   .frq-text { font-weight: 400; line-height: 1.65; }
-  .frq-text .q-head-line { display: inline-block; font-weight: 800; color: var(--text); margin-top: 8px; }
+  .frq-text .q-head-line { display: inline-block; font-weight: 600; color: var(--text); margin-top: 8px; }
   .frq-text .q-head-line:first-child { margin-top: 0; font-size: 1.02rem; }
   .frq-part label { font-weight: 500; }
-  .frq-part label b { font-weight: 800; }
-  .frq-part label u, .frq-point u { text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: var(--primary); font-weight: 700; }
-  .frq-q .frq-band { padding: 10px 20px; color: var(--primary); font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+  .frq-part label b { font-weight: 600; }
+  .frq-part label u, .frq-point u { text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: var(--primary); font-weight: 600; }
+  .frq-q .frq-band { padding: 8px 24px; color: var(--primary); font-size: .68rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase;
                      background: var(--primary-soft); border-bottom: 1px solid var(--primary-line); }
-  .frq-q .frq-body { padding: 16px 20px 18px; }
-  .result-pct { font-family: 'Manrope', sans-serif; font-size: 3.6rem; font-weight: 800; line-height: 1; letter-spacing: -.05em; }
+  .frq-q .frq-body { padding: 16px 24px 16px; }
+  .result-pct { font-family: 'Manrope', sans-serif; font-size: 3.6rem; font-weight: 600; line-height: 1; letter-spacing: -.05em; }
 
   /* Exam mode: a mock exam sat the way the real one is — one question on
      screen, a flag for "come back to this", a sheet of every question in
      the section, and sections that close behind the student. */
-  .sec-strip { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-               font-size: .74rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+  .sec-strip { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+               font-size: .74rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
   .sec-strip .sec-name { color: var(--primary); }
-  .q-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 9px; }
+  .q-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
   .q-head .q-num { margin-bottom: 0; }
-  .flag-btn { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--border); background: var(--card); color: var(--text-2);
-              border-radius: 999px; padding: 5px 12px; font: inherit; font-size: .78rem; font-weight: 700; cursor: pointer; }
+  .flag-btn { display: inline-flex; align-items: center; gap: 8px; border: 1.5px solid var(--border); background: var(--card); color: var(--text-2);
+              border-radius: 200px; padding: 4px 12px; font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; }
   .flag-btn svg { width: 14px; height: 14px; }
   .flag-btn[aria-pressed="true"] { border-color: #E0A100; background: #FFF6DB; color: #8A6A00; }
-  .exam-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; }
-  .nav-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; margin: 14px 0 6px; }
+  .exam-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 16px; }
+  .nav-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; margin: 16px 0 8px; }
   .nav-cell { position: relative; height: 44px; border-radius: 8px; border: 1.5px dashed var(--border); background: var(--card);
-              font: inherit; font-weight: 800; font-size: .86rem; color: var(--text-2); cursor: pointer; }
+              font: inherit; font-weight: 600; font-size: .86rem; color: var(--text-2); cursor: pointer; }
   .nav-cell.answered { border-style: solid; border-color: var(--primary-line); background: var(--primary-soft); color: var(--primary); }
   .nav-cell.current { outline: 2px solid var(--primary); outline-offset: 2px; }
   .nav-cell.flagged::after { content: ''; position: absolute; top: -5px; right: -5px; width: 12px; height: 12px; border-radius: 50%;
                              background: #E0A100; border: 2px solid var(--card); }
-  .nav-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .76rem; color: var(--text-2); }
-  .nav-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .nav-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .76rem; color: var(--text-2); }
+  .nav-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
   .flag-btn { white-space: nowrap; flex-shrink: 0; }
   /* The paper's look: the teacher's name on the left, the test's name as the
      page heading, numbered questions, and nothing else said — how far
      along the student is sits in a bar at the foot of the page. */
-  .paper-title { text-align: center; font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 1.45rem; letter-spacing: -.02em; margin: 6px 0 24px; }
-  .q-n { font-weight: 800; margin-right: 4px; }
-  .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border-radius: 9999px; }
+  .paper-title { text-align: center; font-family: 'Manrope', sans-serif; font-weight: 600; font-size: 1.45rem; letter-spacing: -.02em; margin: 8px 0 24px; }
+  .q-n { font-weight: 600; margin-right: 4px; }
+  .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border-radius: 200px; }
   .icon-btn svg { width: 18px; height: 18px; }
-  .flag-btn.icon-only { padding: 6px; }
-  .enter-hint { font-size: .76rem; color: var(--muted); margin-right: 10px; }
+  .flag-btn.icon-only { padding: 8px; }
+  .enter-hint { font-size: .76rem; color: var(--muted); margin-right: 8px; }
   .enter-hint b { color: var(--text); }
   .progress-foot { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 90;
-                   display: flex; align-items: center; gap: 10px; padding: 7px 10px 7px 16px; border-radius: 9999px;
+                   display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border-radius: 200px;
                    background: var(--card); border: 1px solid var(--border); box-shadow: 0 6px 20px rgba(0,0,0,.08);
-                   font-size: .78rem; font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; }
-  .progress-foot .bar { width: 120px; height: 6px; border-radius: 9999px; background: var(--border); overflow: hidden; }
-  .progress-foot .bar i { display: block; height: 100%; background: var(--primary); border-radius: 9999px; transition: width .2s; }
+                   font-size: .78rem; font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .progress-foot .bar { width: 120px; height: 6px; border-radius: 200px; background: var(--border); overflow: hidden; }
+  .progress-foot .bar i { display: block; height: 100%; background: var(--primary); border-radius: 200px; transition: width .2s; }
   .progress-foot .arrows { display: flex; gap: 4px; }
-  .progress-foot .arrows button { width: 28px; height: 28px; border: 0; border-radius: 6px; background: var(--primary); color: #fff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+  .progress-foot .arrows button { width: 28px; height: 28px; border: 0; border-radius: 4px; background: var(--primary); color: #fff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
   .progress-foot .arrows button:disabled { opacity: .35; cursor: default; }
   .progress-foot .arrows svg { width: 14px; height: 14px; }
   /* A phone has room for the clock and one button: the sheet is a tap
      away under the section strip, and the course line can go. */
   @media (max-width: 600px) {
-    .exam-bar { padding: 0 14px; }
+    .exam-bar { padding: 0 16px; }
     .progress-foot .bar { width: 70px; }
   }
 </style>
@@ -191,7 +191,7 @@
         <span><i style="background:#E0A100;border-radius:50%"></i>Flagged</span>
       </div>
       <div class="nav-grid" id="sheet-grid"></div>
-      <p class="small muted" id="sheet-count" style="margin-top:10px"></p>
+      <p class="small muted" id="sheet-count" style="margin-top:8px"></p>
       <div class="row" style="justify-content:flex-end;gap:8px;margin-top:16px">
         <button class="btn btn-ghost btn-sm" onclick="closeModal('sheet')">Back to the question</button>
         <button class="btn btn-primary btn-sm" id="sheet-finish" onclick="closeModal('sheet'); handIn()">Hand in</button>
@@ -792,8 +792,8 @@ async function save(row) {
 function showMarking() {
   document.getElementById('progress-foot').style.display = 'none';
   document.getElementById('wrap').innerHTML = `<div class="card"><div class="card-body" style="text-align:center;padding:48px 24px">
-    <div class="skel" style="height:10px;max-width:240px;margin:0 auto 18px"></div>
-    <div style="font-family:Manrope,sans-serif;font-weight:800;font-size:1.05rem">Marking your written answers…</div>
+    <div class="skel" style="height:10px;max-width:240px;margin:0 auto 16px"></div>
+    <div style="font-family:Manrope,sans-serif;font-weight:600;font-size:1.05rem">Marking your written answers…</div>
     <p class="small muted" style="margin-top:8px">Each part is checked against the official AP scoring guidelines. This takes up to a minute — please keep this page open.</p>
   </div></div>`;
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -815,11 +815,11 @@ function showResult(row, outcome) {
     <div class="card mb24 printable">
       <div class="result-hero">
         <div class="result-pct" style="color:${pending ? 'var(--muted)' : row.passed ? 'var(--success)' : 'var(--danger)'}">${pending && !questions.some(q => !isFrq(q)) ? 'Handed in' : marks(row.score, row.max_score)}</div>
-        <div style="font-family:Manrope,sans-serif;font-size:1.05rem;font-weight:800;margin:12px 0 6px">
+        <div style="font-family:Manrope,sans-serif;font-size:1.05rem;font-weight:600;margin:8px 0 8px">
           ${pending ? 'Waiting for your written answers to be marked' : row.passed ? 'Passed' : 'Not passed this time'}
         </div>
         <p class="small muted">${row.score} out of ${row.max_score} marks · pass mark ${passMarks(test.passing_score_pct, row.max_score)} · ${Math.round(row.time_taken_sec / 60)} min</p>
-        <div class="row" style="justify-content:center;margin-top:20px">
+        <div class="row" style="justify-content:center;margin-top:16px">
           <a href="/portal/scores.html" class="btn btn-outline btn-sm">My scores</a>
           <a href="/portal/courses.html" class="btn btn-primary btn-sm">Back to my courses</a>
         </div>
@@ -838,8 +838,8 @@ function originalFiles() {
   const files = Array.isArray(test.source_files) ? test.source_files : [];
   if (!files.length) return '';
   return `<div class="card mb24"><div class="card-body">
-    <div style="font-family:Manrope,sans-serif;font-weight:800;margin-bottom:4px">The original paper</div>
-    <p class="small muted" style="margin-bottom:12px">Download the file${files.length === 1 ? '' : 's'} this test was made from${files.length > 1 ? ', with the answers' : ''}.</p>
+    <div style="font-family:Manrope,sans-serif;font-weight:600;margin-bottom:4px">The original paper</div>
+    <p class="small muted" style="margin-bottom:8px">Download the file${files.length === 1 ? '' : 's'} this test was made from${files.length > 1 ? ', with the answers' : ''}.</p>
     ${files.map((f, i) => `<div class="row" style="justify-content:space-between;align-items:center;padding:8px 0;${i ? 'border-top:1px solid var(--border)' : ''}">
       <span class="small" style="font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis">${escHtml(f.title || 'Original PDF')}</span>
       <button class="btn btn-outline btn-sm" data-orig="${i}">Download PDF</button>

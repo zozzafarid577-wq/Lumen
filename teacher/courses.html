@@ -40,19 +40,19 @@
 <link rel="stylesheet" href="/css/portal.css">
 <script>try{if(localStorage.getItem('lumen_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 <style>
-  .split { display: grid; grid-template-columns: 290px 1fr; gap: 20px; align-items: start; }
+  .split { display: grid; grid-template-columns: 290px 1fr; gap: 16px; align-items: start; }
   .course-pick {
-    display: flex; align-items: center; gap: 11px; padding: 12px 14px;
-    border-radius: 6px; cursor: pointer; border: 1px solid transparent; transition: background .16s;
+    display: flex; align-items: center; gap: 8px; padding: 12px 16px;
+    border-radius: 8px; cursor: pointer; border: 1px solid transparent; transition: background .16s;
   }
   .course-pick:hover { background: var(--bg); }
   .course-pick.on { background: var(--primary-soft); border-color: var(--primary-line); }
   .course-pick .ci {
-    width: 32px; height: 32px; border-radius: 6px; flex-shrink: 0; background: var(--primary);
-    color: #fff; font-weight: 700; font-size: .72rem; display: flex; align-items: center; justify-content: center;
+    width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0; background: var(--primary);
+    color: #fff; font-weight: 600; font-size: .72rem; display: flex; align-items: center; justify-content: center;
   }
-  .unit { border: 1px solid var(--border); border-radius: 8px; margin-bottom: 14px; overflow: hidden; background: var(--card); }
-  .unit-head { display: flex; align-items: center; gap: 12px; padding: 14px 18px; background: var(--bg); }
+  .unit { border: 1px solid var(--border); border-radius: 8px; margin-bottom: 16px; overflow: hidden; background: var(--card); }
+  .unit-head { display: flex; align-items: center; gap: 8px; padding: 16px 16px; background: var(--bg); }
   /* The whole head is the handle. list-style in both spellings, or the
      browser draws its own triangle beside ours. */
   .unit-summary { cursor: pointer; list-style: none; }
@@ -62,35 +62,35 @@
   .unit-chev { display: flex; color: var(--muted); transition: transform .2s; }
   .unit-chev svg { width: 17px; height: 17px; }
   .unit[open] .unit-chev { transform: rotate(180deg); }
-  .unit-title { font-weight: 700; font-size: .87rem; }
+  .unit-title { font-weight: 600; font-size: .87rem; }
   .unit-meta { font-size: .72rem; color: var(--muted); margin-top: 2px; }
-  .lesson-row { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-top: 1px solid var(--border); }
+  .lesson-row { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); }
   .lesson-row .ln { flex: 1; min-width: 0; }
   /* A test set on one lesson is stepped in under it, so the filing a
      teacher chose in the builder is visible here without opening it. */
-  .lesson-row.under { padding-left: 44px; background: var(--bg); }
-  .unit-tests { padding: 9px 18px 3px; font-size: .7rem; font-weight: 700; text-transform: uppercase;
+  .lesson-row.under { padding-left: 40px; background: var(--bg); }
+  .unit-tests { padding: 8px 16px 3px; font-size: .7rem; font-weight: 600; text-transform: uppercase;
                 letter-spacing: .08em; color: var(--muted); border-top: 1px solid var(--border); }
   @media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
   /* Courses as a gallery: tap one to open its units and lessons. */
   .split.gallery, .split.course { grid-template-columns: 1fr; }
   .split.gallery #course-side { display: none; }
   .split.course #course-list { display: none; }
-  .course-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
-  .course-tile { position: relative; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 18px; background: var(--card); overflow: hidden; cursor: pointer; transition: transform .15s, box-shadow .15s; }
-  .course-tile.course-pick { padding: 0; gap: 0; align-items: stretch; border-radius: 18px; border-color: var(--border); }
+  .course-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+  .course-tile { position: relative; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 8px; background: var(--card); overflow: hidden; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+  .course-tile.course-pick { padding: 0; gap: 0; align-items: stretch; border-radius: 8px; border-color: var(--border); }
   .course-tile:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(60, 30, 120, .12); }
-  .course-tile .ct-art { height: 92px; display: grid; place-items: center; background: linear-gradient(135deg, var(--primary), #A57BF0); color: #fff; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 2rem; letter-spacing: .02em; }
+  .course-tile .ct-art { height: 92px; display: grid; place-items: center; background: linear-gradient(135deg, var(--primary), #A57BF0); color: #fff; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 2rem; letter-spacing: .02em; }
   .course-tile:nth-child(3n+2) .ct-art { background: linear-gradient(135deg, #6B3FA0, #E07BB0); }
   .course-tile:nth-child(3n+3) .ct-art { background: linear-gradient(135deg, #4B5BD6, #7BC4F0); }
-  .course-tile .ct-body { display: flex; align-items: center; gap: 8px; padding: 12px 14px; }
-  .course-tile .ct-title { font-weight: 700; font-size: .98rem; line-height: 1.25; }
+  .course-tile .ct-body { display: flex; align-items: center; gap: 8px; padding: 12px 16px; }
+  .course-tile .ct-title { font-weight: 600; font-size: .98rem; line-height: 1.25; }
   .course-tile .ct-sub { font-size: .76rem; color: var(--muted); margin-top: 2px; }
   .course-tile .drag-handle { position: absolute; top: 8px; left: 8px; color: #fff; opacity: .8; }
   .course-tile.closed .ct-art { filter: grayscale(.7); opacity: .75; }
-  .course-new { display: grid; place-items: center; min-height: 150px; border: 2px dashed var(--border); border-radius: 18px; color: var(--primary); font-weight: 700; cursor: pointer; background: transparent; font: inherit; font-weight: 700; }
+  .course-new { display: grid; place-items: center; min-height: 150px; border: 2px dashed var(--border); border-radius: 8px; color: var(--primary); font-weight: 600; cursor: pointer; background: transparent; font: inherit; font-weight: 600; }
   .course-new:hover { border-color: var(--primary-line); background: var(--primary-soft); }
-  @media (max-width: 520px) { .course-gallery { grid-template-columns: 1fr 1fr; gap: 10px; } .course-tile .ct-art { height: 72px; font-size: 1.6rem; } .course-tile .ct-body { padding: 10px; } .course-tile .ct-title { font-size: .88rem; } }
+  @media (max-width: 520px) { .course-gallery { grid-template-columns: 1fr 1fr; gap: 8px; } .course-tile .ct-art { height: 72px; font-size: 1.6rem; } .course-tile .ct-body { padding: 8px; } .course-tile .ct-title { font-size: .88rem; } }
 </style>
 <link rel="stylesheet" href="/css/portal-look.css">
 </head>
@@ -120,7 +120,7 @@
       <div id="course-list" class="course-gallery"><div class="skel" style="height:140px"></div></div>
 
       <div id="course-side">
-        <button class="btn btn-ghost btn-sm" id="course-back" onclick="showGallery()" style="margin-bottom:12px">← All courses</button>
+        <button class="btn btn-ghost btn-sm" id="course-back" onclick="showGallery()" style="margin-bottom:8px">← All courses</button>
         <div id="course-pane"></div>
       </div>
 
@@ -186,7 +186,7 @@
         <textarea class="form-textarea" id="um-desc" style="min-height:70px"></textarea>
       </div>
       <label class="form-check"><input type="checkbox" id="um-done">Ready for students</label>
-      <div class="form-group" style="margin-top:14px;margin-bottom:0">
+      <div class="form-group" style="margin-top:16px;margin-bottom:0">
         <label class="form-label" for="um-open">Open to students at</label>
         <input type="datetime-local" class="form-input" id="um-open">
         <p class="form-hint">Leave empty to open as soon as it is marked ready. A unit that is not open cannot be read at all — not the lessons, not the materials.</p>
@@ -232,16 +232,16 @@
       <div class="form-group" style="margin-bottom:0">
         <label class="form-label">Materials</label>
         <div id="lm-materials"></div>
-        <input type="text" class="form-input" id="lm-mat-title" placeholder="Title (a file's own name if left empty)" style="margin-top:10px">
-        <div class="form-row" style="margin-top:10px;align-items:center">
+        <input type="text" class="form-input" id="lm-mat-title" placeholder="Title (a file's own name if left empty)" style="margin-top:8px">
+        <div class="form-row" style="margin-top:8px;align-items:center">
           <input type="url" class="form-input" id="lm-mat-url" placeholder="https://… (a link)">
           <label class="btn btn-outline btn-sm" style="margin:0;justify-content:center" id="lm-file-btn">
             <input type="file" id="lm-mat-file" style="display:none" onchange="pickedFile()">
             <span id="lm-file-name">…or upload a file</span>
           </label>
         </div>
-        <button class="btn btn-outline btn-sm" style="margin-top:10px" onclick="addMaterial()" id="lm-mat-add">Attach</button>
-        <p class="form-hint" style="margin-top:6px">PDFs, Word, slides, images, audio or short videos, up to 50 MB. Long recordings are better as a link.</p>
+        <button class="btn btn-outline btn-sm" style="margin-top:8px" onclick="addMaterial()" id="lm-mat-add">Attach</button>
+        <p class="form-hint" style="margin-top:8px">PDFs, Word, slides, images, audio or short videos, up to 50 MB. Long recordings are better as a link.</p>
       </div>
     </div>
     <div class="modal-foot">
@@ -522,7 +522,7 @@ async function loadUnits() {
 
   const header = `
     <div class="card mb16">
-      <div class="card-header" style="flex-wrap:wrap;gap:10px">
+      <div class="card-header" style="flex-wrap:wrap;gap:8px">
         <div>
           <div class="card-title">${escHtml(course.title)}</div>
           <div class="small muted">${escHtml(course.subject || 'No subject')}${course.exam_date ? ' · exam ' + fmtDate(course.exam_date) : ''} · ${units.length} unit${units.length === 1 ? '' : 's'}</div>
@@ -648,7 +648,7 @@ function testRow(t) {
     ${gripHtml('test')}
     <div class="ln">
       <div class="lr-title">${escHtml(t.title)}
-        ${sectionBadge(t.test_sections, 'margin-left:6px')}</div>
+        ${sectionBadge(t.test_sections, 'margin-left:8px')}</div>
       <div class="lr-sub">${n} question${n === 1 ? '' : 's'} · ${escHtml(w.label)}</div>
     </div>
     <a href="/teacher/tests.html" class="btn btn-ghost btn-xs">Open in Tests</a>

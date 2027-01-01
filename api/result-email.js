@@ -109,7 +109,7 @@ export function resultEmail({ student, test, shown, score, maxScore, passed, pas
     heading: `${student}'s result`,
     body: `
           <p style="margin:0 0 20px;color:${MUTED};font-size:14px;line-height:1.5">${esc(test)}${date ? ` · ${esc(date)}` : ''}</p>
-          <div style="text-align:center;background:${SOFT};border:1px solid ${LINE};border-radius:14px;padding:22px">
+          <div style="text-align:center;background:${SOFT};border:1px solid ${LINE};border-radius:8px;padding:22px">
             <div style="font-family:${HEAD_FONT};font-size:42px;font-weight:600;line-height:1;color:${colour}">${esc(shown)}</div>
             <div style="margin-top:8px;font-size:14px;line-height:1.5;color:${INK_2}">
               ${passed ? 'Passed' : 'Did not pass'}${passMark != null ? ` (pass mark ${esc(passMark)}%)` : ''}

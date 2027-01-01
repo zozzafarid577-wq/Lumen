@@ -213,7 +213,7 @@ export function supportEmail({ name, from, kind, message, role }) {
           <p style="margin:0 0 20px;color:${MUTED};font-size:14px;line-height:1.5">
             From ${esc(name)}${from ? ` &lt;${esc(from)}&gt;` : ''}${role ? ` · ${esc(role)}` : ''}
           </p>
-          <div style="background:${SOFT};border:1px solid ${LINE};border-radius:12px;padding:16px;color:${INK};font-size:15px;line-height:1.6;white-space:pre-wrap">${esc(message)}</div>
+          <div style="background:${SOFT};border:1px solid ${LINE};border-radius:8px;padding:16px;color:${INK};font-size:15px;line-height:1.6;white-space:pre-wrap">${esc(message)}</div>
           <p style="margin:20px 0 0;color:${MUTED};font-size:13px;line-height:1.5">Reply to this email to answer them directly.</p>`,
   });
 }

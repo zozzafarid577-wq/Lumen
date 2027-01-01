@@ -40,32 +40,32 @@
 <link rel="stylesheet" href="/css/portal.css">
 <script>try{if(localStorage.getItem('lumen_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 <style>
-  .look-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; align-items: start; }
+  .look-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
   @media (max-width: 900px) { .look-grid { grid-template-columns: 1fr; } }
   .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
-  .av-pick { padding: 3px; border: 2px solid transparent; border-radius: 16px; background: none; cursor: pointer; line-height: 0; }
+  .av-pick { padding: 3px; border: 2px solid transparent; border-radius: 8px; background: none; cursor: pointer; line-height: 0; }
   .av-pick[aria-pressed="true"] { border-color: var(--text); }
-  .swatch { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px 7px 8px; border: 1.5px solid var(--border);
-    border-radius: 9999px; background: var(--card); cursor: pointer; font: inherit; font-size: .8rem; font-weight: 600; color: var(--text); }
+  .swatch { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px 8px 8px; border: 1.5px solid var(--border);
+    border-radius: 200px; background: var(--card); cursor: pointer; font: inherit; font-size: .8rem; font-weight: 600; color: var(--text); }
   .swatch i { width: 18px; height: 18px; border-radius: 50%; display: inline-block; }
   .swatch.on { border-color: var(--text); box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--text); }
-  .pic-rows { display: grid; gap: 12px; }
-  .pic-row { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: start; }
+  .pic-rows { display: grid; gap: 8px; }
+  .pic-row { display: grid; grid-template-columns: 56px 1fr; gap: 8px; align-items: start; }
   .pic-thumb { width: 56px; height: 56px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b8b4c6' stroke-width='1.5'%3E%3Crect x='3' y='3' width='18' height='18' rx='3'/%3E%3Ccircle cx='9' cy='9' r='2'/%3E%3Cpath d='M21 15l-5-5L5 21'/%3E%3C/svg%3E") center/22px no-repeat; overflow: hidden; display: block; }
   .pic-thumb.wide { width: 56px; }
   .pic-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; background: #fff; }
-  .pic-name { font-weight: 700; font-size: .92rem; }
+  .pic-name { font-weight: 600; font-size: .92rem; }
   .look-preview { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--bg); }
   .lp-row { display: grid; grid-template-columns: 120px 1fr; min-height: 230px; }
-  .lp-side { background: var(--card); border-right: 1px solid var(--border); padding: 14px 12px; }
-  .lp-item { font-size: .7rem; padding: 7px 9px; border-radius: 8px; color: var(--text-2); margin-top: 4px; }
-  .lp-item.on { font-weight: 700; }
-  .lp-banner { padding: 24px 20px; color: #fff; }
-  .lp-hi { font-family: Manrope, sans-serif; font-size: 1.15rem; font-weight: 800; line-height: 1.25; }
-  .lp-btn { display: inline-block; margin-top: 14px; background: #fff; border-radius: 9999px; padding: 7px 14px; font-size: .74rem; font-weight: 700; }
-  .lp-body { padding: 14px 18px; }
+  .lp-side { background: var(--card); border-right: 1px solid var(--border); padding: 16px 12px; }
+  .lp-item { font-size: .7rem; padding: 8px 8px; border-radius: 8px; color: var(--text-2); margin-top: 4px; }
+  .lp-item.on { font-weight: 600; }
+  .lp-banner { padding: 24px 24px; color: #fff; }
+  .lp-hi { font-family: Manrope, sans-serif; font-size: 1.15rem; font-weight: 600; line-height: 1.25; }
+  .lp-btn { display: inline-block; margin-top: 16px; background: #fff; border-radius: 200px; padding: 8px 16px; font-size: .74rem; font-weight: 600; }
+  .lp-body { padding: 16px 16px; }
   .lp-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-size: .74rem; display: flex; justify-content: space-between; align-items: center; }
-  .lp-chip { color: #fff; border-radius: 9999px; padding: 4px 10px; font-weight: 700; font-size: .68rem; }
+  .lp-chip { color: #fff; border-radius: 200px; padding: 4px 8px; font-weight: 600; font-size: .68rem; }
 </style>
 <link rel="stylesheet" href="/css/portal-look.css">
 </head>
@@ -200,8 +200,8 @@
             <div class="form-group">
               <label class="form-label">Colour theme</label>
               <div class="swatches" id="lk-themes"></div>
-              <div class="row" style="gap:10px;align-items:center;margin-top:10px">
-                <input type="color" id="lk-color" value="#7B3FE4" oninput="pickCustom(this.value)" aria-label="Your own colour" style="width:44px;height:36px;border:1px solid var(--border);border-radius:6px;padding:2px;background:var(--card)">
+              <div class="row" style="gap:8px;align-items:center;margin-top:8px">
+                <input type="color" id="lk-color" value="#7B3FE4" oninput="pickCustom(this.value)" aria-label="Your own colour" style="width:44px;height:36px;border:1px solid var(--border);border-radius:4px;padding:2px;background:var(--card)">
                 <span class="small muted">or pick any colour of your own</span>
               </div>
             </div>
@@ -212,7 +212,7 @@
             </div>
             <div class="form-group">
               <label class="form-check" style="margin:0"><input type="checkbox" id="lk-own" onchange="drawPreview()"> Show my space’s name in my own menu too, instead of the Lumen logo</label>
-              <div class="row" style="gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap">
+              <div class="row" style="gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
                 <label class="btn btn-outline btn-sm" style="cursor:pointer">Upload a logo<input type="file" id="lk-logo" accept="image/png,image/jpeg,image/webp,image/svg+xml" onchange="uploadPic(this, 'logo_url')" hidden></label>
                 <button type="button" class="btn btn-ghost btn-sm" id="lk-logo_url-clear" onclick="clearPic('logo_url')" style="display:none">Remove logo</button>
                 <span class="small muted" id="lk-logo_url-note">Optional. A wide PNG with a clear background works best.</span>
@@ -232,7 +232,7 @@
                   <div>
                     <div class="pic-name">Browser tab icon</div>
                     <div class="small muted">A square PNG, 64 × 64 or bigger. Shows in the tab and on a phone's home screen.</div>
-                    <div class="row" style="gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">
+                    <div class="row" style="gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
                       <label class="btn btn-outline btn-sm" style="cursor:pointer">Upload<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/x-icon" onchange="uploadPic(this, 'favicon_url')" hidden></label>
                       <button type="button" class="btn btn-ghost btn-sm" id="lk-favicon_url-clear" onclick="clearPic('favicon_url')" style="display:none">Remove</button>
                       <span class="small muted" id="lk-favicon_url-note"></span>
@@ -244,7 +244,7 @@
                   <div>
                     <div class="pic-name">Link preview</div>
                     <div class="small muted">What WhatsApp shows under your registration link. 1200 × 630 works best; a square works too.</div>
-                    <div class="row" style="gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">
+                    <div class="row" style="gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
                       <label class="btn btn-outline btn-sm" style="cursor:pointer">Upload<input type="file" accept="image/png,image/jpeg,image/webp" onchange="uploadPic(this, 'share_image_url')" hidden></label>
                       <button type="button" class="btn btn-ghost btn-sm" id="lk-share_image_url-clear" onclick="clearPic('share_image_url')" style="display:none">Remove</button>
                       <span class="small muted" id="lk-share_image_url-note"></span>
@@ -286,7 +286,7 @@
 
         <div id="sec-list"><div class="skel" style="height:40px"></div></div>
 
-        <div class="row" style="margin-top:14px;flex-wrap:nowrap;max-width:420px">
+        <div class="row" style="margin-top:16px;flex-wrap:nowrap;max-width:420px">
           <input type="text" class="form-input" id="sec-new" placeholder="e.g. Vocabulary" maxlength="60"
                  aria-label="New section name">
           <button class="btn btn-primary btn-sm" id="sec-add" onclick="addSection()" style="white-space:nowrap">Add</button>
@@ -305,16 +305,16 @@
         </p>
         <label class="form-check"><input type="checkbox" id="rp-daily">
           <span><strong>Daily evaluation</strong> — the morning after any day with a test, a lesson watched or homework due: the marks, the lessons, and any homework not handed in. A quiet day sends nothing.</span></label>
-        <label class="form-check" style="margin-top:10px"><input type="checkbox" id="rp-weekly" onchange="document.getElementById('rp-day-row').style.display = this.checked ? '' : 'none'">
+        <label class="form-check" style="margin-top:8px"><input type="checkbox" id="rp-weekly" onchange="document.getElementById('rp-day-row').style.display = this.checked ? '' : 'none'">
           <span><strong>Weekly report</strong> — the week in numbers, and every unit sorted into <em>strong</em> (75% and up), <em>getting there</em> (60–74%) and <em>needs work</em> (below 60%), with the weakest named as next week's focus. Each test counts once, at the student's best attempt.</span></label>
-        <div class="form-group" id="rp-day-row" style="max-width:240px;margin:12px 0 0 28px;display:none">
+        <div class="form-group" id="rp-day-row" style="max-width:240px;margin:8px 0 0 24px;display:none">
           <label class="form-label" for="rp-day">Sent on</label>
           <select class="form-select" id="rp-day">
             <option value="6">Saturday</option><option value="0">Sunday</option><option value="1">Monday</option>
             <option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option>
           </select>
         </div>
-        <div class="row" style="margin-top:18px;gap:8px;flex-wrap:wrap">
+        <div class="row" style="margin-top:16px;gap:8px;flex-wrap:wrap">
           <button class="btn btn-primary btn-sm" id="rp-save" onclick="saveReports()">Save</button>
           <input type="email" class="form-input" id="rp-to" placeholder="Your email" style="max-width:240px" aria-label="Where to send the sample">
           <button class="btn btn-outline btn-sm" id="rp-test" onclick="testReports()">Send me a sample</button>
@@ -371,12 +371,12 @@
       </div>
     </div>
     <style>
-      .int-card { display: flex; gap: 14px; padding: 16px 0; border-top: 1px solid var(--border); align-items: flex-start; }
+      .int-card { display: flex; gap: 16px; padding: 16px 0; border-top: 1px solid var(--border); align-items: flex-start; }
       .int-ic svg { width: 38px; height: 38px; display: block; }
       .int-main { flex: 1; min-width: 0; }
-      .int-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: .95rem; }
-      .int-sub { margin: 4px 0 10px; }
-      .int-body p { margin: 0 0 10px; }
+      .int-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .95rem; }
+      .int-sub { margin: 4px 0 8px; }
+      .int-body p { margin: 0 0 8px; }
       .int-body .row { gap: 8px; flex-wrap: wrap; }
     </style>
 
@@ -676,7 +676,7 @@ async function loadSections() {
 function renderSections() {
   const host = document.getElementById('sec-list');
   if (!sections.length) {
-    host.innerHTML = '<p class="small muted" style="padding:10px 0">No sections yet. Add the ones you set papers on.</p>';
+    host.innerHTML = '<p class="small muted" style="padding:8px 0">No sections yet. Add the ones you set papers on.</p>';
     return;
   }
 
@@ -691,7 +691,7 @@ function renderSections() {
                  .filter(Boolean).join(' · ');
     // The swatch shows the colour AND changes it: a separate edit
     // screen for one colour is a screen nobody opens.
-    return `<div class="spread" style="padding:9px 0;border-bottom:1px solid var(--border);gap:12px">
+    return `<div class="spread" style="padding:8px 0;border-bottom:1px solid var(--border);gap:8px">
       <div class="row" style="flex:1;min-width:0;flex-wrap:nowrap">
         <input type="color" class="sec-swatch" value="${sectionColor(s)}"
           title="Colour for ${escHtml(s.name)}" aria-label="Colour for ${escHtml(s.name)}"
@@ -841,20 +841,20 @@ function drawPreview() {
   const logo = look.logo_url;
   // What students see: always the teacher's, never Lumen's.
   const brand = logo ? `<img src="${escHtml(logo)}" alt="" style="max-width:96px;max-height:28px;object-fit:contain">`
-    : `<div style="display:flex;align-items:center;gap:7px;font-weight:600;font-size:.82rem;line-height:1.15">${avatarHtml(myAvatar(), { size: 32 })}<span>${escHtml(name)}</span></div>`;
+    : `<div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:.82rem;line-height:1.15">${avatarHtml(myAvatar(), { size: 32 })}<span>${escHtml(name)}</span></div>`;
   const fill = (t) => escHtml(t).replace(/\{name\}/gi, 'Ahmed').replace(/\{course\}/gi, 'Senior 2');
   const title = document.getElementById('lk-title').value.trim();
   const text = document.getElementById('lk-text').value.trim();
   box.innerHTML = `<div class="lp-row">
       <div class="lp-side">${brand}
-        <div class="lp-item on" style="background:var(--primary-soft);color:var(--primary);margin-top:14px">My courses</div>
+        <div class="lp-item on" style="background:var(--primary-soft);color:var(--primary);margin-top:16px">My courses</div>
         <div class="lp-item">Messages</div><div class="lp-item">Assignments</div><div class="lp-item">My scores</div>
       </div>
       <div>
         <div class="lp-banner" style="background:var(--primary)">
-          <div style="font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;opacity:.8;font-weight:700">English course</div>
+          <div style="font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;opacity:.8;font-weight:600">English course</div>
           <div class="lp-hi">${title ? fill(title) : 'Hi Ahmed,<br>Welcome to Senior 2 !'}</div>
-          ${text ? `<div style="font-size:.78rem;opacity:.92;margin-top:6px">${fill(text)}</div>` : ''}
+          ${text ? `<div style="font-size:.78rem;opacity:.92;margin-top:8px">${fill(text)}</div>` : ''}
           <span class="lp-btn" style="color:var(--primary)">✦ Practice</span>
         </div>
         <div class="lp-body"><div class="lp-card"><span><strong>Unit 1</strong> · 4 lessons</span><span class="lp-chip" style="background:var(--primary)">Start</span></div></div>

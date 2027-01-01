@@ -40,44 +40,44 @@
 <link rel="stylesheet" href="/css/portal.css">
 <script>try{if(localStorage.getItem('lumen_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 <style>
-  .mt-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .mt-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
   .mt-actions { display: flex; gap: 8px; align-items: center; margin-left: auto; }
-  .icon-btn { padding: 6px 8px; }
+  .icon-btn { padding: 8px 8px; }
   .new-wrap { position: relative; }
-  .btn-new { display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; font: inherit; font-weight: 800; font-size: .9rem;
-    color: #fff; background: linear-gradient(135deg, var(--primary) 0%, #A77BFF 100%); border-radius: 999px; padding: 8px 18px 8px 9px;
+  .btn-new { display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; font: inherit; font-weight: 600; font-size: .9rem;
+    color: #fff; background: linear-gradient(135deg, var(--primary) 0%, #A77BFF 100%); border-radius: 200px; padding: 8px 16px 8px 8px;
     box-shadow: 0 6px 18px rgba(108, 60, 225, .32); transition: transform .15s, box-shadow .15s; }
   .btn-new:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(108, 60, 225, .4); }
   .btn-new .plus { width: 24px; height: 24px; border-radius: 50%; background: rgba(255,255,255,.24); display: inline-flex; align-items: center; justify-content: center; }
-  .new-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; min-width: 270px; padding: 6px; background: var(--surface);
-    border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 18px 44px rgba(20, 12, 40, .16); }
-  .new-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 10px; border: 0; background: none; border-radius: 10px;
+  .new-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; min-width: 270px; padding: 8px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 18px 44px rgba(20, 12, 40, .16); }
+  .new-item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 8px; border: 0; background: none; border-radius: 8px;
     text-align: left; cursor: pointer; font: inherit; }
   .new-item:hover, .new-item:focus-visible { background: var(--bg); outline: none; }
-  .new-ico { width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .new-ico { width: 36px; height: 36px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
   .new-item b { display: block; font-size: .88rem; color: var(--text); }
   .new-item .s { display: block; font-size: .75rem; color: var(--muted); margin-top: 1px; }
   .cal-day { position: relative; }
-  .cal-add { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border: 0; border-radius: 6px; cursor: pointer;
-    background: var(--primary-soft, #F1ECFD); color: var(--primary); font: 800 .9rem/1 inherit; opacity: 0; transition: opacity .12s; }
+  .cal-add { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border: 0; border-radius: 8px; cursor: pointer;
+    background: var(--primary-soft, #F1ECFD); color: var(--primary); font: 600 .9rem/1 inherit; opacity: 0; transition: opacity .12s; }
   .cal-day:hover .cal-add, .cal-add:focus-visible { opacity: 1; }
   @media (hover: none) { .cal-add { display: none; } }
   .cal-ev.r.link { background: #FFF6D6; color: #7A5600; }
-  .hist-h { padding: 12px 16px 6px; font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); background: var(--bg); }
+  .hist-h { padding: 12px 16px 8px; font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); background: var(--bg); }
   .mt-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
   #up .mt-row { flex-wrap: wrap; align-items: flex-start; }
   #up .mt-row > div:nth-child(2) { flex: 1 1 0; }
-  #up .mt-row > div:last-child { flex-basis: 100%; margin-left: 70px; flex-wrap: wrap; white-space: normal !important; }
+  #up .mt-row > div:last-child { flex-basis: 100%; margin-left: 72px; flex-wrap: wrap; white-space: normal !important; }
   @media (max-width: 1000px) { .mt-grid { grid-template-columns: 1fr; } }
-  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .mt-row { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--border); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mt-row { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
   .mt-row:last-child { border-bottom: 0; }
-  .mt-when { width: 58px; flex: none; text-align: center; border-radius: 10px; background: var(--primary-soft); color: var(--primary); padding: 6px 0; line-height: 1.1; }
+  .mt-when { width: 58px; flex: none; text-align: center; border-radius: 8px; background: var(--primary-soft); color: var(--primary); padding: 8px 0; line-height: 1.1; }
   .mt-when b { display: block; font-family: 'Bricolage Grotesque', sans-serif; font-size: 1.15rem; }
-  .mt-when span { font-size: .68rem; font-weight: 700; text-transform: uppercase; }
-  .mt-t { font-weight: 700; font-size: .9rem; }
+  .mt-when span { font-size: .68rem; font-weight: 600; text-transform: uppercase; }
+  .mt-t { font-weight: 600; font-size: .9rem; }
   .mt-s { font-size: .76rem; color: var(--muted); margin-top: 2px; }
-  .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #E5484D; margin-right: 5px; animation: pulse 1.4s infinite; }
+  .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #E5484D; margin-right: 4px; animation: pulse 1.4s infinite; }
   @keyframes pulse { 50% { opacity: .35; } }
   .mt-past .mt-when { background: var(--bg); color: var(--muted); }
 </style>
@@ -130,7 +130,7 @@
     <div class="card cal-card">
       <div class="card-header" style="gap:8px;flex-wrap:wrap">
         <span class="card-title" id="cal-month">Calendar</span>
-        <div style="display:flex;gap:6px;align-items:center;margin-left:auto">
+        <div style="display:flex;gap:8px;align-items:center;margin-left:auto">
           <span class="cal-key"><i class="k-class"></i>Class</span>
           <span class="cal-key"><i class="k-rec"></i>Recording</span>
           <button class="btn btn-ghost btn-xs" onclick="calMove(-1)" aria-label="Previous month">‹</button>
@@ -167,26 +167,26 @@
       </button>
     </div>
     <div class="modal-body">
-          <div class="alert alert-error" id="f-alert" style="display:none;margin-bottom:12px"></div>
+          <div class="alert alert-error" id="f-alert" style="display:none;margin-bottom:8px"></div>
           <label class="form-label" for="f-title">Title</label>
           <input class="form-input" id="f-title" maxlength="120" placeholder="Unit 4 revision">
-          <div class="form-row" style="margin-top:12px">
+          <div class="form-row" style="margin-top:8px">
             <div><label class="form-label" for="f-course">Course</label><select class="form-select" id="f-course" onchange="fillGroups()"></select></div>
             <div><label class="form-label" for="f-group">Who</label><select class="form-select" id="f-group"></select></div>
           </div>
-          <div class="form-row f-when" style="margin-top:12px">
+          <div class="form-row f-when" style="margin-top:8px">
             <div><label class="form-label" for="f-start">Starts</label><input class="form-input" type="datetime-local" id="f-start"></div>
             <div><label class="form-label" for="f-dur">Length</label>
               <select class="form-select" id="f-dur"><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60" selected>1 hour</option><option value="90">1½ hours</option><option value="120">2 hours</option></select></div>
           </div>
-          <div id="f-where" style="margin-top:12px;display:none">
+          <div id="f-where" style="margin-top:8px;display:none">
             <label class="form-label">Where</label>
             <div class="row" style="gap:16px">
               <label class="small"><input type="radio" name="f-where" value="lumen" checked> On Lumen</label>
               <label class="small"><input type="radio" name="f-where" value="zoom"> On Zoom</label>
             </div>
           </div>
-          <div class="row" style="margin-top:16px;gap:10px">
+          <div class="row" style="margin-top:16px;gap:8px">
             <button class="btn btn-primary" id="f-save" onclick="save()">Schedule</button>
             <button class="btn btn-primary" id="f-now" onclick="startNow()">Start now</button>
             <button class="btn btn-ghost" id="f-cancel" onclick="closeSched()">Cancel</button>
@@ -204,21 +204,21 @@
       </button>
     </div>
     <div class="modal-body">
-      <div class="alert alert-error" id="l-alert" style="display:none;margin-bottom:12px"></div>
+      <div class="alert alert-error" id="l-alert" style="display:none;margin-bottom:8px"></div>
       <label class="form-label" for="l-title">Title</label>
       <input class="form-input" id="l-title" maxlength="120" placeholder="Unit 4 revision">
-      <label class="form-label" for="l-link" style="margin-top:12px">Link</label>
+      <label class="form-label" for="l-link" style="margin-top:8px">Link</label>
       <input class="form-input" id="l-link" type="url" placeholder="https://drive.google.com/file/d/…">
       <div class="small muted" style="margin-top:4px">A Google Drive, Zoom or YouTube link. On Google Drive, set sharing to "Anyone with the link".</div>
-      <div class="form-row" style="margin-top:12px">
+      <div class="form-row" style="margin-top:8px">
         <div><label class="form-label" for="l-course">Course</label><select class="form-select" id="l-course" onchange="linkCourse()"></select></div>
         <div><label class="form-label" for="l-group">Who</label><select class="form-select" id="l-group"></select></div>
       </div>
-      <div class="form-row" style="margin-top:12px">
+      <div class="form-row" style="margin-top:8px">
         <div><label class="form-label" for="l-when">Day</label><input class="form-input" type="datetime-local" id="l-when"></div>
         <div><label class="form-label" for="l-lesson">Lesson</label><select class="form-select" id="l-lesson"></select></div>
       </div>
-      <div class="row" style="margin-top:16px;gap:10px">
+      <div class="row" style="margin-top:16px;gap:8px">
         <button class="btn btn-primary" id="l-save" onclick="saveLink()">Add recording</button>
         <button class="btn btn-ghost" onclick="closeModal('link-modal')">Cancel</button>
       </div>
@@ -265,7 +265,7 @@
     </div>
     <div class="modal-body" style="padding:0;background:#000"><video id="rec-video" controls playsinline preload="metadata" style="display:block;width:100%;max-height:75vh;background:#000"></video>
       <iframe id="rec-frame" allow="autoplay; fullscreen" allowfullscreen style="display:none;width:100%;aspect-ratio:16/9;max-height:75vh;border:0;background:#000"></iframe>
-      <div id="rec-out-row" style="display:none;align-items:center;justify-content:flex-end;gap:12px;padding:12px 18px;background:var(--surface);font-size:.85rem;color:var(--muted)">
+      <div id="rec-out-row" style="display:none;align-items:center;justify-content:flex-end;gap:8px;padding:12px 16px;background:var(--surface);font-size:.85rem;color:var(--muted)">
         <span>Video not playing?</span><a id="rec-out" class="btn btn-outline btn-sm" target="_blank" rel="noopener">Open in Google Drive</a></div></div>
   </div>
 </div>
@@ -275,34 +275,34 @@
      recordings made in them. Weeks start on Saturday, as the school week does. */
   .cal-card { margin: 0; }
   .cal-head, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-  .cal-head span { padding: 6px 8px; font-size: .72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
-  .cal-day { min-height: 74px; padding: 4px 4px 6px; border-top: 1px solid var(--border); border-left: 1px solid var(--border); min-width: 0; }
+  .cal-head span { padding: 8px 8px; font-size: .72rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .cal-day { min-height: 74px; padding: 4px 4px 8px; border-top: 1px solid var(--border); border-left: 1px solid var(--border); min-width: 0; }
   .cal-day:nth-child(7n+1) { border-left: 0; }
   .cal-day.out { background: var(--bg); }
   .cal-day.out .cal-n { opacity: .4; }
-  .cal-n { font-size: .78rem; font-weight: 700; color: var(--muted); margin: 0 0 4px 2px; }
-  .cal-day.today .cal-n { color: #fff; background: var(--primary); display: inline-block; min-width: 22px; text-align: center; border-radius: 99px; padding: 1px 6px; }
+  .cal-n { font-size: .78rem; font-weight: 600; color: var(--muted); margin: 0 0 4px 2px; }
+  .cal-day.today .cal-n { color: #fff; background: var(--primary); display: inline-block; min-width: 22px; text-align: center; border-radius: 200px; padding: 1px 8px; }
   .cal-ev { display: block; width: 100%; text-align: left; border: 0; cursor: pointer; font: inherit; font-size: .68rem; line-height: 1.25;
-    padding: 2px 5px; margin-top: 2px; border-radius: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    padding: 2px 4px; margin-top: 2px; border-radius: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cal-ev.c { background: var(--primary-soft, #F1ECFD); color: var(--primary); font-weight: 600; }
   .cal-ev.c.live { background: #FDE8E9; color: #C9353C; }
   .cal-ev.r { background: var(--primary); color: #fff; font-weight: 600; }
   .cal-ev.r.busy { background: #E5484D; }
   .cal-ev:hover { filter: brightness(.96); }
   .cal-box { position: fixed; z-index: 400; width: 300px; background: var(--surface, #fff); color: var(--text);
-    box-shadow: 0 14px 40px -8px rgba(27,18,64,.28), 0 0 0 1px var(--border); border-radius: 10px; padding: 14px 16px; }
+    box-shadow: 0 14px 40px -8px rgba(27,18,64,.28), 0 0 0 1px var(--border); border-radius: 8px; padding: 16px 16px; }
   .cb-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-  .cb-t { font-weight: 800; font-size: .95rem; line-height: 1.3; }
+  .cb-t { font-weight: 600; font-size: .95rem; line-height: 1.3; }
   .cb-s { font-size: .78rem; color: var(--muted); margin-top: 3px; }
-  .cb-rows { margin: 10px 0 2px; }
-  .cb-row { display: flex; justify-content: space-between; gap: 10px; font-size: .82rem; padding: 6px 0; border-top: 1px solid var(--border); }
+  .cb-rows { margin: 8px 0 2px; }
+  .cb-row { display: flex; justify-content: space-between; gap: 8px; font-size: .82rem; padding: 8px 0; border-top: 1px solid var(--border); }
   .cb-row span { color: var(--muted); }
   .cb-absent { font-size: .75rem; color: var(--muted); line-height: 1.45; margin: -2px 0 4px; }
-  .cb-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .cb-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .cb-del:empty { display: none; }
-  .cb-del { margin-top: 6px; }
+  .cb-del { margin-top: 8px; }
   .cal-list { display: none; }
-  .cal-key { font-size: .72rem; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; }
+  .cal-key { font-size: .72rem; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; }
   .cal-key i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
   .cal-key .k-class { background: var(--primary-soft, #F1ECFD); border: 1px solid var(--primary); }
   .cal-key .k-rec { background: var(--primary); }
@@ -312,9 +312,9 @@
     .cal-key { display: none; }
     .cal-day { cursor: pointer; }
     .cal-day.picked { box-shadow: inset 0 0 0 2px var(--primary); }
-    .cal-list { display: block; padding: 10px 12px 14px; border-top: 1px solid var(--border); }
-    .cal-list .cal-ev { font-size: .85rem; height: auto; padding: 9px 10px; pointer-events: auto; white-space: normal; }
-    .cal-list .cal-when { font-size: .8rem; font-weight: 700; color: var(--muted); }
+    .cal-list { display: block; padding: 8px 12px 16px; border-top: 1px solid var(--border); }
+    .cal-list .cal-ev { font-size: .85rem; height: auto; padding: 8px 8px; pointer-events: auto; white-space: normal; }
+    .cal-list .cal-when { font-size: .8rem; font-weight: 600; color: var(--muted); }
   }
 </style>
 <div class="toast-wrap" id="toasts"></div>
@@ -412,9 +412,9 @@ async function loadZoom() {
   document.getElementById('zoom-card').hidden = false;
   document.getElementById('f-where').style.display = st.connected ? '' : 'none';
   document.getElementById('zoom-body').innerHTML = st.connected
-    ? `<p style="margin:0 0 10px">Connected${st.email ? ' as <b>' + escHtml(st.email) + '</b>' : ''}. Choose <b>On Zoom</b> when you schedule a class: each student gets their own join link in Lumen, and attendance fills itself in.</p>
+    ? `<p style="margin:0 0 8px">Connected${st.email ? ' as <b>' + escHtml(st.email) + '</b>' : ''}. Choose <b>On Zoom</b> when you schedule a class: each student gets their own join link in Lumen, and attendance fills itself in.</p>
        <button class="btn btn-ghost btn-xs" onclick="zoomDisconnect()">Disconnect</button>`
-    : `<p style="margin:0 0 10px">Teach on Zoom instead? Connect your Zoom account once and Lumen will make the meetings, give each student their own link, and take attendance for you.</p>
+    : `<p style="margin:0 0 8px">Teach on Zoom instead? Connect your Zoom account once and Lumen will make the meetings, give each student their own link, and take attendance for you.</p>
        <button class="btn btn-outline btn-sm" onclick="zoomConnect()">Connect Zoom</button>`;
 }
 async function zoomConnect() {
@@ -960,8 +960,8 @@ async function printAttendance(id) {
     win.document.open();
     win.document.write(`<!doctype html><html><head><meta charset="utf-8"><${'title'}>Attendance · ${escHtml(m?.title || '')}</${'title'}>
       <style>body{font-family:Manrope,system-ui,sans-serif;color:#1B1240;margin:32px}h1{font-size:20px;margin:0 0 4px}p{margin:0 0 16px;color:#555}
-      table{width:100%;border-collapse:collapse;margin-bottom:22px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid #ddd;font-size:13px}th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#777}
-      h2{font-size:15px;margin:0 0 6px}</style></head><body>
+      table{width:100%;border-collapse:collapse;margin-bottom:24px}th,td{text-align:left;padding:8px 8px;border-bottom:1px solid #ddd;font-size:13px}th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#777}
+      h2{font-size:15px;margin:0 0 8px}</style></head><body>
       <h1>${escHtml(m?.title || 'Live class')}</h1>
       <p>${escHtml(d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}, ${escHtml(t(m?.starts_at))} · ${escHtml(m ? who(m) : '')}<br>
       ${expected ? `${came} of ${expected} came, ${absent.length} absent` : `${students.length} came`}</p>
@@ -984,8 +984,8 @@ function calPick(k) {
   const [y, m, d] = k.split('-').map(Number);
   const items = calDays.get(k) || [];
   document.getElementById('cal-list').innerHTML = `<div class="cal-when">${new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</div>`
-    + (items.length ? items.join('') : '<div class="small muted" style="margin-top:6px">No classes on this day.</div>')
-    + `<button class="btn btn-outline btn-xs" style="margin-top:10px" onclick="openLink('${k}')">+ Add a recording on this day</button>`;
+    + (items.length ? items.join('') : '<div class="small muted" style="margin-top:8px">No classes on this day.</div>')
+    + `<button class="btn btn-outline btn-xs" style="margin-top:8px" onclick="openLink('${k}')">+ Add a recording on this day</button>`;
 }
 
 // Coming back to this page with Back after a class: show it as it is now.
@@ -1062,7 +1062,7 @@ async function attendance(id) {
     // A meeting started in Zoom has no group until the teacher says which:
     // then Lumen knows who should have come, and lists who did not.
     const pickGroup = m && !m.course_id
-      ? `<div class="alert alert-info" style="margin:0 0 12px;display:block">
+      ? `<div class="alert alert-info" style="margin:0 0 8px;display:block">
           <p class="small" style="margin:0 0 8px">This meeting was started in Zoom. Which group was it? Then Lumen can list who was absent.</p>
           <div class="row" style="gap:8px;flex-wrap:wrap"><select class="form-select" id="att-group" style="max-width:300px">
             ${courses.map(c => `<option value="${c.id}|">${escHtml(c.title)} · whole course</option>`
@@ -1070,14 +1070,14 @@ async function attendance(id) {
                   .map(g => `<option value="${c.id}|${g.id}">${escHtml(c.title)} · ${escHtml(groupLabel(g))}</option>`).join('')).join('')}
           </select><button class="btn btn-primary btn-sm" onclick="setGroup('${m.id}')">Save</button></div></div>`
       : '';
-    document.getElementById('att-body').innerHTML = pickGroup + `<p class="small" style="margin:0 0 10px">${head}${m?.on_zoom ? ' <span class="muted">From Zoom.</span>' : ''}</p>`
+    document.getElementById('att-body').innerHTML = pickGroup + `<p class="small" style="margin:0 0 8px">${head}${m?.on_zoom ? ' <span class="muted">From Zoom.</span>' : ''}</p>`
       + (students.length
         ? `<table class="tbl" style="width:100%"><thead><tr><th>Came</th><th>In at</th><th>Minutes</th><th></th></tr></thead><tbody>
            ${students.map(p => `<tr><td>${escHtml(p.name)}${p.role === 'guest' ? ' <span class="muted small">(not matched to a student)</span>' : ''}</td><td>${escHtml(t(p.first))}</td><td>${p.minutes}</td><td style="text-align:right">${p.role === 'student' ? wa(p.user_id, p.name, true) : ''}</td></tr>`).join('')}
            </tbody></table>`
         : '<p class="muted small">No students came to this class.</p>')
       + (absent.length
-        ? `<h4 style="margin:16px 0 6px;font-size:14px">Absent</h4>
+        ? `<h4 style="margin:16px 0 8px;font-size:14px">Absent</h4>
            <table class="tbl" style="width:100%"><tbody>${absent.map(a => `<tr><td>${escHtml(a.name)}</td><td style="text-align:right">${wa(a.user_id, a.name, false)}</td></tr>`).join('')}</tbody></table>`
         : '');
   } catch (err) { document.getElementById('att-body').innerHTML = `<p style="color:var(--danger)">${escHtml(err.message)}</p>`; }

@@ -151,7 +151,7 @@ async function load() {
         ${state}
       </div>
       <div class="card-body">
-        ${a.description ? `<p class="small" style="white-space:pre-wrap;margin-bottom:14px">${escHtml(a.description)}</p>` : ''}
+        ${a.description ? `<p class="small" style="white-space:pre-wrap;margin-bottom:16px">${escHtml(a.description)}</p>` : ''}
         ${a.file_url ? `<p class="small mb16"><a href="${escHtml(a.file_url)}" target="_blank" rel="noopener" style="color:var(--primary);font-weight:600">Open the worksheet</a></p>` : ''}
         ${sub ? submissionBlock(a, sub) : ''}
         <button class="btn ${sub ? 'btn-outline' : 'btn-primary'} btn-sm" onclick="openHandIn('${a.id}')">
@@ -163,11 +163,11 @@ async function load() {
 }
 
 function submissionBlock(a, sub) {
-  return `<div style="background:var(--bg);border-radius:6px;padding:13px 15px;margin-bottom:14px">
+  return `<div style="background:var(--bg);border-radius:8px;padding:12px 16px;margin-bottom:16px">
     <div class="small muted mb8">Handed in ${fmtDateTime(sub.submitted_at)}</div>
     ${sub.text_answer ? `<p class="small" style="white-space:pre-wrap">${escHtml(sub.text_answer)}</p>` : ''}
-    ${sub.file_url ? `<p class="small" style="margin-top:6px"><a href="${escHtml(sub.file_url)}" target="_blank" rel="noopener" style="color:var(--primary);font-weight:600">The link you gave</a></p>` : ''}
-    ${sub.feedback ? `<div class="alert alert-info" style="margin-top:12px;font-size:.8rem"><div><strong>Your teacher says:</strong> ${escHtml(sub.feedback)}</div></div>` : ''}
+    ${sub.file_url ? `<p class="small" style="margin-top:8px"><a href="${escHtml(sub.file_url)}" target="_blank" rel="noopener" style="color:var(--primary);font-weight:600">The link you gave</a></p>` : ''}
+    ${sub.feedback ? `<div class="alert alert-info" style="margin-top:8px;font-size:.8rem"><div><strong>Your teacher says:</strong> ${escHtml(sub.feedback)}</div></div>` : ''}
   </div>`;
 }
 
@@ -234,7 +234,7 @@ async function drawSetTests() {
           .filter(Boolean).join(' · ');
         return `<div class="list-row">
           <div style="flex:1;min-width:0">
-            <div class="lr-title">${escHtml(t.title)}${sectionBadge(t.test_sections, 'margin-left:6px')}</div>
+            <div class="lr-title">${escHtml(t.title)}${sectionBadge(t.test_sections, 'margin-left:8px')}</div>
             <div class="lr-sub">${escHtml(bits)}</div>
           </div>
           ${done

@@ -51,41 +51,41 @@
     display: flex; align-items: center;
   }
   .welcome-banner::before { top: -110px; right: -60px; width: 340px; height: 340px; }
-  .hero-text { margin: 10px 0 0; color: rgba(255,255,255,.9); font-size: 1rem; max-width: 640px; line-height: 1.5; position: relative; z-index: 1; }
+  .hero-text { margin: 8px 0 0; color: rgba(255,255,255,.9); font-size: 1rem; max-width: 640px; line-height: 1.5; position: relative; z-index: 1; }
   /* The same column the units sit in, so "Hi ..." starts where they do. */
-  .hero-inner { width: 100%; max-width: 1240px; margin: 0 auto; padding: 40px 28px; }
-  @media (max-width: 768px) { .welcome-banner { min-height: 0; } .hero-inner { padding: 28px 16px; } }
+  .hero-inner { width: 100%; max-width: 1200px; margin: 0 auto; padding: 40px 24px; }
+  @media (max-width: 768px) { .welcome-banner { min-height: 0; } .hero-inner { padding: 24px 16px; } }
 
   /* What they are studying, said once at the top. A student with two
      courses open needs to see at a glance which one this is. */
   .hero-kicker {
-    display: inline-block; font: 700 .7rem/1 'Bricolage Grotesque', sans-serif; letter-spacing: .08em; text-transform: uppercase;
-    color: #1B1240; background: var(--sun); padding: 7px 11px 8px; border-radius: 7px; transform: rotate(-2deg);
-    margin-bottom: 14px; position: relative; z-index: 1;
+    display: inline-block; font: 600 .7rem/1 'Bricolage Grotesque', sans-serif; letter-spacing: .08em; text-transform: uppercase;
+    color: #1B1240; background: var(--sun); padding: 8px 12px 8px; border-radius: 200px; transform: rotate(-2deg);
+    margin-bottom: 16px; position: relative; z-index: 1;
   }
 
-  .hero-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; position: relative; z-index: 1; }
+  .hero-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; position: relative; z-index: 1; }
   .hero-chip {
-    display: inline-flex; align-items: center; gap: 6px;
+    display: inline-flex; align-items: center; gap: 8px;
     background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.16);
-    color: #fff; border-radius: 9999px; padding: 6px 13px;
+    color: #fff; border-radius: 200px; padding: 8px 12px;
     font-size: .73rem; font-weight: 600; white-space: nowrap;
   }
   .hero-chip svg { width: 13px; height: 13px; opacity: .85; }
-  .hero-prog { margin-top: 18px; max-width: 320px; position: relative; z-index: 1; }
+  .hero-prog { margin-top: 16px; max-width: 320px; position: relative; z-index: 1; }
   .hero-bar { height: 7px; border-radius: 4px; background: rgba(255,255,255,.18); overflow: hidden; }
   .hero-fill { height: 100%; border-radius: 4px; background: var(--sun); transition: width .8s cubic-bezier(.4,0,.2,1); }
-  .hero-prog-label { font-size: .71rem; color: rgba(255,255,255,.72); margin-top: 7px; font-weight: 500; }
+  .hero-prog-label { font-size: .71rem; color: rgba(255,255,255,.72); margin-top: 8px; font-weight: 500; }
 
   /* The greeting itself, said big. A student's own name and their own
      course, at a size that reads as a welcome rather than a header —
      this page is the whole of their Lumen, so it opens on them. */
   .hero-hi {
-    font-family: 'Manrope', sans-serif; font-weight: 800; color: #fff;
+    font-family: 'Manrope', sans-serif; font-weight: 600; color: #fff;
     font-size: clamp(1.6rem, 4.6vw, 2.9rem); line-height: 1.16;
     letter-spacing: -.03em; position: relative; z-index: 1; max-width: 22ch;
   }
-  .hero-hi .thin { font-weight: 700; opacity: .92; }
+  .hero-hi .thin { font-weight: 600; opacity: .92; }
   /* The sparkle. Big, cropped by the banner's own overflow, and behind
      everything else so a long course title runs straight over it. */
   .hero-spark {
@@ -100,8 +100,8 @@
   }
 
   /* ── The units, with their name down the side ────────────────── */
-  .courses-rail { display: flex; align-items: stretch; gap: 18px; }
-  .rail-label { display: flex; align-items: flex-start; gap: 12px; flex-shrink: 0; padding-top: 4px; }
+  .courses-rail { display: flex; align-items: stretch; gap: 16px; }
+  .rail-label { display: flex; align-items: flex-start; gap: 8px; flex-shrink: 0; padding-top: 4px; }
   /* The purple line the label sits against. It runs the height of the
      list, so the units read as one group rather than three cards. */
   .rail-label::after {
@@ -110,13 +110,13 @@
   }
   .rail-label span {
     writing-mode: vertical-rl; transform: rotate(180deg);
-    font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 1.6rem;
+    font-family: 'Manrope', sans-serif; font-weight: 600; font-size: 1.6rem;
     letter-spacing: -.01em; color: var(--primary); white-space: nowrap;
   }
   /* On a phone the label costs width the units need more, so it lies
      down above them instead of standing beside them. */
   @media (max-width: 700px) {
-    .courses-rail { flex-direction: column; gap: 10px; }
+    .courses-rail { flex-direction: column; gap: 8px; }
     .rail-label { padding-top: 0; }
     .rail-label::after { display: none; }
     .rail-label span { writing-mode: horizontal-tb; transform: none; font-size: 1.25rem; }
@@ -126,16 +126,16 @@
      Only drawn when the teacher has actually recorded something. */
   .help-panel {
     background: var(--primary-soft); border: 1px solid var(--primary-line);
-    border-radius: 8px; padding: 24px 26px; margin-top: 26px;
+    border-radius: 8px; padding: 24px 24px; margin-top: 24px;
   }
   .help-panel h2 {
-    font-family: 'Manrope', sans-serif; font-weight: 800; color: var(--primary);
+    font-family: 'Manrope', sans-serif; font-weight: 600; color: var(--primary);
     font-size: 1.25rem; letter-spacing: -.02em; margin-bottom: 16px;
   }
   /* Videos: a picture with a play button, never a plain row. */
-  .vid-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; padding: 12px 14px 6px; }
+  .vid-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; padding: 12px 16px 8px; }
   .vid-card { display: block; text-decoration: none; color: inherit; min-width: 0; }
-  .vid-thumb { position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden;
+  .vid-thumb { position: relative; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden;
     background: radial-gradient(circle at 30% 20%, #3b2a6b, #120c24 70%); box-shadow: 0 4px 14px rgba(20, 10, 50, .18); }
   .vid-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .25s; }
   .vid-thumb.has-img::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 55%, rgba(0,0,0,.45)); }
@@ -144,9 +144,9 @@
   .vid-play svg { width: 20px; height: 20px; margin-left: 3px; fill: currentColor; }
   .vid-card:hover .vid-play { transform: translate(-50%, -50%) scale(1.1); }
   .vid-card:hover .vid-thumb img { transform: scale(1.04); }
-  .vid-len { position: absolute; right: 7px; bottom: 7px; z-index: 1; padding: 1px 7px; border-radius: 5px; font-size: .7rem; font-weight: 700;
+  .vid-len { position: absolute; right: 7px; bottom: 7px; z-index: 1; padding: 1px 8px; border-radius: 8px; font-size: .7rem; font-weight: 600;
     background: rgba(0,0,0,.72); color: #fff; }
-  .vid-title { margin-top: 7px; font-size: .84rem; font-weight: 700; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .vid-title { margin-top: 8px; font-size: .84rem; font-weight: 600; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .vid-kind { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: .72rem; color: var(--muted); font-weight: 600; }
   .vid-kind svg { width: 10px; height: 10px; fill: currentColor; }
   .help-video {
@@ -176,7 +176,7 @@
   .unit-summary { cursor: pointer; list-style: none; }
   .unit-summary::-webkit-details-marker { display: none; }
   .unit-summary:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
-  .unit-head { padding: 16px 20px; background: var(--bg); display: flex; align-items: center; gap: 14px; }
+  .unit-head { padding: 16px 24px; background: var(--bg); display: flex; align-items: center; gap: 16px; }
   .unit-summary:hover .unit-head { background: var(--primary-soft); }
   .unit-chev { display: flex; color: var(--muted); transition: transform .22s cubic-bezier(.4,0,.2,1); }
   .unit-chev svg { width: 18px; height: 18px; }
@@ -184,7 +184,7 @@
   .unit-num {
     width: 42px; height: 42px; border-radius: 8px; flex-shrink: 0;
     display: flex; align-items: center; justify-content: center;
-    font-family: 'Manrope', sans-serif; font-size: 1rem; font-weight: 800; color: #fff;
+    font-family: 'Manrope', sans-serif; font-size: 1rem; font-weight: 600; color: #fff;
     background: linear-gradient(140deg, var(--primary) 0%, var(--primary-hover) 100%);
     box-shadow: var(--shadow-brand);
   }
@@ -194,12 +194,12 @@
     background: var(--border); color: var(--muted); box-shadow: none;
   }
   .unit-num.locked svg { width: 18px; height: 18px; }
-  .unit-title { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: .95rem; letter-spacing: -.01em; }
+  .unit-title { font-family: 'Manrope', sans-serif; font-weight: 600; font-size: .95rem; letter-spacing: -.01em; }
   .unit-bar { height: 4px; background: var(--border); }
   .unit-bar span { display: block; height: 100%; background: var(--primary); transition: width .7s cubic-bezier(.4,0,.2,1); }
-  .locked-card { padding: 26px 20px; text-align: center; color: var(--muted); font-size: .84rem; }
-  .locked-card .lock-big { display: block; width: 22px; height: 22px; margin: 0 auto 9px; opacity: .55; }
-  .unit-tests { padding: 11px 20px 5px; font-size: .68rem; font-weight: 700; text-transform: uppercase;
+  .locked-card { padding: 24px 24px; text-align: center; color: var(--muted); font-size: .84rem; }
+  .locked-card .lock-big { display: block; width: 22px; height: 22px; margin: 0 auto 8px; opacity: .55; }
+  .unit-tests { padding: 12px 24px 4px; font-size: .68rem; font-weight: 600; text-transform: uppercase;
                 letter-spacing: .1em; color: var(--muted); border-top: 1px solid var(--border); background: var(--bg); }
 
   /* ── The rows inside it ───────────────────────────────────────
@@ -224,65 +224,65 @@
      Every paper in the unit as a card in a grid on a grey shelf, so it
      never reads as another lesson row: title, the rules, where the
      student stands, and one full-width button. */
-  .practice-block { padding: 18px 20px; background: var(--bg); border-bottom: 1px solid var(--border); }
-  .pb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+  .practice-block { padding: 16px 24px; background: var(--bg); border-bottom: 1px solid var(--border); }
+  .pb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
   .test-card {
-    display: flex; flex-direction: column; gap: 10px; padding: 14px;
+    display: flex; flex-direction: column; gap: 8px; padding: 16px;
     background: var(--card); border: 1px solid var(--border); border-radius: 8px;
     box-shadow: var(--shadow-xs); transition: box-shadow .18s, border-color .18s;
   }
   .test-card:hover { box-shadow: var(--shadow-sm); border-color: var(--primary-line); }
-  .tc-title { font-weight: 700; font-size: .88rem; line-height: 1.35; }
+  .tc-title { font-weight: 600; font-size: .88rem; line-height: 1.35; }
   .tc-meta { font-size: .74rem; color: var(--muted); margin-top: -6px; }
   .tc-status {
-    display: flex; align-items: center; justify-content: center; gap: 6px;
-    padding: 9px 10px; border-radius: 8px; background: var(--bg);
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 8px 8px; border-radius: 8px; background: var(--bg);
     font-size: .78rem; font-weight: 600; color: var(--muted);
   }
   .tc-status svg { width: 14px; height: 14px; }
   .tc-status.ok  { background: color-mix(in srgb, var(--success) 12%, transparent); color: var(--success); }
   .tc-status.bad { background: color-mix(in srgb, var(--danger) 10%, transparent); color: var(--danger); }
   .tc-btn {
-    display: block; text-align: center; padding: 9px 12px; border-radius: 999px;
-    background: var(--primary); color: #fff; font-weight: 700; font-size: .84rem; text-decoration: none;
+    display: block; text-align: center; padding: 8px 12px; border-radius: 200px;
+    background: var(--primary); color: #fff; font-weight: 600; font-size: .84rem; text-decoration: none;
     transition: background .15s;
   }
   .tc-btn:hover { background: var(--primary-hover); color: #fff; }
   .tc-btn.again { background: var(--primary-soft); color: var(--primary); }
   .tc-btn.again:hover { background: var(--primary-line); color: var(--primary); }
   .tc-btn.wait { background: transparent; border: 1px dashed var(--border); color: var(--muted); font-weight: 600; }
-  @media (max-width: 700px) { .practice-block { padding: 14px; } }
+  @media (max-width: 700px) { .practice-block { padding: 16px; } }
 
   /* ── PDFs: a shelf of covers ── */
-  .mat-shelf { padding: 18px 20px; }
+  .mat-shelf { padding: 16px 24px; }
   .mat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 16px; }
-  .mat-tile { display: flex; flex-direction: column; gap: 6px; color: inherit; text-decoration: none; min-width: 0; }
+  .mat-tile { display: flex; flex-direction: column; gap: 8px; color: inherit; text-decoration: none; min-width: 0; }
   .mt-cover { aspect-ratio: 1 / 1; border-radius: 8px; overflow: hidden; border: 1px solid var(--border);
               background: var(--card); box-shadow: var(--shadow-xs); transition: transform .18s, box-shadow .18s, border-color .18s; }
   .mat-tile:hover .mt-cover { transform: translateY(-2px); box-shadow: var(--shadow-sm); border-color: var(--primary-line); }
   .mt-cover img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
-  .mt-paper { position: relative; height: 100%; padding: 14px 12px; display: flex; flex-direction: column; gap: 10px;
+  .mt-paper { position: relative; height: 100%; padding: 16px 12px; display: flex; flex-direction: column; gap: 8px;
               background: linear-gradient(180deg, var(--sun-soft, #FFF6D6) 0 22%, var(--card) 22%); }
-  .mt-ext { align-self: flex-start; font-size: .64rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
-            color: var(--primary); background: var(--card); border: 1px solid var(--primary-line); border-radius: 4px; padding: 2px 6px; }
+  .mt-ext { align-self: flex-start; font-size: .64rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+            color: var(--primary); background: var(--card); border: 1px solid var(--primary-line); border-radius: 4px; padding: 2px 8px; }
   .mt-lines { flex: 1; margin-top: 8px; background: repeating-linear-gradient(180deg, var(--border) 0 2px, transparent 2px 12px); opacity: .9; }
   .mt-title { font-size: .8rem; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .mt-kind { font-size: .7rem; color: var(--muted); margin-top: -3px; }
-  @media (max-width: 700px) { .mat-shelf { padding: 14px; } .mat-grid { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 12px; } }
+  @media (max-width: 700px) { .mat-shelf { padding: 16px; } .mat-grid { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 8px; } }
 
   .unit-meta { flex: 1; min-width: 0; }
-  .practise-btn { display: inline-flex; align-items: center; gap: 6px; }
+  .practise-btn { display: inline-flex; align-items: center; gap: 8px; }
   .practise-btn svg { width: 13px; height: 13px; }
 
   /* On a phone the title, the tally and the button cannot share a line
      without the title being squeezed into one word per row. The number
      and the title keep the first line; everything else drops below. */
   @media (max-width: 700px) {
-    .unit-head { flex-wrap: wrap; row-gap: 10px; }
+    .unit-head { flex-wrap: wrap; row-gap: 8px; }
     .unit-meta { flex: 1 1 60%; }
     .unit-head .badge { margin-left: 56px; }
     .unit-head .badge + .practise-btn, .unit-head .badge ~ .btn { margin-left: auto; }
-    .hero-chip { font-size: .7rem; padding: 5px 11px; }
+    .hero-chip { font-size: .7rem; padding: 4px 12px; }
   }
 </style>
 <link rel="stylesheet" href="/css/portal-look.css">
@@ -344,7 +344,7 @@
 <style>
   .play-frame { position: relative; aspect-ratio: 16 / 9; background: #000; }
   .play-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-  .play-foot { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 12px 18px; font-size: .85rem; color: var(--muted); flex-wrap: wrap; }
+  .play-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 16px; font-size: .85rem; color: var(--muted); flex-wrap: wrap; }
 </style>
 
 <script src="/assets/vendor/supabase-2.117.0.js"></script>

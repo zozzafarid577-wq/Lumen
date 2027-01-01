@@ -56,7 +56,7 @@
   </header>
 
   <main class="content" style="max-width:880px">
-    <div class="card" id="new-card" style="margin-bottom:20px">
+    <div class="card" id="new-card" style="margin-bottom:16px">
       <div class="card-header">
         <span class="card-title" id="new-title">New attendance sheet</span>
         <span class="small muted" id="mode-note">Classwork, homework, exam and absent, from a picture</span>
@@ -78,7 +78,7 @@
             <div class="small muted" id="r-read-note" style="margin-top:8px"></div>
           </div>
           <div id="r-preview"></div>
-          <button class="btn btn-primary" id="r-post" onclick="postReport()" style="margin-top:14px" hidden>Post to the group</button>
+          <button class="btn btn-primary" id="r-post" onclick="postReport()" style="margin-top:16px" hidden>Post to the group</button>
         </div>
         <div id="step-pick" hidden>
 
@@ -117,7 +117,7 @@
             <div class="form-group"><label class="form-label" for="e-homework">Homework</label><textarea class="form-textarea" id="e-homework" dir="auto" style="min-height:50px"></textarea></div>
             <div class="form-group"><label class="form-label" for="e-remember">Remember <span class="muted">(one line)</span></label><input class="form-input" id="e-remember" dir="auto"></div>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
             <button class="btn btn-primary" id="post" onclick="postSummary()">Post</button>
             <button class="btn btn-ghost" onclick="backToPick()">Back</button>
           </div>
@@ -137,14 +137,14 @@
 
 <style>
   .sn-groups { display: flex; flex-direction: column; gap: 4px; }
-  .sn-groups .crs { font-size: .74rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin: 8px 0 2px; }
+  .sn-groups .crs { font-size: .74rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin: 8px 0 2px; }
   .sn-groups label { display: flex; align-items: center; gap: 8px; font-size: .9rem; cursor: pointer; }
   .sn-groups input { accent-color: var(--primary); width: 16px; height: 16px; }
-  .sn-thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-  .sn-thumb { position: relative; width: 92px; height: 92px; border-radius: 10px; overflow: hidden; background: var(--primary-soft); display: flex; align-items: center; justify-content: center; font-size: .72rem; font-weight: 700; text-align: center; padding: 4px; box-sizing: border-box; }
+  .sn-thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .sn-thumb { position: relative; width: 92px; height: 92px; border-radius: 8px; overflow: hidden; background: var(--primary-soft); display: flex; align-items: center; justify-content: center; font-size: .72rem; font-weight: 600; text-align: center; padding: 4px; box-sizing: border-box; }
   .sn-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .sn-thumb button { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0,0,0,.6); color: #fff; cursor: pointer; line-height: 1; }
-  .sn-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .sn-tabs { display: flex; gap: 8px; margin-bottom: 8px; }
   #r-post[hidden] { display: none; }
 </style>
 

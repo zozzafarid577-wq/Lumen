@@ -40,10 +40,10 @@
 <link rel="stylesheet" href="/css/portal.css">
 <script>try{if(localStorage.getItem('lumen_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 <style>
-  .q-card { border: 1px solid var(--border); border-radius: 8px; padding: 16px 18px; margin-bottom: 12px; background: var(--card); }
-  .q-text { font-size: .87rem; font-weight: 600; margin-bottom: 10px; }
-  .q-opts { display: grid; gap: 6px; }
-  .q-opt { font-size: .8rem; padding: 6px 11px; border-radius: 8px; background: var(--bg); border: 1px solid transparent; }
+  .q-card { border: 1px solid var(--border); border-radius: 8px; padding: 24px; margin-bottom: 8px; background: var(--card); }
+  .q-text { font-size: .87rem; font-weight: 600; margin-bottom: 8px; }
+  .q-opts { display: grid; gap: 8px; }
+  .q-opt { font-size: .8rem; padding: 8px 12px; border-radius: 8px; background: var(--bg); border: 1px solid transparent; }
   .q-opt.correct { background: #E7F4EF; color: var(--success); font-weight: 600; border-color: #BFE3D5; }
   /* On a phone: search across the top, the filters two by two. */
   @media (max-width: 640px) {
@@ -56,7 +56,7 @@
     .q-card > .spread > .q-text { flex: 1 1 calc(100% - 40px); }
     .q-card > .spread > .row { width: 100%; justify-content: flex-end; order: 3; }
     #sel-bar .row .btn { flex: 1 1 auto; }
-    .q-card { padding: 14px !important; }
+    .q-card { padding: 16px !important; }
   }
 </style>
 <link rel="stylesheet" href="/css/portal-look.css">
@@ -84,7 +84,7 @@
 
   <main class="content">
     <div class="card mb16">
-      <div class="card-header" style="flex-wrap:wrap;gap:12px">
+      <div class="card-header" style="flex-wrap:wrap;gap:8px">
         <div class="row" style="flex:1;min-width:240px">
           <input type="search" class="form-input" id="q" placeholder="Search questions…" style="max-width:200px" aria-label="Search questions">
           <select class="form-select" id="course-filter" style="max-width:165px" aria-label="Filter by course"><option value="">All courses</option></select>
@@ -105,7 +105,7 @@
            only appears once there is something to act on, so the page
            reads the same as it always did until you want it. -->
       <div class="card-body" id="sel-bar" style="display:none;padding-top:0;border-top:1px solid var(--border);margin-top:4px">
-        <div class="row" style="gap:12px;align-items:center;flex-wrap:wrap">
+        <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
           <label class="form-check" style="margin:0">
             <input type="checkbox" id="sel-all" onchange="toggleAllShown(this.checked)">
             Select all showing
@@ -124,7 +124,7 @@
       </div>
     </div>
 
-    <div id="list"><div class="skel" style="height:90px;margin-bottom:12px"></div><div class="skel" style="height:90px"></div></div>
+    <div id="list"><div class="skel" style="height:90px;margin-bottom:8px"></div><div class="skel" style="height:90px"></div></div>
   </main>
 </div>
 
@@ -146,7 +146,7 @@
       <div class="form-group">
         <label class="form-label">Options * <span class="form-hint" style="display:inline">— tick every correct one. Tick two and students must find both.</span></label>
         <div id="qm-options"></div>
-        <button class="btn btn-outline btn-xs" style="margin-top:10px" onclick="addOption()">Add an option</button>
+        <button class="btn btn-outline btn-xs" style="margin-top:8px" onclick="addOption()">Add an option</button>
       </div>
       <div class="form-row">
         <div class="form-group">
@@ -482,7 +482,7 @@ function render() {
   host.innerHTML = list.map(b => `
     <div class="q-card">
       <div class="spread" style="align-items:flex-start;margin-bottom:8px">
-        <label class="form-check" style="margin:0 10px 0 0" title="Pick this question for a test">
+        <label class="form-check" style="margin:0 8px 0 0" title="Pick this question for a test">
           <input type="checkbox" class="q-pick" value="${b.id}" ${selected.has(b.id) ? 'checked' : ''}
             onchange="togglePick('${b.id}', this.checked)">
         </label>
@@ -499,8 +499,8 @@ function render() {
       <div class="q-opts">
         ${(b.options || []).map(o => `<div class="q-opt${o.correct ? ' correct' : ''}">${escHtml(o.text)}</div>`).join('')}
       </div>
-      ${b.explanation ? `<p class="small muted" style="margin-top:10px">${escHtml(b.explanation)}</p>` : ''}
-      <div class="row" style="margin-top:10px">
+      ${b.explanation ? `<p class="small muted" style="margin-top:8px">${escHtml(b.explanation)}</p>` : ''}
+      <div class="row" style="margin-top:8px">
         <span class="badge b-brand">${escHtml(b.difficulty)}</span>
         ${b.practice_ok === false ? '<span class="badge b-yellow">Tests only</span>' : ''}
         ${(b.options || []).filter(o => o.correct).length > 1
@@ -777,7 +777,7 @@ async function previewImport() {
       <div class="alert ${questions.length ? 'alert-success' : 'alert-error'} mb16" style="margin-top:16px">
         <div>${questions.length} question${questions.length === 1 ? '' : 's'} understood${problems.length ? `, ${problems.length} skipped` : ''}.</div>
       </div>
-      ${problems.length ? `<div class="alert alert-warning mb16"><div><strong>Skipped:</strong><ul style="margin:6px 0 0 18px">${problems.map(p => `<li>${escHtml(p)}</li>`).join('')}</ul></div></div>` : ''}
+      ${problems.length ? `<div class="alert alert-warning mb16"><div><strong>Skipped:</strong><ul style="margin:8px 0 0 16px">${problems.map(p => `<li>${escHtml(p)}</li>`).join('')}</ul></div></div>` : ''}
       ${questions.slice(0, 5).map(q => `
         <div class="q-card">
           <div class="q-text">${escHtml(q.question_text)}</div>
